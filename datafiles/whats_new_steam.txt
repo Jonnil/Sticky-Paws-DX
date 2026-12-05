@@ -1,8 +1,24 @@
 Added
 
-- Desktop launch shortcuts to the world map (-world-map), Level Editor level list (-level-editor), online levels (-online-levels), and character selection (-characters). Add one to the game's launch options.
-- Open Options > Video at startup with -options -options-page=video. Audio, Accessibility, and other available pages can also be selected.
-- Open an existing local custom level with -edit-level=FOLDER or -play-level=FOLDER. Replace FOLDER with its folder name, not a path. When editing, add -editor-grid=show or -editor-grid=hide to show or hide the grid.
-- Start a built-in level with -official-level=ID, using its level ID. Demo limits still apply.
-- With gameplay shortcuts, add -character=CHARACTER_FOLDER to choose Player 1's character and -players=2, -players=3, or -players=4 to join more players automatically.
-- Shortcuts run once per launch. Invalid launch requests fall back to the title screen. Online levels and Options pages keep their usual access requirements.
+- Big Fish now have Original, Purple and Black tiers. Collect all fish in a tier to unlock the next one included in the level. Choose on the world map or in the pause menu. Restart to apply a change made during play.
+- Create tiered levels in the editor. Select Big Fish, then press T or click the tier panel. Save and test tiered levels locally. Uploading them isn't available yet.
+- Reset individual changed settings and bindings with Delete or your controller's top face button.
+- Options > Game lets you choose names, numbers or no multiplayer labels. On desktop, hide Click to Focus or adjust inactive-window dimming.
+- On Windows, optional crash reports are off by default. Review and export local copies in Options > Telemetry Data > My Reports.
+
+Changed
+
+- Tiered levels need another clear check after object, start or finish changes. Levels using unsupported newer Big Fish formats can't be loaded or saved.
+
+Removed
+
+- The automatic crash-upload toggle in account settings. Older reports are no longer sent automatically.
+
+Fixed
+
+- Custom and downloaded levels with matching names keep separate progress. Older progress carries over only when it can be matched to the right level. Renaming custom levels or deleting custom or downloaded levels keeps progress.
+- Levels without checkpoints start fresh, as do runs after changing Big Fish tiers. Tier tests and clear checks no longer overwrite normal progress or checkpoints.
+- The pausing player's controller controls pause menus, Options and quick restart. Controller changes keep other players' assignments. If that controller disconnects, another active player's connected controller takes over when available.
+- Players can join with secondary controller Accept bindings, and steady controller sticks no longer take over menus.
+- Fixed overlapping checkbox click areas and clicks reaching buttons behind dropdowns. Character selection stays blocked while any player's name dialog is open.
+- Level saves no longer combine repeated objects with different contents or Big Fish details.
