@@ -1,6 +1,6 @@
 /// Sticky Paws diagnostic contract v1. One serialized owner; no raw exceptions,
 /// globals, paths, content names or legacy INIs enter a report. Network delivery
-/// is intentionally unavailable until the matching receiver is verified.
+/// uses only the fixed HTTPS receiver verified for this contract.
 function tlm_result(_ok, _reason) { return {ok:_ok, reason:_reason}; }
 function tlm_has(_s, _key) { return is_struct(_s) && variable_struct_exists(_s, _key); }
 function tlm_get(_s, _key, _fallback=undefined) {
@@ -131,12 +131,13 @@ function tlm_default_choices() {
     var _fields={},_refusals={}; var _ids=tlm_field_ids();
     for(var _i=0;_i<array_length(_ids);++_i) {variable_struct_set(_fields,_ids[_i],false);variable_struct_set(_refusals,_ids[_i],false);}
     return {schema:1,enabled:false,auto_crash:false,keep_local:false,device:false,context:false,performance:false,
-        fields:_fields,refusals:_refusals,notice_version:"sticky-diagnostics-1",generation:0};
+        fields:_fields,refusals:_refusals,notice_version:"sticky-diagnostics-1",generation:0,receiver:""};
 }
 function tlm_validate_choices(_c) {
-    if(!tlm_keys(_c,["schema","enabled","auto_crash","keep_local","device","context","performance","fields","refusals","notice_version","generation"],
+    if(!tlm_keys(_c,["schema","enabled","auto_crash","keep_local","device","context","performance","fields","refusals","notice_version","generation","receiver"],
         ["schema","enabled","auto_crash","keep_local","device","context","performance","fields","refusals","notice_version","generation"])) return false;
     if(!tlm_int(_c.schema,1,1) || !tlm_int(_c.generation,0,2147483646) || _c.notice_version!="sticky-diagnostics-1") return false;
+    if(tlm_has(_c,"receiver") && (!is_string(_c.receiver) || (_c.receiver!="" && !tlm_identifier(_c.receiver,64)))) return false;
     var _booleans=["enabled","auto_crash","keep_local","device","context","performance"];
     for(var _i=0;_i<array_length(_booleans);++_i) if(!is_bool(variable_struct_get(_c,_booleans[_i]))) return false;
     var _ids=tlm_field_ids();
@@ -154,7 +155,7 @@ function tlm_validate_frame(_frame) {
 }
 function tlm_validate_report(_r,_outgoing=true) {
     var _base=["schema_version","kind","report_id","game_build","platform","notice_version","error"];
-    var _allowed=["schema_version","kind","report_id","game_build","platform","notice_version","submission_mode","error","environment","context","performance","manual"];
+    var _allowed=["schema_version","kind","report_id","game_build","platform","notice_version","submission_mode","error","environment","context","performance"];
     if(!tlm_keys(_r,_allowed,_base)) return false;
     if(!tlm_int(_r.schema_version,1,1) || _r.kind!="crash" || !tlm_hex(_r.report_id,32)
         || !tlm_identifier(_r.game_build,64) || _r.game_build!=global.telemetry.build
@@ -187,16 +188,43 @@ function tlm_validate_report(_r,_outgoing=true) {
         if(tlm_has(_p,"fps_mean") && (!tlm_int(_p.fps_mean,0,1000) || !tlm_int(_p.frame_sample_count,1,300))) return false;
         if(tlm_has(_p,"process_memory_mib") && (!tlm_int(_p.process_memory_mib,0,1048576) || _p.process_memory_mib mod 64 != 0)) return false;
     }
-    if(tlm_has(_r,"manual")) {
-        if(!_outgoing || _r.submission_mode!="manual" || !tlm_keys(_r.manual,["summary"],["summary"])) return false;
-        var _text=_r.manual.summary;
-        if(!is_string(_text) || string_length(_text)>2000 || string_byte_length(_text)>8192 || string_length(string_trim(_text))==0) return false;
-    }
     return string_byte_length(json_stringify(_r))<=65536;
 }
 
 // Platform adapters may be replaced only by deliberate development fixtures.
 // No adapter failure prints its exception or falls back to an unrestricted log.
+function tlm_receiver_id() {return "sticky-paws-diagnostics-v1";}
+function tlm_receiver_endpoint() {
+    // This verified receiver never comes from preferences, a file or a response.
+    return "https://diagnostics-dot-sticky-paws.uc.r.appspot.com/diagnostics/v1/reports";
+}
+function tlm_native_network_ready() {
+    if(os_type!=os_windows) return false;
+    try {return os_is_network_connected(network_connect_passive);} catch(_ignored) {return false;}
+}
+function tlm_network_ready() {
+    try {return global.telemetry.adapters.network_ready()==true;} catch(_ignored) {return false;}
+}
+function tlm_native_start(_body) {
+    if(!tlm_is_ready() || os_type!=os_windows || !global.telemetry.remote_available || !tlm_network_ready()) return -1;
+    var _endpoint=tlm_receiver_endpoint();
+    if(_endpoint=="" || !tlm_validate_report(tlm_json_parse(_body),true)) return -1;
+    var _headers=-1,_request=-1;
+    try {
+        _headers=ds_map_create();
+        ds_map_add(_headers,"Content-Type","application/json");
+        ds_map_add(_headers,"Accept","application/json");
+        // Send the already frozen UTF-8 string without rebuilding the JSON.
+        _request=http_request(_endpoint,"POST",_headers,_body);
+    } catch(_ignored) {_request=-1;}
+    if(ds_exists(_headers,ds_type_map)) ds_map_destroy(_headers);
+    return _request;
+}
+function tlm_native_cancel(_id) {
+    // The runner has no documented HTTP cancellation API. Withdrawal stops
+    // enrollment and retries. The existing owner retains an uncertain attempt.
+    return false;
+}
 function tlm_native_read(_path,_limit) {
     var _buffer=-1;
     try {
@@ -307,11 +335,12 @@ function tlm_init(_root="",_build="",_injected=undefined) {
     var _a={
         read:tlm_native_read,write:tlm_native_write,remove:tlm_native_remove,inventory:tlm_native_inventory,
         ensure:function(_path) {try {if(!directory_exists(_path)) directory_create(_path);return directory_exists(_path);} catch(_ignored) {return false;}},
+        relocate:function(_base) {return os_type==os_windows && tlm_native_relocate_reports(_base)==1;},
         clock:function() {return tlm_platform_now();},
         secure_id:function() {return tlm_platform_secure_id();},
         sha256:function(_text) {return tlm_platform_sha256(_text);},
         os_release:function() {return tlm_platform_os_release();},memory_mib:function() {return tlm_platform_memory_mib();},
-        start:function(_body) {return -1;},cancel:function(_id) {return false;}
+        network_ready:tlm_native_network_ready,start:tlm_native_start,cancel:tlm_native_cancel
     };
     // Injected functions are accepted by this explicit development API, never
     // loaded from player preferences or JSON.
@@ -321,14 +350,24 @@ function tlm_init(_root="",_build="",_injected=undefined) {
     }
     if(!is_string(_root)) _root="";
     if(string_length(_root)>0 && !tlm_member(string_char_at(_root,string_length(_root)),["/","\\"])) _root+="/";
-    global.telemetry={root:_root+"diagnostics_v1/",build:_build,adapters:_a,choices:tlm_default_choices(),records:[],receipts:[],sequence:0,slot:0,
+    var _store=_root+"Crash Reports/",_previous=_root+"diagnostics_v1/";
+    var _folder_fallback=false;
+    // Move the complete store once. Do not copy bodies, merge indexes or reset choices.
+    if(directory_exists(_previous) && !directory_exists(_store)) {
+        try {_a.relocate(_root);} catch(_ignored) {}
+        if(!directory_exists(_store) || directory_exists(_previous)) {_store=_previous;_folder_fallback=true;}
+    }
+    global.telemetry={root:_store,folder_fallback:_folder_fallback,build:_build,adapters:_a,choices:tlm_default_choices(),records:[],receipts:[],sequence:0,slot:0,
         paused:true,saved:false,status:"Off. Review the data choices before enabling diagnostics.",reason:"",armed:false,index_valid:false,unsupported:false,
         supported:os_type==os_windows && tlm_identifier(_build,64),notice_valid:false,frames_supported:false,remote_available:false,destination:"Unavailable: verified diagnostic receiver is not configured.",
-        active:undefined,starts:0,manual:undefined,samples:[],sample_at:0,last_clock:-1,cleanup_at:0,handling:false,last_error_code:"",busy:false};
+        active:undefined,starts:0,manual:undefined,samples:[],sample_at:0,last_clock:-1,cleanup_at:0,handling:false,busy:false};
     var _s=global.telemetry;
     var _notice=undefined;
     try {_notice=_a.read(working_directory+"telemetry_notice.txt",32768);} catch(_ignored) {}
     _s.notice_valid=is_string(_notice) && string_pos("sticky-diagnostics-1\nfields:sticky-diagnostics-fields-1\n",string_replace_all(_notice,"\r\n","\n"))==1;
+    var _endpoint=tlm_receiver_endpoint();
+    _s.remote_available=_s.supported && _s.notice_valid && _endpoint!="";
+    if(_s.remote_available) _s.destination=_endpoint;
     try {_s.frames_supported=tlm_authored_frames_ready(_build);} catch(_ignored) {_s.frames_supported=false;}
     var _a0=tlm_json_parse(tlm_read("control_a.json"),131072,8);
     var _b0=tlm_json_parse(tlm_read("control_b.json"),131072,8);
@@ -340,16 +379,39 @@ function tlm_init(_root="",_build="",_injected=undefined) {
     if(_bok && (!_aok || _b0.sequence>_a0.sequence)) {_candidate=_b0;_s.slot=1;}
     if(!is_undefined(_candidate)) {
         _s.choices=_candidate.choices;_s.records=_candidate.records;_s.receipts=_candidate.receipts;_s.sequence=_candidate.sequence;_s.saved=true;
+        // Preserve the effective scope of older grouped choices without hidden field gates.
+        var _choice_ids=tlm_field_ids();
+        for(var _choice_i=0;_choice_i<array_length(_choice_ids);++_choice_i) {
+            var _choice_key=_choice_ids[_choice_i];
+            if((string_pos("environment.",_choice_key)==1 && !_s.choices.device)
+                || (string_pos("context.",_choice_key)==1 && !_s.choices.context)
+                || (string_pos("performance.",_choice_key)==1 && !_s.choices.performance))
+                variable_struct_set(_s.choices.fields,_choice_key,false);
+        }
     }
     var _guard=tlm_json_parse(tlm_read("guard.json",1024),1024,1);
     var _clean=tlm_keys(_guard,["schema","armed","sequence"],["schema","armed","sequence"]) && tlm_int(_guard.schema,1,1) && is_bool(_guard.armed) && !_guard.armed
         && tlm_int(_guard.sequence,0,2147483646) && _guard.sequence==_s.sequence;
     _s.index_valid=!is_undefined(_candidate) && _clean && !_s.unsupported;
+    // An old automatic choice did not name this verified receiver. Keep local
+    // preferences, but require a fresh sending choice and retire old enrollment.
+    var _receiver_reset=false;
+    if(tlm_get(_s.choices,"receiver","")!=tlm_receiver_id()) {
+        _s.choices.receiver="";
+        _receiver_reset=_s.choices.auto_crash;
+        _s.choices.auto_crash=false;
+        for(var _receiver_i=0;_receiver_i<array_length(_s.records);++_receiver_i)
+            if(_s.records[_receiver_i].store=="pending" && !tlm_member(_s.records[_receiver_i].state,["expired","discarded"])) _receiver_reset=true;
+        if(_receiver_reset) {
+            tlm_restrict("receiver_unavailable");
+            if(_s.index_valid && !tlm_persist()) _s.index_valid=false;
+        }
+    }
     _s.paused=!_s.index_valid;
     if(!_s.supported || !_s.notice_valid) {_s.paused=true;_s.status="Automatic diagnostics are unavailable: target, trusted build or bundled notice is not verified.";}
-    else if(_s.unsupported) {_s.paused=true;_s.status="A newer preference version is present. Diagnostics stay off; existing files are preserved.";}
+    else if(_s.unsupported) {_s.paused=true;_s.status="A newer preference version is present. Diagnostics stay off. existing files are preserved.";}
     else if(!_s.index_valid) {_s.status="Paused. An interrupted session or unverified preferences require a fresh choice. Earlier reports are manual-only.";}
-    else if(_s.choices.enabled && (_s.choices.keep_local || _s.choices.auto_crash)) {
+    else if(_s.choices.enabled && (_s.choices.keep_local || (_s.choices.auto_crash && _s.remote_available))) {
         if(tlm_arm()) {_s.paused=false;_s.status="Saved choices loaded.";} else {_s.paused=true;_s.status="Paused: the session guard could not be verified.";}
     } else {_s.paused=false;_s.status="Off. No automatic diagnostic records or requests.";}
 }
@@ -404,7 +466,9 @@ function tlm_persist() {
     if(!tlm_write(_path,_body)) {_s.saved=false;return false;}
     var _readtext=tlm_read(_path);var _read=tlm_json_parse(_readtext,131072,8);
     if(_readtext!=_body || !tlm_validate_control(_read)) {_s.saved=false;return false;}
-    _s.sequence=_envelope.sequence;_s.slot=_next;_s.saved=true;return true;
+    _s.sequence=_envelope.sequence;_s.slot=_next;
+    if(!_s.armed && !tlm_write("guard.json",json_stringify({schema:1,armed:false,sequence:_s.sequence}))) {_s.saved=false;return false;}
+    _s.saved=true;return true;
 }
 function tlm_arm() {
     var _s=global.telemetry;
@@ -414,17 +478,13 @@ function tlm_arm() {
 }
 function tlm_field_allowed(_key) {
     var _s=global.telemetry,_c=_s.choices;
-    if(!_c.enabled || _s.paused || !_s.saved || !_s.armed || !(_c.keep_local || (_c.auto_crash && _s.remote_available))) return false;
-    if(!tlm_get(_c.fields,_key,false)) return false;
-    if(string_pos("environment.",_key)==1) return _c.device;
-    if(string_pos("context.",_key)==1) return _c.context;
-    if(string_pos("performance.",_key)==1) return _c.performance;
-    return _key=="error.frames";
+    if(!_c.enabled || _s.paused || !_s.saved || !_s.armed || !(_c.keep_local || (_c.auto_crash && _s.remote_available && tlm_get(_c,"receiver","")==tlm_receiver_id()))) return false;
+    return tlm_member(_key,tlm_field_ids()) && tlm_get(_c.fields,_key,false);
 }
 function tlm_capture_allowed() {
     var _s=global.telemetry;
     return _s.supported && _s.notice_valid && !_s.paused && _s.saved && _s.armed && _s.index_valid && _s.choices.enabled
-        && (_s.choices.keep_local || (_s.choices.auto_crash && _s.remote_available));
+        && (_s.choices.keep_local || (_s.choices.auto_crash && _s.remote_available && tlm_get(_s.choices,"receiver","")==tlm_receiver_id()));
 }
 function tlm_invalidate_manual() {
     if(!is_undefined(global.telemetry.manual)) {global.telemetry.manual.approved=false;global.telemetry.manual.status="Review changed. Preview and approve again.";}
@@ -432,27 +492,36 @@ function tlm_invalidate_manual() {
 function tlm_restrict(_reason="withdrawn") {
     var _s=global.telemetry;
     _s.samples=[];tlm_invalidate_manual();
-    if(_s.choices.generation>=2147483646) {_s.paused=true;return;}
-    ++_s.choices.generation;
     for(var _i=0;_i<array_length(_s.records);++_i) if(_s.records[_i].store=="pending") {_s.records[_i].state="discarded";_s.records[_i].reason=_reason;}
     if(!is_undefined(_s.active)) {
         try {_s.adapters.cancel(_s.active.request_id);} catch(_ignored) {}
         _s.active.withdrawn=true;
         _s.status="New reports and retries stopped. An already dispatched report may have reached the server.";
     }
+    if(_s.choices.generation>=2147483646) {_s.paused=true;return;}
+    ++_s.choices.generation;
 }
 function tlm_apply_choice(_key,_value) {
     if(!tlm_is_ready() || !is_bool(_value)) return tlm_result(false,"Invalid choice.");
     var _s=global.telemetry;
     if(_s.unsupported) return tlm_result(false,"A newer preference version is preserved. This version cannot replace it.");
-    var _simple=["enabled","auto_crash","keep_local","device","context","performance"];
+    var _simple=["enabled","auto_crash","keep_local"];
     var _field=tlm_member(_key,tlm_field_ids());
     if(!tlm_member(_key,_simple) && !_field) return tlm_result(false,"Unknown choice.");
     if(_key=="auto_crash" && _value && !_s.remote_available) return tlm_result(false,_s.destination);
     if(_value && (!_s.supported || !_s.notice_valid)) return tlm_result(false,"The diagnostic adapter or matching bundled notice is unavailable.");
     var _before=tlm_copy(_s.choices);
     var _old=_field ? tlm_get(_s.choices.fields,_key,false) : variable_struct_get(_s.choices,_key);
-    if(_field) {variable_struct_set(_s.choices.fields,_key,_value);variable_struct_set(_s.choices.refusals,_key,!_value);}else variable_struct_set(_s.choices,_key,_value);
+    if(_field) {
+        variable_struct_set(_s.choices.fields,_key,_value);variable_struct_set(_s.choices.refusals,_key,!_value);
+        // Retain compatibility flags without selecting any sibling fields.
+        if(_value) {
+            if(string_pos("environment.",_key)==1) _s.choices.device=true;
+            if(string_pos("context.",_key)==1) _s.choices.context=true;
+            if(string_pos("performance.",_key)==1) _s.choices.performance=true;
+        }
+    }else variable_struct_set(_s.choices,_key,_value);
+    if(_key=="auto_crash" && _value) _s.choices.receiver=tlm_receiver_id();
     var _restriction=(_old && !_value);
     if(_restriction) tlm_restrict(); else tlm_invalidate_manual();
     // Recovery starts a fresh enrollment index; prior bodies never become
@@ -466,18 +535,9 @@ function tlm_apply_choice(_key,_value) {
         }
         _s.index_valid=true;
     }
-    // A new destination selects the known basic field group; explicit advanced
-    // refusals are not overwritten by category changes.
-    if(_value && tlm_member(_key,["device","context","performance"]) && !_old) {
-        var _prefix=_key=="device" ? "environment." : _key+".";
-        if(_key=="performance") _prefix="performance.";
-        var _ids=tlm_field_ids();
-        for(var _k=0;_k<array_length(_ids);++_k) if(string_pos(_prefix,_ids[_k])==1 && !tlm_get(_s.choices.refusals,_ids[_k],false)) variable_struct_set(_s.choices.fields,_ids[_k],true);
-    }
-    if(_value && tlm_member(_key,["keep_local","auto_crash"]) && !_old && !tlm_get(_s.choices.refusals,"error.frames",false)) variable_struct_set(_s.choices.fields,"error.frames",true);
     if(!tlm_persist()) {
         if(!_restriction) _s.choices=_before;
-        _s.paused=true;_s.saved=false;_s.status="Choices not saved. Restrictions apply now; automatic work stays paused. Retry to save.";
+        _s.paused=true;_s.saved=false;_s.status="Choices not saved. Diagnostics are paused. Retry to save.";
         return tlm_result(false,_s.status);
     }
     _s.paused=false;
@@ -490,7 +550,7 @@ function tlm_apply_choice(_key,_value) {
 function tlm_reset_choices() {
     var _s=global.telemetry;var _generation=_s.choices.generation;
     _s.choices=tlm_default_choices();_s.choices.generation=_generation;tlm_restrict();
-    if(!tlm_persist()) {_s.paused=true;_s.status="Off now. Reset could not be saved; restart will require review.";return tlm_result(false,_s.status);}
+    if(!tlm_persist()) {_s.paused=true;_s.status="Off now. Reset could not be saved. restart will require review.";return tlm_result(false,_s.status);}
     _s.status="Saved. All data choices are off.";tlm_cleanup();return tlm_result(true,_s.status);
 }
 
@@ -598,7 +658,6 @@ function tlm_capture_crash(_code="unclassified",_context=undefined,_frames=undef
     if(!tlm_is_ready()) return false;
     var _s=global.telemetry;
     if(!is_string(_code) || !tlm_member(_code,tlm_error_codes())) _code="unclassified";
-    _s.last_error_code=_code; // bounded in-memory help also works while Off.
     if(_s.handling || !tlm_capture_allowed()) return false;
     _s.handling=true;var _ok=false;
     try {
@@ -637,7 +696,7 @@ function tlm_capture_crash(_code="unclassified",_context=undefined,_frames=undef
                 }
             }
             if(_s.choices.keep_local) _ok=tlm_store_report(_r,"local",_allowed);
-            if(_s.choices.auto_crash && _s.remote_available && tlm_capture_allowed()) {
+            if(_s.choices.auto_crash && _s.remote_available && tlm_get(_s.choices,"receiver","")==tlm_receiver_id() && tlm_capture_allowed()) {
                 var _auto=tlm_copy(_r);_auto.report_id=tlm_secure_id();_auto.submission_mode="automatic";
                 if(tlm_hex(_auto.report_id,32)) _ok=tlm_store_report(_auto,"pending",_allowed) || _ok;
             }
@@ -648,10 +707,10 @@ function tlm_capture_crash(_code="unclassified",_context=undefined,_frames=undef
 
 function tlm_dispatch_eligible(_r) {
     var _s=global.telemetry;var _now=tlm_now();
-    if(!_s.remote_available || !tlm_capture_allowed() || !_s.choices.auto_crash || !_s.index_valid || _r.store!="pending" || _r.generation!=_s.choices.generation || _r.notice_version!=_s.choices.notice_version
+    if(!_s.remote_available || tlm_get(_s.choices,"receiver","")!=tlm_receiver_id() || !tlm_capture_allowed() || !_s.choices.auto_crash || !_s.index_valid || _r.store!="pending" || _r.generation!=_s.choices.generation || _r.notice_version!=_s.choices.notice_version
         || !tlm_member(_r.state,["pending","attempted_unknown"]) || _now<_r.created_at || _now>=_r.expires_at || _r.attempt_count>=5 || _now<_r.next_attempt_at) return false;
     for(var _i=0;_i<array_length(_r.allowed_fields);++_i) if(!tlm_field_allowed(_r.allowed_fields[_i])) return false;
-    return true;
+    return tlm_network_ready();
 }
 function tlm_dispatch(_r) {
     var _s=global.telemetry;
@@ -790,14 +849,14 @@ function tlm_shutdown() {
 function tlm_dictionary() {
     var _definitions=[
         {key:"error.frames",label:"Code locations",purpose:"Locate the failing authored script. No raw exception text or paths.",category:"basic",available:global.telemetry.frames_supported},
-        {key:"environment.os_release",label:"Windows generation",purpose:"Compare compatibility with a coarse OS family.",category:"device",available:global.telemetry.supported},
+        {key:"environment.os_release",label:"Windows version",purpose:"Include Windows 10 or Windows 11. No device name is included.",category:"device",available:global.telemetry.supported},
         {key:"environment.renderer",label:"Active graphics renderer",purpose:"Compare verified rendering backends.",category:"device",available:false},
         {key:"environment.gpu_vendor",label:"Graphics vendor",purpose:"Compare vendor families without a model or device ID.",category:"device",available:false},
         {key:"context.mode",label:"Game area",purpose:"Distinguish menu, play or editor without content names.",category:"context",available:true},
         {key:"context.content_origin",label:"Content source",purpose:"Distinguish official, custom or no active content.",category:"context",available:true},
         {key:"context.room_id",label:"Built-in room label",purpose:"Locate an authored room without custom names.",category:"context",available:false},
-        {key:"performance.fps_mean",label:"Recent frame rate and sample count",purpose:"Summarize up to five seconds, at most 300 samples. No samples while Off.",category:"performance",available:true},
-        {key:"performance.process_memory_mib",label:"Coarse process memory",purpose:"Compare process memory in 64 MiB steps.",category:"performance",available:global.telemetry.supported}
+        {key:"performance.fps_mean",label:"Recent frame rate",purpose:"Include a short frame-rate summary. No sampling while diagnostics are off.",category:"performance",available:true},
+        {key:"performance.process_memory_mib",label:"Game memory use",purpose:"Include approximate memory use in 64 MiB steps.",category:"performance",available:global.telemetry.supported}
     ];
     for(var _i=0;_i<array_length(_definitions);++_i) {
         _definitions[_i].optional=true;
@@ -805,7 +864,7 @@ function tlm_dictionary() {
     }
     var _core=[
         {key:"schema_version",label:"Report format version",purpose:"Validate the small versioned format."},
-        {key:"kind",label:"Crash report type",purpose:"Identify a crash report; no usage analytics."},
+        {key:"kind",label:"Crash report type",purpose:"Identify a crash report. no usage analytics."},
         {key:"report_id",label:"Random report reference",purpose:"Deduplicate this report's retries. It does not identify a player or installation."},
         {key:"game_build",label:"Game build",purpose:"Group failures by the authored code revision."},
         {key:"platform",label:"Build target",purpose:"Identify the verified Windows adapter."},
@@ -818,70 +877,76 @@ function tlm_dictionary() {
 }
 function tlm_snapshot() {
     var _s=global.telemetry;var _out=tlm_copy(_s.choices);
-    _out.paused=_s.paused;_out.saved=_s.saved;_out.status=_s.status;_out.reason=_s.reason;_out.remote_available=_s.remote_available;_out.destination=_s.destination;_out.data_folder=_s.root;
+    _out.paused=_s.paused;_out.saved=_s.saved;_out.status=_s.status;_out.reason=_s.reason;_out.remote_available=_s.remote_available;_out.destination=_s.destination;_out.data_folder=_s.root;_out.folder_fallback=_s.folder_fallback;
     _out.effective=tlm_capture_allowed() ? (_s.choices.keep_local ? "Local crash recording" : "Automatic crash reporting") : "Off / paused";
+    _out.local_count=0;_out.pending_count=0;_out.receipt_count=array_length(_s.receipts);
+    for(var _i=0;_i<array_length(_s.records);++_i) {if(_s.records[_i].store=="local") _out.local_count+=1;else _out.pending_count+=1;}
     _out.manual_open=!is_undefined(_s.manual);_out.manual_body=_out.manual_open ? _s.manual.body : "";
     _out.manual_status=_out.manual_open ? _s.manual.status : "";
-    _out.last_error_available=_s.last_error_code!="";_out.last_error_code=_s.last_error_code;
     return _out;
 }
 function tlm_preview_next() {
-    return "SYNTHETIC EXAMPLE — no report was captured or sent. Optional measurements appear only when permitted and available.\n"
+    return "Invented example. No report was captured or sent.\n"
         +json_stringify({schema_version:1,kind:"crash",report_id:"00000000000040008000000000000001",game_build:global.telemetry.build,
         platform:"windows",notice_version:"sticky-diagnostics-1",submission_mode:"automatic",error:{code:"unclassified"}});
 }
 function tlm_list() {
-    var _s=global.telemetry,_list=[];
+    var _s=global.telemetry,_list=[],_now=tlm_now();
+    var _time_valid=is_numeric(_now) && !is_bool(_now) && !is_nan(_now) && _now>=1 && _now<=1000000000000000;
     for(var _i=0;_i<array_length(_s.records);++_i) {
         var _r=_s.records[_i];var _body=tlm_read(tlm_record_path(_r),65536);
         var _parsed=tlm_json_parse(_body);
         var _safe=tlm_validate_report(_parsed,_r.store=="pending") && tlm_sha256(_body)==_r.payload_sha256 && tlm_scope_matches(_parsed,_r.allowed_fields);
+        var _manual_source=_safe && tlm_validate_record(_r) && _parsed.report_id==_r.report_id
+            && _time_valid && _now>=_r.created_at && _now<_r.expires_at && !tlm_member(_r.state,["expired","discarded"])
+            && (_r.store=="local" || tlm_get(_parsed,"submission_mode","")=="automatic");
         array_push(_list,{report_id:_r.report_id,state:_r.state,body:_safe ? _body : "Contents unavailable or invalid. No raw file is shown.",
-            created_at:_r.created_at,expires_at:_r.expires_at,reason:_r.reason,manual_available:_safe && tlm_now()<_r.expires_at});
+            created_at:_r.created_at,expires_at:_r.expires_at,reason:_r.reason,manual_available:_manual_source});
     }
     for(var _j=0;_j<array_length(_s.receipts);++_j) {
         var _r2=_s.receipts[_j];
-        array_push(_list,{report_id:_r2.report_id,state:_r2.state,body:"Local status only; no report body. This is not a remote export or deletion record.",
+        array_push(_list,{report_id:_r2.report_id,state:_r2.state,body:"Local status only. no report body. This is not a remote export or deletion record.",
             created_at:_r2.recorded_at,expires_at:_r2.recorded_at+30*86400,reason:_r2.reason,manual_available:false});
     }
     var _disk=tlm_inventory();
     if(!is_undefined(_disk)) for(var _k=0;_k<array_length(_disk.orphans);++_k) {
         var _orphan=_disk.orphans[_k];
-        array_push(_list,{report_id:_orphan.report_id,state:"unindexed",body:"Unindexed local file. It is never eligible for automatic sending; its contents were not parsed by startup or inventory.",
+        array_push(_list,{report_id:_orphan.report_id,state:"unindexed",body:"Unindexed local file. It is never eligible for automatic sending. its contents were not parsed by startup or inventory.",
             created_at:0,expires_at:0,reason:"recovered",manual_available:false});
     }
     return _list;
 }
-function tlm_manual_begin(_id="",_code="unclassified") {
-    var _s=global.telemetry;var _r=undefined;var _source_expiry=tlm_now()+1800;
-    if(_id!="") {
-        for(var _i=0;_i<array_length(_s.records);++_i) if(_s.records[_i].report_id==_id) {
-            var _entry=_s.records[_i];
-            if(tlm_now()<_entry.created_at || tlm_now()>=_entry.expires_at) return tlm_result(false,"The retained record has expired or its age is uncertain.");
-            var _body=tlm_read(tlm_record_path(_entry),65536);_r=tlm_json_parse(_body);
-            if(!tlm_validate_report(_r,_entry.store=="pending") || tlm_sha256(_body)!=_entry.payload_sha256 || !tlm_scope_matches(_r,_entry.allowed_fields)) return tlm_result(false,"The retained record is invalid. It cannot be attached.");
-            _source_expiry=_entry.expires_at;break;
-        }
-    } else {
-        if(_s.last_error_code=="" || _code!=_s.last_error_code) return tlm_result(false,"Select a retained crash record or a visible handled error first.");
-        _r=tlm_core_report(_code);
+function tlm_manual_begin(_id="") {
+    if(!tlm_is_ready()) return tlm_result(false,"No saved crash report is available.");
+    var _s=global.telemetry;
+    // An active request keeps its existing owner until completion or cancellation.
+    if(!is_undefined(_s.active)) return tlm_result(false,"Wait for the current report attempt before opening another report.");
+    _s.manual=undefined;
+    if(!tlm_hex(_id,32)) return tlm_result(false,"Choose a saved crash report first.");
+    var _now=tlm_now();
+    if(!is_numeric(_now) || is_bool(_now) || is_nan(_now) || _now<1 || _now>1000000000000000)
+        return tlm_result(false,"The saved report's age cannot be verified.");
+    var _r=undefined;var _source_expiry=0;
+    for(var _i=0;_i<array_length(_s.records);++_i) {
+        var _entry=_s.records[_i];
+        if(!tlm_validate_record(_entry) || _entry.report_id!=_id) continue;
+        if(tlm_member(_entry.state,["expired","discarded"]) || _now<_entry.created_at || _now>=_entry.expires_at)
+            return tlm_result(false,"The saved report has expired or is no longer available.");
+        var _body=tlm_read(tlm_record_path(_entry),65536);_r=tlm_json_parse(_body);
+        if(!tlm_validate_report(_r,_entry.store=="pending") || _r.report_id!=_id
+            || tlm_sha256(_body)!=_entry.payload_sha256 || !tlm_scope_matches(_r,_entry.allowed_fields))
+            return tlm_result(false,"The saved report is invalid. It cannot be attached.");
+        if(_entry.store=="pending" && _r.submission_mode!="automatic")
+            return tlm_result(false,"Only game-captured crash reports can be shared.");
+        _source_expiry=_entry.expires_at;break;
     }
-    if(is_undefined(_r)) return tlm_result(false,"A safe report and secure random ID are unavailable.");
+    if(is_undefined(_r)) return tlm_result(false,"Choose a saved crash report first.");
     var _id2=tlm_secure_id();if(_id2=="") return tlm_result(false,"Secure random report IDs are unavailable. No report was created.");
     _r.report_id=_id2;_r.submission_mode="manual";
     if(!tlm_validate_report(_r,true)) return tlm_result(false,"The report could not be validated.");
     _s.manual={report:_r,body:"",digest:"",approved:false,reviewed_at:0,source_expiry:_source_expiry,generation:_s.choices.generation,
-        destination:_s.destination,attempt_count:0,status:"Memory-only draft. Review every field. A new submission can duplicate an earlier uncertain attempt."};
-    tlm_manual_freeze();return tlm_result(true,_s.manual.status);
-}
-function tlm_manual_from_code(_code) {
-    if(!is_string(_code) || !tlm_member(_code,tlm_error_codes())) return tlm_result(false,"Choose a known crash code. Arbitrary exception text cannot be attached.");
-    var _s=global.telemetry;var _r=tlm_core_report(_code);
-    if(is_undefined(_r)) return tlm_result(false,"A safe report, matching notice or secure random ID is unavailable.");
-    _r.submission_mode="manual";
-    _s.manual={report:_r,body:"",digest:"",approved:false,reviewed_at:0,source_expiry:tlm_now()+1800,generation:_s.choices.generation,
-        destination:_s.destination,attempt_count:0,status:"Player-selected crash code. No historical context was recovered. Review this memory-only report before sharing."};
-    if(!tlm_manual_freeze()) {_s.manual=undefined;return tlm_result(false,"The manual report could not be validated.");}
+        destination:_s.destination,attempt_count:0,status:"Memory-only copy of a saved report. Review it before sharing. A new submission can duplicate an earlier uncertain attempt."};
+    if(!tlm_manual_freeze()) {_s.manual=undefined;return tlm_result(false,"The report could not be validated.");}
     return tlm_result(true,_s.manual.status);
 }
 function tlm_manual_freeze() {
@@ -896,15 +961,6 @@ function tlm_manual_new_identity() {
     var _m=global.telemetry.manual;var _id=tlm_secure_id();
     if(_id=="") {_m.approved=false;return false;}
     _m.report.report_id=_id;_m.attempt_count=0;return true;
-}
-function tlm_manual_summary(_text) {
-    var _m=global.telemetry.manual;
-    if(is_undefined(_m) || !is_string(_text) || string_length(_text)>2000 || string_byte_length(_text)>8192) return tlm_result(false,"Use at most 2000 characters and 8 KiB. Remove personal details or secrets before sharing.");
-    if(!is_undefined(global.telemetry.active) && global.telemetry.active.manual) return tlm_result(false,"Wait for the current attempt before changing the report.");
-    _text=string_trim(_text);
-    if(_text=="") variable_struct_remove(_m.report,"manual");else _m.report.manual={summary:_text};
-    if(!tlm_manual_new_identity() || !tlm_manual_freeze()) return tlm_result(false,"The edited report could not be frozen.");
-    return tlm_result(true,"Text updated. Review again before export or send.");
 }
 function tlm_manual_field(_key,_include) {
     var _m=global.telemetry.manual;
@@ -949,7 +1005,9 @@ function tlm_manual_send() {
     var _s=global.telemetry;
     if(!_s.remote_available) return tlm_result(false,_s.destination+" You can export a reviewed local copy.");
     if(!tlm_manual_authorized()) return tlm_result(false,"Review and approve the current exact report first.");
+    if(_s.manual.destination!=tlm_receiver_endpoint()) return tlm_result(false,"The destination changed. Preview and approve this report again.");
     if(!is_undefined(_s.active) || _s.starts>=3 || _s.manual.attempt_count>=5) return tlm_result(false,"The bounded attempt limit is reached, or another report is active.");
+    if(!tlm_network_ready()) return tlm_result(false,"No network connection. Try again when connected.");
     var _m=_s.manual;++_m.attempt_count;++_s.starts;var _id=-1;
     try {_id=_s.adapters.start(_m.body);} catch(_ignored) {}
     if(!is_real(_id) || _id<0) {_m.approved=false;_m.status="The request did not start. Review before a retry.";return tlm_result(false,_m.status);}
@@ -975,7 +1033,7 @@ function tlm_manual_cancel() {
 function tlm_delete(_kind) {
     var _s=global.telemetry;
     if(!tlm_member(_kind,["pending","local","receipts","legacy"])) return tlm_result(false,"Unknown deletion scope.");
-    if(_kind=="legacy") return tlm_result(false,"Legacy crash/debug files are separate. Review or remove them deliberately in their local folders; they are never uploaded by this system.");
+    if(_kind=="legacy") return tlm_result(false,"Legacy crash/debug files are separate. Review or remove them deliberately in their local folders. they are never uploaded by this system.");
     if(_kind=="receipts") {_s.receipts=[];return tlm_result(tlm_persist(),"Local status deletion does not remove reports held by a server.");}
     if(_kind=="pending") tlm_restrict("user_deleted");
     for(var _i=0;_i<array_length(_s.records);++_i) if(_s.records[_i].store==_kind) {_s.records[_i].state="discarded";_s.records[_i].reason="user_deleted";}

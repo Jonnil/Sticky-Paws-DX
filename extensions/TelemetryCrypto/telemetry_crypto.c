@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // GameMaker Windows x64 adapter. Strings are UTF-8 bytes from the calling VM.
 // Returned storage is valid until the next call to the same function.
-// No files, logs, process identifiers or fallback PRNG are used.
+// No logs, process identifiers or fallback PRNG are used.
+// Folder relocation only renames the two fixed report directories below a supplied root.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <bcrypt.h>
@@ -113,3 +114,57 @@ TLM_EXPORT double tlm_native_now(void) {
     return (double)((ticks.QuadPart - unix_epoch) / 10000000ull);
 }
 
+
+// Rename the original report directory without opening files or merging stores.
+// An existing destination, unsupported path or failed move leaves the source intact.
+TLM_EXPORT double tlm_native_relocate_reports(const char *utf8_root) {
+    if (utf8_root == NULL) return 0.0;
+    size_t bytes = 0;
+    while (bytes < 4u * MAX_PATH && utf8_root[bytes] != '\0') ++bytes;
+    if (bytes == 0 || bytes >= 4u * MAX_PATH) return 0.0;
+
+    wchar_t supplied[MAX_PATH];
+    int units = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+        utf8_root, (int)bytes + 1, supplied, MAX_PATH);
+    if (units <= 1) return 0.0;
+    for (int i = 0; i < units - 1; ++i)
+        if (supplied[i] == L'/') supplied[i] = L'\\';
+    const int drive_root = units > 3 &&
+        ((supplied[0] >= L'A' && supplied[0] <= L'Z') ||
+         (supplied[0] >= L'a' && supplied[0] <= L'z')) &&
+        supplied[1] == L':' && supplied[2] == L'\\';
+    const int unc_root = units > 4 && supplied[0] == L'\\' && supplied[1] == L'\\' &&
+        supplied[2] != L'?' && supplied[2] != L'.';
+    if (!drive_root && !unc_root) return 0.0;
+
+    wchar_t base[MAX_PATH];
+    DWORD length = GetFullPathNameW(supplied, MAX_PATH, base, NULL);
+    if (length == 0 || length >= MAX_PATH) return 0.0;
+    while (length > 3 && base[length - 1] == L'\\') base[--length] = L'\0';
+    const DWORD base_attributes = GetFileAttributesW(base);
+    if (base_attributes == INVALID_FILE_ATTRIBUTES ||
+        !(base_attributes & FILE_ATTRIBUTE_DIRECTORY) ||
+        (base_attributes & FILE_ATTRIBUTE_REPARSE_POINT)) return 0.0;
+
+    const wchar_t old_name[] = L"diagnostics_v1";
+    const wchar_t new_name[] = L"Crash Reports";
+    const size_t separator = base[length - 1] == L'\\' ? 0u : 1u;
+    const size_t prefix = (size_t)length + separator;
+    if (prefix + sizeof(old_name) / sizeof(old_name[0]) > MAX_PATH) return 0.0;
+    wchar_t old_path[MAX_PATH];
+    wchar_t new_path[MAX_PATH];
+    memcpy(old_path, base, (size_t)length * sizeof(base[0]));
+    memcpy(new_path, base, (size_t)length * sizeof(base[0]));
+    if (separator != 0u) old_path[length] = new_path[length] = L'\\';
+    memcpy(old_path + prefix, old_name, sizeof(old_name));
+    memcpy(new_path + prefix, new_name, sizeof(new_name));
+
+    const DWORD old_attributes = GetFileAttributesW(old_path);
+    if (old_attributes == INVALID_FILE_ATTRIBUTES ||
+        !(old_attributes & FILE_ATTRIBUTE_DIRECTORY) ||
+        (old_attributes & FILE_ATTRIBUTE_REPARSE_POINT)) return 0.0;
+    if (GetFileAttributesW(new_path) != INVALID_FILE_ATTRIBUTES) return 0.0;
+    const DWORD target_error = GetLastError();
+    if (target_error != ERROR_FILE_NOT_FOUND && target_error != ERROR_PATH_NOT_FOUND) return 0.0;
+    return MoveFileW(old_path, new_path) ? 1.0 : 0.0;
+}

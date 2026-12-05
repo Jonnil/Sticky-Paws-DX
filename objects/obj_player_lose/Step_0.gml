@@ -1,3 +1,5 @@
+scr_player_voice_update();
+
 #region /* Menu cursor image speed */
 menu_cursor_index += 0.3;
 if (menu_cursor_index > 4)

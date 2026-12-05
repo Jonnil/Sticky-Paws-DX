@@ -363,6 +363,7 @@ if (allow_homing_attack)
 
 #region /* Display Player Number and Name */
 if (global.playergame >= 2
+&& global.player_labels_mode != 2
 && !capture_mode_hides_ui)
 {
 	draw_set_halign(fa_center);
@@ -370,7 +371,7 @@ if (global.playergame >= 2
 	
 	var player_name_text = string(global.player_name[player]);
 	
-	if (global.player_name[player] = "")
+	if (global.player_labels_mode == 1 || global.player_name[player] == "")
 	{
 		player_name_text = "P" + string(player);
 	}

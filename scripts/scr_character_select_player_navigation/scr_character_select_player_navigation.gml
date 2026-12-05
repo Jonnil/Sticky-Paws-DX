@@ -75,11 +75,7 @@ function scr_character_select_player_navigation(what_player = 1)
 			|| (keyboard_check_pressed(player_key2_left))
 			|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padl))
 			|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
-			|| (point_in_rectangle(mouse_get_x, mouse_get_y,
-			get_window_width * 0.5 + player_display_x[what_player] - arrow_offset - 16,
-			get_window_height * 0.5 - 16,
-			get_window_width * 0.5 + player_display_x[what_player] - arrow_offset + 16,
-			get_window_height * 0.5 + 16))
+			|| (scr_character_select_arrow_hovered(what_player, 0, -1))
 			&& (mouse_check_button_released(mb_left))
 			{
 
@@ -114,11 +110,7 @@ function scr_character_select_player_navigation(what_player = 1)
 			|| (keyboard_check_pressed(player_key2_right))
 			|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padr))
 			|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
-			|| (point_in_rectangle(mouse_get_x, mouse_get_y,
-			get_window_width * 0.5 + player_display_x[what_player] + arrow_offset - 16,
-			get_window_height * 0.5 - 16,
-			get_window_width * 0.5 + player_display_x[what_player] + arrow_offset + 16,
-			get_window_height * 0.5 + 16))
+			|| (scr_character_select_arrow_hovered(what_player, 0, 1))
 			&& (mouse_check_button_released(mb_left))
 			{
 

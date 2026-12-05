@@ -1,5 +1,7 @@
 /* Platformer Player Part 1 */
 
+scr_player_voice_update(); /* Stop active voices before scripted reactions when water has moved */
+
 /* Update audio listener position and velocity at the player position */
 audio_listener_position(x, y, 0);
 audio_listener_velocity(hspeed, vspeed, 0);

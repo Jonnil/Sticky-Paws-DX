@@ -38,9 +38,12 @@ function scr_get_option_description_payload()
 		option_description_text = string(option_default);
 	}
 
+	var has_reset_hint = variable_instance_exists(self, "setting_reset_hint_frame")
+		&& setting_reset_hint_frame == setting_reset_frame && setting_reset_hint_menu == menu;
 	return {
 		text : option_description_text,
-		text_fill : text_fill
+		text_fill : text_fill,
+		reset_hint : has_reset_hint
 	};
 }
 
@@ -74,6 +77,24 @@ function scr_get_wrapped_text_metrics(text, max_width, line_sep, scale = 1)
 
 			if (next_word == "")
 			{
+				continue;
+			}
+
+			/* Wrap a long unbroken token instead of silently exceeding the panel. */
+			if (string_width(next_word) * scale > max_width)
+			{
+				if (current_line != "") array_push(wrapped_lines, current_line);
+				current_line = "";
+				for (var character_index = 1; character_index <= string_length(next_word); character_index++)
+				{
+					var character = string_char_at(next_word, character_index);
+					if (current_line != "" && string_width(current_line + character) * scale > max_width)
+					{
+						array_push(wrapped_lines, current_line);
+						current_line = "";
+					}
+					current_line += character;
+				}
 				continue;
 			}
 
@@ -129,105 +150,94 @@ function scr_get_wrapped_text_metrics(text, max_width, line_sep, scale = 1)
 
 function scr_get_option_description_layout(gui_width = display_get_gui_width(), gui_height = display_get_gui_height())
 {
-	if (gui_width <= 0)
+	if (gui_width <= 0) gui_width = 1280;
+	if (gui_height <= 0) gui_height = 720;
+	var payload = scr_get_option_description_payload();
+	if (payload.text == "" && !payload.reset_hint) return {visible: false, rect_top: gui_height - 20};
+	var scale = global.default_text_size > 0 ? global.default_text_size * 0.9 : 0.9;
+	var padding_x = 18;
+	var padding_y = 10;
+	var maximum_width = max(1, min(gui_width - 48, 1000 * max(0.7, scale)));
+	var inner_limit = max(1, maximum_width - padding_x * 2);
+	var rows = [];
+	var widest = 0;
+	var content_height = 0;
+	var line_gap = max(4, round(string_height("W") * scale * 0.2));
+	if (payload.text != "")
 	{
-		gui_width = 1280;
+		var body = scr_get_wrapped_text_metrics(payload.text, inner_limit, 0, scale);
+		for (var index = 0; index < body.line_count; index++)
+		{
+			array_push(rows, {text: body.lines[index], width: string_width(body.lines[index]) * scale,
+				height: body.line_box_height, glyph: false});
+		}
 	}
-
-	if (gui_height <= 0)
+	var owner = variable_instance_exists(self, "setting_reset_input_player") ? setting_reset_input_player : 1;
+	var glyph_sprite = spr_keyboard_keys;
+	var gamepad_hint = global.controls_used_for_navigation == "gamepad";
+	if (gamepad_hint) glyph_sprite = global.what_controller_sprites_to_use[clamp(owner, 1, global.max_players)];
+	var glyph_available = sprite_exists(glyph_sprite);
+	var glyph_height = max(32, round(32 * scale));
+	var glyph_scale = glyph_available ? glyph_height / max(1, sprite_get_height(glyph_sprite)) : 1;
+	var glyph_width = glyph_available ? sprite_get_width(glyph_sprite) * glyph_scale : 0;
+	if (payload.reset_hint)
 	{
-		gui_height = 720;
+		var hint_text = l10n_text("Revert to Default");
+		if (!glyph_available) hint_text += ": " + (gamepad_hint ? l10n_text("Top face button") : "Delete");
+		var hint = scr_get_wrapped_text_metrics(hint_text, max(1, inner_limit - glyph_width - 8), 0, scale);
+		for (var index = 0; index < hint.line_count; index++)
+		{
+			var last_line = index == hint.line_count - 1;
+			var with_glyph = last_line && glyph_available;
+			array_push(rows, {text: hint.lines[index], width: string_width(hint.lines[index]) * scale + (with_glyph ? glyph_width + 8 : 0),
+				height: with_glyph ? max(hint.line_box_height, glyph_height) : hint.line_box_height, glyph: with_glyph});
+		}
 	}
-
-	var description_payload = scr_get_option_description_payload();
-
-	if (description_payload.text == "")
+	for (var index = 0; index < array_length(rows); index++)
 	{
-		return {
-			visible : false,
-			rect_top : gui_height - 20
-		};
+		widest = max(widest, rows[index].width);
+		content_height += rows[index].height + (index > 0 ? line_gap : 0);
 	}
-
-	var scale = (variable_global_exists("default_text_size") && global.default_text_size > 0)
-		? global.default_text_size * 0.9
-		: 1;
-	var line_sep = 0;
-	var padding_x = max(28, round(gui_width * 0.024));
-	var padding_y = max(10, round(9 * scale));
-	var panel_margin = max(42, round(gui_width * 0.05));
-	var panel_width = max(360, gui_width - (panel_margin * 2));
-	var inner_width = max(1, panel_width - (padding_x * 2));
-	var wrapped_metrics = scr_get_wrapped_text_metrics(description_payload.text, inner_width, line_sep, scale);
-	var rect_bottom = gui_height - max(14, round(gui_height * 0.02));
-	var rect_top = rect_bottom - wrapped_metrics.text_height - (padding_y * 2);
-	var rect_left = (gui_width - panel_width) * 0.5;
-	var rect_right = rect_left + panel_width;
-	var text_block_top = rect_bottom - padding_y - wrapped_metrics.text_height;
-
-	return {
-		visible : true,
-		text : description_payload.text,
-		text_fill : description_payload.text_fill,
-		lines : wrapped_metrics.lines,
-		line_count : wrapped_metrics.line_count,
-		line_gap : wrapped_metrics.line_gap,
-		line_box_height : wrapped_metrics.line_box_height,
-		scale : scale,
-		line_sep : line_sep,
-		padding_y : padding_y,
-		inner_width : inner_width,
-		rect_left : rect_left,
-		rect_top : rect_top,
-		rect_right : rect_right,
-		rect_bottom : rect_bottom,
-		text_block_top : text_block_top
-	};
+	var panel_width = min(maximum_width, widest + padding_x * 2 + 4);
+	var bottom = gui_height - max(14, round(gui_height * 0.02));
+	return {visible: true, rows: rows, scale: scale, text_fill: payload.text_fill,
+		line_gap: line_gap, rect_left: (gui_width - panel_width) * 0.5,
+		rect_right: (gui_width + panel_width) * 0.5, rect_bottom: bottom,
+		rect_top: bottom - content_height - padding_y * 2,
+		text_block_top: bottom - padding_y - content_height,
+		glyph_sprite: glyph_sprite, glyph_width: glyph_width, glyph_height: glyph_height,
+		glyph_scale: glyph_scale, input_owner: owner};
 }
 
 function scr_draw_option_description()
 {
-	var description_layout = scr_get_option_description_layout();
-
-	if (description_layout.visible)
+	var layout = scr_get_option_description_layout();
+	if (layout.visible)
 	{
-		draw_roundrect_glossy_color_ext(
-			description_layout.rect_left,
-			description_layout.rect_top,
-			description_layout.rect_right,
-			description_layout.rect_bottom,
-			50, 50, c_black, c_black, false, 1
-		);
-
-		draw_set_halign(fa_center);
+		var old_halign = draw_get_halign();
+		var old_valign = draw_get_valign();
+		draw_roundrect_glossy_color_ext(layout.rect_left, layout.rect_top, layout.rect_right, layout.rect_bottom,
+			min(12, (layout.rect_bottom - layout.rect_top) * 0.5), 12, c_black, c_black, false, 1);
+		draw_set_halign(fa_left);
 		draw_set_valign(fa_middle);
-
-		for (var line_index = 0; line_index < description_layout.line_count; line_index++)
+		var top = layout.text_block_top;
+		for (var index = 0; index < array_length(layout.rows); index++)
 		{
-			var display_line = string(description_layout.lines[line_index]);
-
-			if (string_trim(display_line) == "")
+			var row = layout.rows[index];
+			var left = (layout.rect_left + layout.rect_right - row.width) * 0.5;
+			var center_y = top + row.height * 0.5;
+			if (row.text != "") scr_draw_text_outlined(left, center_y, row.text, layout.scale, c_black, layout.text_fill, 1);
+			if (row.glyph)
 			{
-				continue;
+				var glyph_x = left + row.width - layout.glyph_width + sprite_get_xoffset(layout.glyph_sprite) * layout.glyph_scale;
+				var glyph_y = center_y - layout.glyph_height * 0.5 + sprite_get_yoffset(layout.glyph_sprite) * layout.glyph_scale;
+				scr_draw_input_glyph(vk_delete, gp_face4, glyph_x, glyph_y, layout.glyph_scale, 1, layout.input_owner);
 			}
-
-			var line_center_y = description_layout.text_block_top
-				+ (description_layout.line_box_height * 0.5)
-				+ (line_index * (description_layout.line_box_height + description_layout.line_gap));
-
-			scr_draw_text_outlined(
-				(description_layout.rect_left + description_layout.rect_right) * 0.5,
-				line_center_y,
-				display_line,
-				description_layout.scale,
-				c_black,
-				description_layout.text_fill,
-				1
-			);
+			top += row.height + layout.line_gap;
 		}
+		draw_set_halign(old_halign);
+		draw_set_valign(old_valign);
 	}
-
-	/* Reset so that the description disappears when not needed */
 	global.option_default = -1;
 	global.option_description = "";
 }

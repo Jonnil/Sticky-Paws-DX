@@ -95,6 +95,15 @@ function scr_options_audio()
 			global.narrator = -1;
 		}
 
+		if (scr_menu_setting_reset(file_select_x + file_select_right_arrow_x + 128, narrator_y - 16,
+			"select_narrator", global.narrator_selection, -1))
+		{
+			global.narrator_selection = -1;
+			scr_set_narrator(false);
+			scr_options_audio_refresh_narrator_portrait(fixed_player);
+			scr_menu_setting_reset_did_apply();
+		}
+
 		if (menu == "select_narrator")
 		{
 			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, 390, narrator_y, 1, 1, 0, c_white, 1);
@@ -201,8 +210,8 @@ function scr_options_audio()
 		}
 	}
 
-	draw_menu_dropdown(390, number_of_audio_channels_y, l10n_text("Number of Audio Channels"), "number_of_audio_channels", global.number_of_audio_channels, "32", "64", "96", "128", "160", "192", "224", "256");
-	scr_set_default_dropdown_description("number_of_audio_channels", "128");
+	scr_set_default_dropdown_description("number_of_audio_channels", "128", 3);
+	draw_menu_dropdown(390, number_of_audio_channels_y, l10n_text("Number of Audio Channels"), "number_of_audio_channels", global.number_of_audio_channels, "32", "64", "96", "128", "160", "192", "224", "256", "", "", "", false, 3);
 	#endregion
 
 	#region /* Keyboard and gamepad navigation */

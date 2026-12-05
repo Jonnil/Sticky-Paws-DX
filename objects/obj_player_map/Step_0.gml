@@ -37,7 +37,7 @@ draw_xscale = lerp(draw_xscale, 1, 0.1);
 draw_yscale = lerp(draw_yscale, 1, 0.1);
 
 /* Pause */
-var pause_from_unfocus = global.automatically_pause_when_window_is_unfocused && !window_has_focus();
+var pause_from_unfocus = scr_window_focus_options_available() && global.automatically_pause_when_window_is_unfocused && !window_has_focus();
 var pause_condition_met = keyboard_check_pressed(vk_escape) ||
 pause_from_unfocus ||
 (global.controls_used_for_navigation == "mouse" && mouse_check_button_released(mb_left) && point_in_rectangle(mouse_get_x, mouse_get_y, display_get_gui_width() - 185, 0, display_get_gui_width(), 42));

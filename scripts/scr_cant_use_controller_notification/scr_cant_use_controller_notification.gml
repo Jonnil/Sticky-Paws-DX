@@ -1,13 +1,5 @@
 function scr_cant_use_controller_notification()
 {
-	for(var i = 1; i <= global.max_players; i += 1)
-	{
-		/* Player positions for each character display */
-		var normalized_position = (i - 0.5) / (global.max_players); /* Normalized position between 0 and 1 */
-		var icon_offset_width = 150;
-		player_display_x[i] = normalized_position * icon_offset_width - (icon_offset_width * 0.5); /* Now icon_offset array contains evenly distributed positions based on the screen width */
-	}
-
 	if (!variable_instance_exists(self, "show_player_controller_cant_use"))
 	{
 		for(var p = 1; p <= global.max_players; p += 1)
@@ -62,7 +54,9 @@ function scr_cant_use_controller_notification()
 					1
 				);
 
-				draw_sprite_ext(spr_icon_gamepad, 0, display_get_gui_width() * 0.5 + player_display_x[i - 1], show_player_controller_cant_use_y[i], 1, 1, 0, global.player_color[i], 1);
+				/* Notification spacing must not change character-select hit positions */
+				var icon_offset = ((i - 0.5) / global.max_players - 0.5) * 150;
+				draw_sprite_ext(spr_icon_gamepad, 0, display_get_gui_width() * 0.5 + icon_offset, show_player_controller_cant_use_y[i], 1, 1, 0, global.player_color[i], 1);
 			}
 			#endregion /* Draw the controllers that can't be used END */
 

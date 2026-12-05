@@ -4131,7 +4131,8 @@ function scr_option_control_menu()
 		draw_menu_checkmark(390, menu_y_double_tap_direction_to_dive + menu_y_offset, l10n_text("Double-tap direction to dive"), "double_tap_to_dive", global.player_double_tap_to_dive[what_player], false);
 		draw_menu_checkmark(390, menu_y_cancel_dive_by_jump_or_dive + menu_y_offset, l10n_text("Cancel dive by pressing jump or dive"), "cancel_dive_by_jump_or_dive", global.player_cancel_dive_by_jump_or_dive[what_player], false);
 		draw_menu_checkmark(390, menu_y_cancel_dive_by_opposite_direction + menu_y_offset, l10n_text("Cancel dive by pressing the opposite direction"), "cancel_dive_by_pressing_opposite_direction", global.player_cancel_dive_by_opposite_direction[what_player], false);
-		draw_menu_checkmark(390, menu_y_down_and_jump_to_groundpound + menu_y_offset, l10n_text("Down + Jump to Ground Pound"), "down_and_jump_to_groundpound", global.player_down_and_jump_to_groundpound[what_player], false);
+		draw_menu_checkmark(390, menu_y_down_and_jump_to_groundpound + menu_y_offset, l10n_text("Down + Jump to Ground Pound"), "down_and_jump_to_groundpound", global.player_down_and_jump_to_groundpound[what_player], false,
+			l10n_text("Adds Down + Jump as a ground pound shortcut."));
 		if (global.enable_option_for_pc)
 		{
 			if (global.settings_sidebar_menu == "controller_settings")
@@ -4163,19 +4164,20 @@ function scr_option_control_menu()
 				draw_set_halign(fa_center);
 			}
 
+			scr_set_default_dropdown_description("chosen_controller_used", l10n_text("Auto Detect"), 0);
 			draw_menu_dropdown(390, menu_y_chosen_controller_used + menu_y_offset, l10n_text("Chosen Controller Used"), "chosen_controller_used", global.chosen_controller_used[what_player],
 			l10n_text("Auto Detect"),
 			l10n_text("Xbox One"),
 			l10n_text("Xbox Series X/S"),
 			l10n_text("Switch (console)"),
 			l10n_text("Playstation 4"),
-			l10n_text("Playstation 5"));
-			scr_set_default_dropdown_description("chosen_controller_used", "Auto Detect");
+			l10n_text("Playstation 5"), "", "", "", "", "", false, 0);
 		}
 		
 		if (os_type != os_ios
 		&& os_type != os_android)
 		{
+			scr_set_default_dropdown_description("show_controls", l10n_text("After 1 Second"), 1);
 			draw_menu_dropdown(390, menu_y_show_controls + menu_y_offset, l10n_text("Show Controls"), "show_controls", global.player_show_controls[what_player],
 			l10n_text("Never Show"),
 			l10n_text("After 1 Second"),
@@ -4187,34 +4189,33 @@ function scr_option_control_menu()
 			l10n_text("After 7 Seconds"),
 			l10n_text("After 8 Seconds"),
 			l10n_text("After 9 Seconds"),
-			l10n_text("Always Show"));
-			scr_set_default_dropdown_description("show_controls", "Never Show");
+			l10n_text("Always Show"), false, 1);
 		}
 		
+		scr_set_default_dropdown_description("drop_from_rope", l10n_text("Down or Jump"), 1);
 		draw_menu_dropdown(390, menu_y_drop_down_from_rope + menu_y_offset, l10n_text("Drop down from rope"), "drop_from_rope", global.player_drop_from_rope[what_player],
 		l10n_text("Release Jump"),
 		l10n_text("Down or Jump"),
 		l10n_text("Only Down"),
 		l10n_text("Only Jump"),
-		l10n_text("Down + Jump"));
-		scr_set_default_dropdown_description("drop_from_rope", "Down or Jump");
+		l10n_text("Down + Jump"), "", "", "", "", "", "", false, 1);
 
+		scr_set_default_dropdown_description("wall_jump_setting", l10n_text("When touching wall"), 1);
 		draw_menu_dropdown(390, menu_y_wall_jump_setting + menu_y_offset, l10n_text("Wall Jump"), "wall_jump_setting", global.player_wall_jump_setting[what_player],
 		l10n_text("Off"),
 		l10n_text("When touching wall"),
-		l10n_text("When holding towards the wall"));
-		scr_set_default_dropdown_description("wall_jump_setting", "When touching wall");
+		l10n_text("When holding towards the wall"), "", "", "", "", "", "", "", "", false, 1);
 		#endregion /* Controls checkmarks and dropdown menu settings END */
 
 		/* Have multiple remapping profiles that players can save and change to easily */
 		remapping_player = clamp(remapping_player, 0, global.max_players - 1);
 		var remapping_profile = global.player_profile[what_player];
+		scr_set_default_dropdown_description("remap_select_profile", l10n_text("Profile 1"), 0);
 		draw_menu_dropdown(390, 120 + menu_y_offset, l10n_text("Remap This Profile"), "remap_select_profile", remapping_profile,
 		l10n_text("Profile 1"),
 		l10n_text("Profile 2"),
 		l10n_text("Profile 3"),
-		l10n_text("Profile 4")); /* Remap Select Profile - Which profile do you want to remap the controls for? */
-		scr_set_default_dropdown_description("remap_select_profile", "Profile 1");
+		l10n_text("Profile 4"), "", "", "", "", "", "", "", false, 0); /* Remap Select Profile - Which profile do you want to remap the controls for? */
 		remapping_player = draw_menu_left_right_buttons(490, 50 + menu_y_offset, 250, l10n_text("Player"), remapping_player, "remap_select_player", 1, false, +1, global.max_players - 1);
 		remapping_player = clamp(remapping_player, 0, global.max_players - 1);
 
@@ -4973,7 +4974,7 @@ function scr_option_control_menu()
 					global.player_cancel_dive_by_opposite_direction[what_player] = !global.player_cancel_dive_by_opposite_direction[what_player];
 			}
 			if (menu == "down_and_jump_to_groundpound") {
-				global.player_down_and_jump_to_groundpound[what_player] = global.player_down_and_jump_to_groundpound[what_player];
+				global.player_down_and_jump_to_groundpound[what_player] = !global.player_down_and_jump_to_groundpound[what_player];
 			}
 			if (menu == "show_prompt_when_changing_controller") {
 				if (global.settings_sidebar_menu == "controller_settings") {

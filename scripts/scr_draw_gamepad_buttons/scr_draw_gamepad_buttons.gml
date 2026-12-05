@@ -37,11 +37,13 @@ function scr_draw_gamepad_buttons(what_button = gp_face1, xx, yy, overall_scale 
 }
 
 /* Follow the device used to navigate. Mouse users keep the keyboard shortcut. */
-function scr_draw_input_glyph(_key, _button, _px, _py, _scale = 0.5, _alpha = 1)
+function scr_draw_input_glyph(_key, _button, _px, _py, _scale = 0.5, _alpha = 1, _input_player = undefined)
 {
 	if (global.controls_used_for_navigation == "gamepad")
 	{
-		var _player = variable_global_exists("navigation_gamepad_player") ? global.navigation_gamepad_player : 1;
+		var _player = is_undefined(_input_player)
+			? (variable_global_exists("navigation_gamepad_player") ? global.navigation_gamepad_player : 1)
+			: clamp(_input_player, 1, global.max_players);
 		scr_draw_gamepad_buttons(_button, _px, _py, _scale, c_white, _alpha, 1, 1, _player);
 	}
 	else

@@ -10,6 +10,10 @@ function scr_option_menu()
 	var mouse_get_x = device_mouse_x_to_gui(0);
 	var mouse_get_y = device_mouse_y_to_gui(0);
 	var fixed_player = 1;
+	var previous_player_labels_mode = global.player_labels_mode;
+	var previous_presentation = [global.checkbox_default_marker, global.reset_button_style,
+		global.dropdown_default_label_mode, global.show_focus_prompt, global.unfocused_screen_dimming,
+		global.automatically_pause_when_window_is_unfocused];
 
 	#region /* Background Brightness in Menus Options */
 	if (background_brightness_menu_lerp < 0)
@@ -425,11 +429,12 @@ function scr_option_menu()
 		var telemetry_selected = global.settings_sidebar_menu == "telemetry_settings";
 		var telemetry_hovered = global.controls_used_for_navigation == "mouse"
 			&& point_in_rectangle(mouse_get_x, mouse_get_y, 0, telemetry_settings_y, 370, telemetry_settings_y + 39);
+		var telemetry_icon_scale = telemetry_selected ? 1 : 0.9;
 		draw_sprite_ext(spr_menu_button, global.menu_button_subimg, left_sidebar_x, 20 + telemetry_settings_y, 1, 1, 0,
 			telemetry_selected ? (telemetry_hovered ? c_green : c_gray) : (telemetry_hovered ? c_lime : c_white), 1);
-		draw_sprite_ext(spr_icon_exclamation, 0, left_sidebar_x + 20, 20 + telemetry_settings_y, 0.9, 0.9, 0, c_white, 1);
-		scr_draw_text_outlined(left_sidebar_x + 40, 20 + telemetry_settings_y, scr_telemetry_text("Telemetry Data"),
-			global.default_text_size, telemetry_selected ? c_black : c_white, telemetry_selected ? c_white : c_black, 1);
+		draw_sprite_ext(spr_icon_exclamation, 0, left_sidebar_x + 20 + icon_x_offset, 20 + telemetry_settings_y, telemetry_icon_scale, telemetry_icon_scale, 0, c_white, 1);
+		scr_draw_text_outlined(left_sidebar_x + 40 + text_x_offset, 20 + telemetry_settings_y, scr_telemetry_text("Telemetry Data"),
+			global.default_text_size * (telemetry_selected ? 1.05 : 1), telemetry_selected ? c_black : c_white, telemetry_selected ? c_white : c_black, 1);
 
 		#region /* Video Settings */
 		if (global.settings_sidebar_menu == "video_settings")
@@ -2353,38 +2358,37 @@ function scr_option_menu()
 		#region /* Game Settings */
 		if (global.settings_sidebar_menu == "game_settings")
 		{
-			var difficulty_settings_y = 48;
-			var automatically_pause_when_window_is_unfocused_settings_y = 48 * 2;
-			var show_timer_settings_y = 48 * 3;
-			var show_defeats_counter_settings_y = 48 * 4;
-			var show_ranks_settings_y = -9999;
-			var show_tutorial_signs_y = 48 * 5;
-			var players_can_collide_y = 48 * 6;
-			var show_new_items_notification_y = 48 * 7;
-			var hud_hide_time_y = 48 * 8 + 16;
-			var selected_font_y = 48 * 9 + 32;
-			var font_antialias_y = 48 * 10 + 32;
-			var debug_screen_y = 48 * 11 + 32;
+			var desktop_focus_options = scr_window_focus_options_available();
+			var difficulty_settings_y = 48 + menu_y_offset;
+			var automatically_pause_when_window_is_unfocused_settings_y = 96 + menu_y_offset;
+			var show_focus_prompt_y = 144 + menu_y_offset;
+			var unfocused_dimming_y = 240 + menu_y_offset;
+			var next_game_row = (desktop_focus_options ? 296 : 96) + menu_y_offset;
+			var show_timer_settings_y = next_game_row;
+			var show_defeats_counter_settings_y = next_game_row + 48;
+			var show_ranks_settings_y = next_game_row + 96;
+			var show_tutorial_signs_y = next_game_row + (global.enable_ranks ? 144 : 96);
+			var players_can_collide_y = show_tutorial_signs_y + 48;
+			var show_new_items_notification_y = players_can_collide_y + 48;
+			var hud_hide_time_y = show_new_items_notification_y + 64;
+			var selected_font_y = hud_hide_time_y + 128;
+			var font_antialias_y = selected_font_y + 48;
 
-			if (global.enable_ranks)
-			{
-				show_ranks_settings_y = 48 * 5;
-				show_tutorial_signs_y = 48 * 6;
-				players_can_collide_y = 48 * 7;
-				show_new_items_notification_y = 48 * 8;
-				hud_hide_time_y = 48 * 9 + 16;
-				selected_font_y = 48 * 10 + 32;
-				font_antialias_y = 48 * 11 + 32;
-				debug_screen_y = 48 * 12 + 32;
-			}
-			
 			draw_set_halign(fa_left);
 			draw_set_valign(fa_middle);
 
-			if (global.enable_option_for_pc)
+			if (desktop_focus_options)
 			{
 				global.automatically_pause_when_window_is_unfocused = draw_menu_checkmark(380, automatically_pause_when_window_is_unfocused_settings_y, l10n_text("Automatically pause when the game is unfocused"), "automatically_pause_when_window_is_unfocused_settings", global.automatically_pause_when_window_is_unfocused, true,
 					l10n_text("Pauses the game when the window loses focus"));
+				global.show_focus_prompt = draw_menu_checkmark(380, show_focus_prompt_y, l10n_text("Show Focus Prompt"), "show_focus_prompt", global.show_focus_prompt, true,
+					l10n_text("Shows Click to Focus when the window is inactive."));
+				draw_menu_slider(422, unfocused_dimming_y, l10n_text("Unfocused Screen Dimming"), "unfocused_screen_dimming", global.unfocused_screen_dimming);
+				if (menu == "unfocused_screen_dimming")
+				{
+					global.option_default = -1;
+					global.option_description = l10n_text("Darkens the inactive window. 0% leaves it unchanged.");
+				}
 			}
 
 			global.show_timer = draw_menu_checkmark(380, show_timer_settings_y, l10n_text("Show Timer"), "show_timer_settings", global.show_timer, false,
@@ -2412,6 +2416,22 @@ function scr_option_menu()
 				global.hud_hide_time = 3;
 			}
 
+			scr_set_default_dropdown_description("hud_hide_time", l10n_text("After 3 Seconds"), 3);
+			draw_menu_dropdown(380, hud_hide_time_y, l10n_text("HUD hide timer"), "hud_hide_time", global.hud_hide_time, l10n_text("Never Show"), l10n_text("After 1 Second"), l10n_text("After 2 Seconds"), l10n_text("After 3 Seconds"), l10n_text("After 4 Seconds"), l10n_text("After 5 Seconds"), l10n_text("After 6 Seconds"), l10n_text("After 7 Seconds"), l10n_text("After 8 Seconds"), l10n_text("After 9 Seconds"), l10n_text("Always Show"), false, 3);
+
+			var player_labels_y = hud_hide_time_y + 64;
+			scr_set_default_dropdown_description("player_labels_mode", l10n_text("Names"), 0);
+			global.player_labels_mode = draw_menu_dropdown(380, player_labels_y, l10n_text("Player Labels"), "player_labels_mode", global.player_labels_mode,
+				l10n_text("Names"), l10n_text("Player Numbers"), l10n_text("Off"), "", "", "", "", "", "", "", "", false, 0);
+			if (menu == "player_labels_mode")
+			{
+				global.option_default = -1;
+				global.option_description = l10n_text("Choose the labels above players in multiplayer.");
+			}
+
+			selected_font_y = player_labels_y + 64;
+			font_antialias_y = selected_font_y + 48;
+
 			/* Safely get the language string from the grid: */
 			var lang = "";
 
@@ -2433,16 +2453,18 @@ function scr_option_menu()
 				can_select_font = false;
 			}
 			var font_antialias_draw_y = selected_font_y;
-			var debug_screen_draw_y = font_antialias_y;
 
 			if (can_select_font)
 			{
+				scr_set_default_dropdown_description("select_font", l10n_text("Game Font"), 0);
 				draw_menu_dropdown(380, selected_font_y, l10n_text("Selected Font"), "select_font", global.selected_font,
-					l10n_text("Game Font"), l10n_text("Normal Font"), l10n_text("Open Dyslexic")); /* Includes Open Dyslexic */
-				scr_set_default_dropdown_description("select_font", "Game Font");
+					l10n_text("Game Font"), l10n_text("Normal Font"), l10n_text("Open Dyslexic"), "", "", "", "", "", "", "", "", false, 0); /* Includes Open Dyslexic */
 				font_antialias_draw_y = font_antialias_y;
-				debug_screen_draw_y = debug_screen_y;
 			}
+			var checkbox_default_marker_y = font_antialias_draw_y + 64;
+			var reset_button_style_y = checkbox_default_marker_y + 64;
+			var dropdown_default_label_y = reset_button_style_y + 64;
+			var debug_screen_draw_y = dropdown_default_label_y + 64;
 
 			var previous_font_antialiasing = global.font_antialiasing;
 			global.font_antialiasing = draw_menu_checkmark(380, font_antialias_draw_y, l10n_text("Font Anti-Aliasing"), "font_add_enable_aa", global.font_antialiasing, false,
@@ -2454,17 +2476,62 @@ function scr_option_menu()
 				scr_set_font();
 			}
 
-			if (scr_debug_should_show_public_debug_controls())
+			scr_set_default_dropdown_description("checkbox_default_marker", l10n_text("Corner Tab"), 0);
+			global.checkbox_default_marker = draw_menu_dropdown(380, checkbox_default_marker_y, l10n_text("Checkbox Default Marker"), "checkbox_default_marker", global.checkbox_default_marker,
+				l10n_text("Corner Tab"), l10n_text("Reference Box"), l10n_text("Default Dot"), l10n_text("Off"), "", "", "", "", "", "", "", false, 0);
+			if (menu == "checkbox_default_marker")
+			{
+				global.option_default = -1;
+				if (global.checkbox_default_marker == 0)
+				{
+					global.option_description = l10n_text("The tab marks settings that differ from their default. The checkmark shows the current value.");
+				}
+				else
+				if (global.checkbox_default_marker == 1)
+				{
+					global.option_description = l10n_text("The small box shows the default value. The large checkbox shows the current value.");
+				}
+				else
+				if (global.checkbox_default_marker == 2)
+				{
+					global.option_description = l10n_text("A filled dot means On by default. A hollow dot means Off by default.");
+				}
+				else global.option_description = l10n_text("Hides default decorations. Checkmarks still show the current value.");
+			}
+
+			scr_set_default_dropdown_description("reset_button_style", l10n_text("Standard"), 0);
+			global.reset_button_style = draw_menu_dropdown(380, reset_button_style_y, l10n_text("Reset Button Style"), "reset_button_style", global.reset_button_style,
+				l10n_text("Standard"), l10n_text("Compact"), l10n_text("Hidden"), "", "", "", "", "", "", "", "", false, 0);
+			if (menu == "reset_button_style")
+			{
+				global.option_default = -1;
+				global.option_description = l10n_text("Changes reset button appearance. Hidden keeps the reset shortcut available.");
+			}
+			scr_set_default_dropdown_description("dropdown_default_label_mode", l10n_text("Closed and Open"), 0);
+			global.dropdown_default_label_mode = draw_menu_dropdown(380, dropdown_default_label_y, l10n_text("Dropdown Default Label"), "dropdown_default_label_mode", global.dropdown_default_label_mode,
+				l10n_text("Closed and Open"), l10n_text("When Closed"), l10n_text("When Open"), l10n_text("Hidden"), "", "", "", "", "", "", "", false, 0);
+			if (menu == "dropdown_default_label_mode")
+			{
+				global.option_default = -1;
+				global.option_description = l10n_text("Chooses where dropdowns identify their default value.");
+			}
+
+			var show_game_debug_controls = scr_debug_should_show_public_debug_controls();
+			if (show_game_debug_controls)
 			{
 				global.debug_screen = draw_menu_checkmark(380, debug_screen_draw_y, l10n_text("Debug Screen"), "debug_screen", global.debug_screen, false,
 					l10n_text("Displays debug information for development and troubleshooting"));
 			}
 
-			draw_menu_dropdown(380, hud_hide_time_y, l10n_text("HUD hide timer"), "hud_hide_time", global.hud_hide_time, l10n_text("Never Show"), l10n_text("After 1 Second"), l10n_text("After 2 Seconds"), l10n_text("After 3 Seconds"), l10n_text("After 4 Seconds"), l10n_text("After 5 Seconds"), l10n_text("After 6 Seconds"), l10n_text("After 7 Seconds"), l10n_text("After 8 Seconds"), l10n_text("After 9 Seconds"), l10n_text("Always Show"));
-			scr_set_default_dropdown_description("hud_hide_time", "After 3 Seconds");
+			scr_set_default_dropdown_description("difficulty_settings", l10n_text("Normal"), 1);
+			draw_menu_dropdown(380, difficulty_settings_y, l10n_text("Level Layout Difficulty"), "difficulty_settings", global.difficulty, l10n_text("Easy"), l10n_text("Normal"), l10n_text("Hard"), "", "", "", "", "", "", "", "", false, 1); /* Difficulty Settings */
 
-			draw_menu_dropdown(380, difficulty_settings_y, l10n_text("Level Layout Difficulty"), "difficulty_settings", global.difficulty, l10n_text("Easy"), l10n_text("Normal"), l10n_text("Hard")); /* Difficulty Settings */
-			scr_set_default_dropdown_description("difficulty_settings", "Normal");
+			var game_settings_end = (show_game_debug_controls ? debug_screen_draw_y : dropdown_default_label_y) - menu_y_offset + 64;
+			if (open_dropdown)
+			{
+				game_settings_end = max(game_settings_end, menu_cursor_y_position);
+			}
+			menu_cursor_y_position_end = max(window_get_height() - 200, game_settings_end);
 		}
 		#endregion /* Game Settings END */
 
@@ -2523,6 +2590,8 @@ function scr_option_menu()
 		draw_rectangle_color(left_sidebar_x + 370, 0, get_window_width, get_window_height, c_black, c_black, c_black, c_black, false);
 		draw_set_alpha(1);
 
+		scr_option_game_settings_navigation(can_select_font);
+
 		#region /* Menu Navigation */
 		if (menu_delay == 0 && menu_joystick_delay == 0)
 		&& (can_navigate)
@@ -2563,7 +2632,7 @@ function scr_option_menu()
 					}
 					else
 					{
-						menu = "font_add_enable_aa";
+						menu = "checkbox_default_marker";
 					}
 				}
 				else
@@ -2773,14 +2842,29 @@ function scr_option_menu()
 				&& (menu_delay == 0 && menu_joystick_delay == 0)
 				{
 					menu_delay = 3;
-					if (can_select_font)
-					{
-						menu = "select_font";
-					}
-					else
-					{
-						menu = "font_add_enable_aa";
-					}
+					menu = "player_labels_mode";
+				}
+			}
+			else
+			if (menu == "player_labels_mode")
+			{
+				if (open_dropdown && (key_up || key_down)
+				&& menu_delay == 0 && menu_joystick_delay == 0)
+				{
+					global.player_labels_mode = clamp(global.player_labels_mode + (key_down ? 1 : -1), 0, 2);
+					menu_delay = 3;
+				}
+				else
+				if (key_up && !open_dropdown && menu_delay == 0 && menu_joystick_delay == 0)
+				{
+					menu = "hud_hide_time";
+					menu_delay = 3;
+				}
+				else
+				if (key_down && !open_dropdown && menu_delay == 0 && menu_joystick_delay == 0)
+				{
+					menu = can_select_font ? "select_font" : "font_add_enable_aa";
+					menu_delay = 3;
 				}
 			}
 			else
@@ -2833,7 +2917,7 @@ function scr_option_menu()
 				&& (menu_delay == 0 && menu_joystick_delay == 0)
 				{
 					menu_delay = 3;
-					menu = "hud_hide_time";
+					menu = "player_labels_mode";
 				}
 				else
 				if (key_down)
@@ -2858,8 +2942,45 @@ function scr_option_menu()
 					}
 					else
 					{
-						menu = "hud_hide_time";
+						menu = "player_labels_mode";
 					}
+				}
+				else
+				if (key_down)
+				&& (!open_dropdown)
+				&& (menu_delay == 0 && menu_joystick_delay == 0)
+				{
+					menu_delay = 3;
+					menu = "checkbox_default_marker";
+				}
+			}
+			else
+			if (menu == "checkbox_default_marker")
+			{
+				if (key_up)
+				&& (open_dropdown)
+				&& (menu_delay == 0 && menu_joystick_delay == 0)
+				&& (global.checkbox_default_marker > 0)
+				{
+					menu_delay = 3;
+					global.checkbox_default_marker--;
+				}
+				else
+				if (key_down)
+				&& (open_dropdown)
+				&& (menu_delay == 0 && menu_joystick_delay == 0)
+				&& (global.checkbox_default_marker < 2)
+				{
+					menu_delay = 3;
+					global.checkbox_default_marker++;
+				}
+				else
+				if (key_up)
+				&& (!open_dropdown)
+				&& (menu_delay == 0 && menu_joystick_delay == 0)
+				{
+					menu_delay = 3;
+					menu = "font_add_enable_aa";
 				}
 				else
 				if (key_down)
@@ -2888,7 +3009,7 @@ function scr_option_menu()
 					&& (menu_delay == 0 && menu_joystick_delay == 0)
 					{
 						menu_delay = 3;
-						menu = "font_add_enable_aa";
+						menu = "checkbox_default_marker";
 					}
 					else
 					if (key_down)
@@ -3554,11 +3675,99 @@ function scr_option_menu()
 	}
 	#endregion /* Darken sidebar when it's not the focus END */
 
+	var current_presentation = [global.checkbox_default_marker, global.reset_button_style,
+		global.dropdown_default_label_mode, global.show_focus_prompt, global.unfocused_screen_dimming,
+		global.automatically_pause_when_window_is_unfocused];
+	for (var index = 0; index < array_length(current_presentation); index++)
+	{
+		if (current_presentation[index] != previous_presentation[index])
+		{
+			presentation_save_pending = true;
+			break;
+		}
+	}
+	if (variable_instance_exists(self, "presentation_save_pending") && presentation_save_pending
+	&& (!mouse_check_button(mb_left) || !variable_instance_exists(self, "presentation_last_save_time")
+		|| current_time - presentation_last_save_time >= 250))
+	{
+		scr_config_save();
+		presentation_save_pending = false;
+		presentation_last_save_time = current_time;
+	}
+	if (global.player_labels_mode != previous_player_labels_mode)
+	{
+		scr_config_save();
+	}
+	if (variable_instance_exists(self, "menu_setting_reset_dirty") && menu_setting_reset_dirty)
+	{
+		menu_setting_reset_dirty = false;
+		scr_config_save();
+	}
 	scr_menu_navigation_with_joystick_delay();
 	var capture_mode_custom_page_active = scr_option_capture_mode_is_page();
 	if (global.settings_sidebar_menu != "telemetry_settings"
 	&& (!capture_mode_custom_page_active || scr_option_capture_mode_uses_option_description()))
 	{
 		scr_draw_option_description();
+	}
+}
+
+/* Game-page order is shared across visible controls, navigation and platform gates. */
+function scr_option_game_settings_navigation(can_select_font)
+{
+	if (global.settings_sidebar_menu != "game_settings" || can_navigate_settings_sidebar
+	|| !can_navigate || input_key || menu_delay != 0 || menu_joystick_delay != 0
+	|| scr_block_menu_input_for_network_request()) return;
+	var rows = ["difficulty_settings"];
+	if (scr_window_focus_options_available())
+	{
+		array_push(rows, "automatically_pause_when_window_is_unfocused_settings", "show_focus_prompt", "unfocused_screen_dimming");
+	}
+	array_push(rows, "show_timer_settings", "show_defeats_counter_settings");
+	if (global.enable_ranks) array_push(rows, "show_ranks_settings");
+	array_push(rows, "show_tutorial_signs", "players_can_collide", "show_new_items_notification", "hud_hide_time", "player_labels_mode");
+	if (can_select_font) array_push(rows, "select_font");
+	array_push(rows, "font_add_enable_aa", "checkbox_default_marker", "reset_button_style", "dropdown_default_label_mode");
+	if (scr_debug_should_show_public_debug_controls()) array_push(rows, "debug_screen");
+	if (!open_dropdown && (key_up || key_down))
+	{
+		for (var index = 0; index < array_length(rows); index++)
+		{
+			if (menu != rows[index]) continue;
+			menu = rows[(index + (key_down ? 1 : -1) + array_length(rows)) mod array_length(rows)];
+			key_up = false;
+			key_down = false;
+			menu_delay = 3;
+			return;
+		}
+	}
+	if (open_dropdown && (key_up || key_down))
+	{
+		var current = undefined;
+		var maximum = 0;
+		switch (menu)
+		{
+			case "difficulty_settings": current = global.difficulty; maximum = 2; break;
+			case "hud_hide_time": current = global.hud_hide_time; maximum = 10; break;
+			case "player_labels_mode": current = global.player_labels_mode; maximum = 2; break;
+			case "select_font": current = global.selected_font; maximum = can_select_font ? 2 : 1; break;
+			case "checkbox_default_marker": current = global.checkbox_default_marker; maximum = 3; break;
+			case "reset_button_style": current = global.reset_button_style; maximum = 2; break;
+			case "dropdown_default_label_mode": current = global.dropdown_default_label_mode; maximum = 3; break;
+		}
+		if (!is_undefined(current))
+		{
+			menu_dropdown_variable_to_change(current, clamp(current + (key_down ? 1 : -1), 0, maximum));
+			key_up = false;
+			key_down = false;
+			menu_delay = 3;
+		}
+	}
+	if (menu == "unfocused_screen_dimming" && !open_dropdown && (key_left || key_right))
+	{
+		scr_menu_slider_apply_value(menu, clamp(global.unfocused_screen_dimming + (key_right ? 0.01 : -0.01), 0, 1));
+		key_left = false;
+		key_right = false;
+		menu_delay = 2;
 	}
 }

@@ -1,8 +1,18 @@
 function scr_player_move_pause()
 {
-	var pause_from_unfocus = global.automatically_pause_when_window_is_unfocused && !window_has_focus();
+	/* The first player requesting pause owns the transition this Step. */
+	if (global.pause)
+	{
+		return;
+	}
+
+	var player_controller_is_connected = gamepad_is_connected(global.player_slot[player]);
+	var pause_from_controller = controller_connected && player_controller_is_connected
+		&& gamepad_button_check_pressed(global.player_slot[player], gp_start);
+	var pause_from_controller_loss = controller_connected && !player_controller_is_connected;
+	var pause_from_unfocus = scr_window_focus_options_available() && global.automatically_pause_when_window_is_unfocused && !window_has_focus();
 	var pause_condition =
-		(controller_connected && (!gamepad_is_connected(global.player_slot[player]) || gamepad_button_check_pressed(global.player_slot[player], gp_start))) ||
+		pause_from_controller || pause_from_controller_loss ||
 		pause_from_unfocus ||
 		(keyboard_check_pressed(vk_escape)) ||
 		(keyboard_check(vk_tab) && keyboard_check(vk_lshift)) ||
@@ -51,8 +61,7 @@ function scr_player_move_pause()
 			global.pause = true;
 
 			#region /* What player should control the pause menu */
-			if (controller_connected)
-			&& (gamepad_button_check_pressed(global.player_slot[player], gp_start))
+			if (pause_from_controller)
 			{
 				global.pause_player = player - 1;
 			}
@@ -64,6 +73,20 @@ function scr_player_move_pause()
 					{
 						global.pause_player = i - 1;
 						break; /* exit the loop if a player can play */
+					}
+				}
+
+				/* A disconnected pad must not leave the menu owned by an unusable pad. */
+				if (pause_from_controller_loss)
+				{
+					for(var i = 1; i <= global.max_players; i += 1)
+					{
+						if (global.player_can_play[i]
+						&& gamepad_is_connected(global.player_slot[i]))
+						{
+							global.pause_player = i - 1;
+							break;
+						}
 					}
 				}
 			}

@@ -66,6 +66,12 @@ function scr_startup_route_options(request)
 			first_item = "change_username";
 			available = global.enable_account_settings;
 			break;
+		case "telemetry":
+		case "telemetry-data":
+		case "telemetry_settings":
+			sidebar = "telemetry_settings";
+			first_item = "telemetry_row_0";
+			break;
 		case "video":
 		case "graphics":
 		case "video_settings":
@@ -135,6 +141,7 @@ function scr_startup_route_options(request)
 	menu = first_item;
 	menu_delay = 3;
 	scr_load_storage_variables();
+	show_debug_message("[Startup] Opened Options page: " + sidebar);
 	return true;
 }
 

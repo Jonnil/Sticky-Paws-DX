@@ -103,6 +103,17 @@ function scr_character_select_menu_step()
 		play_the_game_text_y_lerp = lerp(play_the_game_text_y_lerp, play_the_game_text_y, 0.2);
 		#endregion /* Lerp Play the game text END */
 
+		/* Resolve this frame's layout before any character input uses it */
+		for(var i = 1; i <= global.max_players; i += 1)
+		{
+			/* Player positions for each character display */
+			var normalized_position = (i - 0.5) / (global.max_players); /* Normalized position between 0 and 1 */
+			player_display_x[i] = normalized_position * display_get_gui_width() - (display_get_gui_width() * 0.5); /* Now player_display_x array contains evenly distributed positions based on the screen width */
+
+			xx[i] = lerp(xx[i], player_display_x[i], 0.1);
+			player_scale[i] = 0.85; /* Player scale for each character display */
+		}
+
 		arrow_offset = 125;
 
 		#region /* Start Game (run this code further up so that it takes priority) */
@@ -301,16 +312,6 @@ function scr_character_select_menu_step()
 		image_alpha = 0;
 
 		#region /* All code before menu navigation code */
-		for(var i = 1; i <= global.max_players; i += 1)
-		{
-			/* Player positions for each character display */
-			var normalized_position = (i - 0.5) / (global.max_players); /* Normalized position between 0 and 1 */
-			player_display_x[i] = normalized_position * display_get_gui_width() - (display_get_gui_width() * 0.5); /* Now player_display_x array contains evenly distributed positions based on the screen width */
-
-			xx[i] = lerp(xx[i], player_display_x[i], 0.1);
-			player_scale[i] = 0.85; /* Player scale for each character display */
-		}
-
 		#region /* Press enter when done typing on name input screen */
 		for(var i = 1; i <= global.max_players; i += 1)
 		{

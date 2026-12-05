@@ -137,7 +137,7 @@ if (keyboard_check_pressed(ord("X")))
 if (close)
 {
 	image_alpha = lerp(image_alpha, 0, 0.3);
-	if (image_alpha <= 0)
+	if (image_alpha <= 0.01)
 	{
 		instance_destroy();
 	}

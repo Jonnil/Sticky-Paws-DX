@@ -65,12 +65,12 @@ function scr_draw_upload_rules()
 
 		if (content_type == "level")
 		{
-			global.upload_rules_do_not_show_level = draw_menu_checkmark(display_get_gui_width() * 0.5 - 280, display_get_gui_height() - 84, l10n_text("Do not show this screen again"), "upload_rules_do_not_show", global.upload_rules_do_not_show_level);
+			global.upload_rules_do_not_show_level = draw_menu_checkmark(display_get_gui_width() * 0.5 - 280, display_get_gui_height() - 84, l10n_text("Do not show this screen again"), "upload_rules_do_not_show", global.upload_rules_do_not_show_level, false);
 		}
 		else
 		if (content_type == "character")
 		{
-			global.upload_rules_do_not_show_character = draw_menu_checkmark(display_get_gui_width() * 0.5 - 280, display_get_gui_height() - 84, l10n_text("Do not show this screen again"), "upload_rules_do_not_show", global.upload_rules_do_not_show_character);
+			global.upload_rules_do_not_show_character = draw_menu_checkmark(display_get_gui_width() * 0.5 - 280, display_get_gui_height() - 84, l10n_text("Do not show this screen again"), "upload_rules_do_not_show", global.upload_rules_do_not_show_character, false);
 		}
 		draw_menu_button(display_get_gui_width() * 0.5 - 185, display_get_gui_height() - 42, l10n_text("I agree"), "upload_rules", "upload_rules");
 

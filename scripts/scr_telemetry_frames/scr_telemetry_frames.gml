@@ -8,8 +8,8 @@ function tlm_frame_registry()
         _loaded = true;
         if (os_type != os_windows) return undefined;
         var _bytes = tlm_native_read("telemetry_frames.json", 262144);
-        if (string_byte_length(_bytes) != 153320) return undefined;
-        var _digests = ["d0ec5aeac3fbe96dabf65130a06c1e3f228cd52c3da56c0cd5b273d748b0c309","f8a4b7933e5fa0c2c9879de194b230b576df324f5fa0c2a98cf2c9601b41a34c","89be1267b06419655c5a13d2e7c8efa6ac2e60362ae3ac6fea0d9468cc8f6dee"];
+        if (string_byte_length(_bytes) != 169104) return undefined;
+        var _digests = ["6a906f7d9a55e18d66ebeb8c9067a8ebe210d8c75f5354188af7b5550b290c66","e908d31d4239e22f40f1c470d77e78d5e4c3aacb2fd8f7393b064f07188bd2ba","00fa9fb9df32f6f8efdb34ed337ba0ae74a340c8c30fc6cf618157aad479d8c2"];
         var _parsed = undefined;
         try
         {
@@ -22,7 +22,7 @@ function tlm_frame_registry()
         }
         catch (_invalid_authored_artifact) { return undefined; }
         if (!is_struct(_parsed) || tlm_get(_parsed,"schema",0) != 1
-            || tlm_get(_parsed,"game_build","") != "sp-telemetry-v1-dev") return undefined;
+            || tlm_get(_parsed,"game_build","") != "sp-diag-20261116a") return undefined;
         _registry = _parsed;
     }
     return _registry;

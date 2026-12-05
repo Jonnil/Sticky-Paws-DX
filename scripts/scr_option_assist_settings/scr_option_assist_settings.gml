@@ -45,6 +45,7 @@ function scr_option_assist_settings()
 		menu_cursor_y_position_end = 332 + (45 * 9);
 
 		#region /* Assist Extra HP */
+		scr_set_default_dropdown_description("assist_extra_hp", l10n_text("None"), 0);
 		draw_menu_dropdown(450, 262 + menu_y_offset, l10n_text("Extra Health Points"), "assist_extra_hp", global.assist_extra_hp,
 		l10n_text("None"),
 		"+1",
@@ -55,11 +56,11 @@ function scr_option_assist_settings()
 		"+6",
 		"+7",
 		"+8",
-		"+9");
-		scr_set_default_dropdown_description("assist_extra_hp", "None");
+		"+9", "", false, 0);
 		#endregion /* Assist Extra HP END */
 
 		#region /* Assist item appear */
+		scr_set_default_dropdown_description("assist_item_appear", l10n_text("Never Appear"), 10);
 		draw_menu_dropdown(450, 182 + menu_y_offset, l10n_text("Assist Item"), "assist_item_appear", global.assist_item_appear,
 		l10n_text("Always Appear"),
 		l10n_text("Appear after 1 defeat on a level"),
@@ -71,8 +72,7 @@ function scr_option_assist_settings()
 		l10n_text("Appear after 7 defeats on a level"),
 		l10n_text("Appear after 8 defeats on a level"),
 		l10n_text("Appear after 9 defeats on a level"),
-		l10n_text("Never Appear"));
-		scr_set_default_dropdown_description("assist_item_appear", "Never Appear");
+		l10n_text("Never Appear"), false, 10);
 		#endregion /* Assist item appear END */
 
 		#region /* Make sure you can't navigate the assist menu unless you have enabled assist mode */

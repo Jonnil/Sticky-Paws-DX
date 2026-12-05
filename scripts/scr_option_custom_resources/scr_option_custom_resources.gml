@@ -6,6 +6,8 @@ function scr_option_custom_resources()
 
 	if (global.settings_sidebar_menu == "custom_resources_settings")
 	{
+		var previous_background_scroll_x = [global.background_layer_x_scroll[1], global.background_layer_x_scroll[2], global.background_layer_x_scroll[3]];
+		var previous_background_scroll_y = [global.background_layer_y_scroll[1], global.background_layer_y_scroll[2], global.background_layer_y_scroll[3]];
 		if (sprite_exists(global.title_logo_index))
 		{
 			draw_sprite_ext(
@@ -254,6 +256,69 @@ function scr_option_custom_resources()
 		#region /* Custom Resource Packs */
 		var resource_pack_x = 450;
 		var resource_pack_right_arrow_x = 450;
+
+		/* Resolve authored resources by identity. List positions can change. */
+		var resource_default = scr_custom_resources_default_index(global.all_loaded_resource_pack, "resource_pack0");
+		var background_default = title_bg_layer == 1
+			? scr_custom_resources_default_index(global.all_loaded_title_backgrounds, "title_background0.png") : -1;
+		var logo_default_name = os_get_language() == "ja" ? "title_logo_japanese.png" : "title_logo_english.png";
+		var logo_default = scr_custom_resources_default_index(global.all_loaded_title_logo, logo_default_name);
+		var resource_reset_rows = [
+			{ id: "resource_pack", y: resource_pack_y, value: global.selected_resource_pack, default_value: resource_default,
+				default_text: "resource_pack0", visible: global.enable_option_for_pc || ds_list_size(global.all_loaded_resource_pack) >= 2,
+				available: global.pause_room != rm_leveleditor, layer: 0 },
+			{ id: "title_background", y: custom_title_background_y, value: global.selected_title_background[title_bg_layer], default_value: background_default,
+				default_text: title_bg_layer == 1 ? "title_background0.png" : l10n_text("None"), visible: true, available: true, layer: title_bg_layer },
+			{ id: "title_background_scale", y: custom_title_background_scale_y, value: global.title_background_scale[title_bg_layer], default_value: 1,
+				default_text: "1", visible: true, available: true, layer: title_bg_layer },
+			{ id: "background_layer_x_scroll", y: background_layer_x_scroll_y, value: global.background_layer_x_scroll[title_bg_layer], default_value: 1,
+				default_text: "1", visible: true, available: true, layer: title_bg_layer },
+			{ id: "background_layer_y_scroll", y: background_layer_y_scroll_y, value: global.background_layer_y_scroll[title_bg_layer], default_value: 1,
+				default_text: "1", visible: true, available: true, layer: title_bg_layer },
+			{ id: "title_logo", y: custom_title_logo_y, value: global.selected_title_logo, default_value: logo_default,
+				default_text: logo_default_name, visible: true, available: true, layer: 0 }
+		];
+		for (var resource_reset_index = 0; resource_reset_index < array_length(resource_reset_rows); resource_reset_index++)
+		{
+			var resource_reset_row = resource_reset_rows[resource_reset_index];
+			if (!resource_reset_row.visible) continue;
+			if (is_undefined(resource_reset_row.default_value))
+			{
+				if (menu == resource_reset_row.id)
+				{
+					global.option_default = -1;
+					global.option_description = l10n_text("The default resource is unavailable.");
+				}
+				continue;
+			}
+			var resource_reset_context = scr_menu_setting_reset_scope() + ":" + resource_reset_row.id + ":" + string(resource_reset_row.layer);
+			if (scr_menu_setting_reset(resource_pack_x + resource_pack_right_arrow_x + 28, resource_reset_row.y + 4,
+				resource_reset_row.id, resource_reset_row.value, resource_reset_row.default_value,
+				resource_reset_row.available, resource_reset_context))
+			{
+				switch (resource_reset_row.id)
+				{
+					case "resource_pack": global.selected_resource_pack = resource_reset_row.default_value; break;
+					case "title_background":
+						global.selected_title_background[title_bg_layer] = resource_reset_row.default_value;
+						scr_custom_resources_apply_title_background(title_bg_layer);
+						break;
+					case "title_background_scale": global.title_background_scale[title_bg_layer] = resource_reset_row.default_value; break;
+					case "background_layer_x_scroll": global.background_layer_x_scroll[title_bg_layer] = resource_reset_row.default_value; break;
+					case "background_layer_y_scroll": global.background_layer_y_scroll[title_bg_layer] = resource_reset_row.default_value; break;
+					case "title_logo":
+						global.selected_title_logo = resource_reset_row.default_value;
+						scr_custom_resources_apply_title_logo();
+						break;
+				}
+				resource_reset_row.value = resource_reset_row.default_value;
+				menu_cursor_y_position = resource_reset_row.y - menu_y_offset;
+				scr_menu_setting_reset_did_apply();
+			}
+			if (resource_reset_row.value == resource_reset_row.default_value)
+				draw_menu_default_badge(resource_pack_x + resource_pack_right_arrow_x + 28, resource_reset_row.y + 12);
+			scr_set_default_option_description(resource_reset_row.id, resource_reset_row.default_text);
+		}
 
 		if (ds_list_size(global.all_loaded_resource_pack) >= 2)
 		&& (!global.enable_option_for_pc)
@@ -776,7 +841,7 @@ function scr_option_custom_resources()
 					global.title_background_scale[title_bg_layer] -= scale_increment;
 				}
 				scr_save_ini_open(game_save_id + "save_file/config.ini");
-				ini_write_real("config", "title_background_scale", global.title_background_scale[title_bg_layer]);
+				ini_write_real("config", "title_background_scale" + string(title_bg_layer), global.title_background_scale[title_bg_layer]);
 				ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 			}
 		}
@@ -805,7 +870,7 @@ function scr_option_custom_resources()
 					global.title_background_scale[title_bg_layer] += scale_increment;
 				}
 				scr_save_ini_open(game_save_id + "save_file/config.ini");
-				ini_write_real("config", "title_background_scale", global.title_background_scale[title_bg_layer]);
+				ini_write_real("config", "title_background_scale" + string(title_bg_layer), global.title_background_scale[title_bg_layer]);
 				ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 			}
 		}
@@ -1256,6 +1321,17 @@ function scr_option_custom_resources()
 			ini_write_real("config", "can_load_custom_level_assets", global.can_load_custom_level_assets);
 			ini_close();
 		}
+
+		var background_scroll_changed = false;
+		for (var scroll_layer = 1; scroll_layer <= 3; scroll_layer++)
+		{
+			background_scroll_changed = background_scroll_changed
+				|| global.background_layer_x_scroll[scroll_layer] != previous_background_scroll_x[scroll_layer - 1]
+				|| global.background_layer_y_scroll[scroll_layer] != previous_background_scroll_y[scroll_layer - 1];
+		}
+		if (background_scroll_changed
+		&& !(variable_instance_exists(self, "menu_setting_reset_dirty") && menu_setting_reset_dirty))
+			scr_config_save();
 	}
 	else
 	if (!in_settings)
@@ -1265,4 +1341,46 @@ function scr_option_custom_resources()
 		title_background_blink[2] = 1;
 		title_background_blink[3] = 1;
 	}
+}
+
+
+function scr_custom_resources_default_index(resource_list, authored_identity)
+{
+	var authored_index = ds_list_find_index(resource_list, authored_identity);
+	return authored_index >= 0 ? authored_index : undefined;
+}
+
+function scr_custom_resources_apply_title_background(layer_index)
+{
+	if (!variable_instance_exists(self, "title_screen_background")) return;
+	var selected_index = global.selected_title_background[layer_index];
+	var loaded_sprite = spr_noone;
+	if (selected_index >= 0)
+	{
+		var background_name = string(ds_list_find_value(global.all_loaded_title_backgrounds, selected_index));
+		var background_path = "title_background/" + background_name;
+		if (!file_exists(background_path))
+			background_path = game_save_id + "custom_title_background/" + background_name;
+		if (file_exists(background_path))
+			loaded_sprite = sprite_add(background_path, 0, false, false, 0, 0);
+	}
+	scr_delete_sprite_properly(title_screen_background[layer_index]);
+	title_screen_background[layer_index] = loaded_sprite;
+	var background_layer = layer_get_id("Background" + string(layer_index));
+	if (background_layer != -1)
+	{
+		var background_element = layer_background_get_id(background_layer);
+		layer_background_visible(background_element, loaded_sprite != spr_noone);
+		if (room == rm_title) layer_background_sprite(background_element, loaded_sprite);
+	}
+}
+
+function scr_custom_resources_apply_title_logo()
+{
+	var logo_name = string(ds_list_find_value(global.all_loaded_title_logo, global.selected_title_logo));
+	var logo_path = "title_logo/" + logo_name;
+	if (!file_exists(logo_path))
+		logo_path = game_save_id + "custom_title_logo/" + logo_name;
+	scr_delete_sprite_properly(global.title_logo_index);
+	global.title_logo_index = file_exists(logo_path) ? sprite_add(logo_path, 1, false, false, 0, 0) : spr_noone;
 }

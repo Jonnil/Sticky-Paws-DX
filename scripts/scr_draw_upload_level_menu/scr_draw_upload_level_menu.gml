@@ -828,15 +828,15 @@ function scr_draw_upload_level_menu()
 		draw_menu_button(get_window_width * 0.5 - 185, edit_tags_y, l10n_text("Edit Tags"), "upload_edit_tags", "upload_edit_tags");
 		draw_sprite_ext(spr_icon_pen, 0, get_window_width * 0.5 - 185 + 16, edit_tags_y + 21, 1, 1, 0, c_white, 1);
 
-		draw_menu_dropdown(get_window_width * 0.5 - 300, edit_visibility_y, l10n_text("Visibility"), "upload_edit_visibility", visibility_index, l10n_text("Public"), l10n_text("Unlisted"));
-		scr_set_default_dropdown_description("upload_edit_visibility", l10n_text("Public"));
+		scr_set_default_dropdown_description("upload_edit_visibility", l10n_text("Public"), 0);
+		draw_menu_dropdown(get_window_width * 0.5 - 300, edit_visibility_y, l10n_text("Visibility"), "upload_edit_visibility", visibility_index, l10n_text("Public"), l10n_text("Unlisted"), "", "", "", "", "", "", "", "", "", false, 0);
 		if (visibility_index == 1)
 		{
 			draw_sprite_ext(spr_icon_unlisted, 0, get_window_width * 0.5 - 300 - 16, edit_visibility_y + 21, 1, 1, 0, c_white, 1);
 		}
 
-		draw_menu_dropdown(get_window_width * 0.5 - 300, edit_development_stage_y, l10n_text("Development Stage"), "upload_edit_development_stage", development_stage_index, l10n_text("Early Access"), l10n_text("Complete/Stable"));
-		scr_set_default_dropdown_description("upload_edit_development_stage", l10n_text("Complete/Stable"));
+		scr_set_default_dropdown_description("upload_edit_development_stage", l10n_text("Complete/Stable"), 1);
+		draw_menu_dropdown(get_window_width * 0.5 - 300, edit_development_stage_y, l10n_text("Development Stage"), "upload_edit_development_stage", development_stage_index, l10n_text("Early Access"), l10n_text("Complete/Stable"), "", "", "", "", "", "", "", "", "", false, 1);
 
 		draw_menu_button(get_window_width * 0.5 - 185, ok_y, l10n_text("Upload"), "edit_ok", "edit_ok");
 		draw_sprite_ext(spr_icon_upload, 0, get_window_width * 0.5 - 185 + 16, ok_y + 21, 1, 1, 0, c_white, 1);
@@ -1546,24 +1546,30 @@ function scr_draw_upload_level_menu()
 			show_level_editor_corner_menu = false;
 		}
 
-		var center_of_screen = display_get_gui_width() * 0.5 - 185;
+		var tag_labels = ["Art", "Boss Battle", "Don't Move", "Kaizo", "Multiplayer Only", "Music", "Puzzle-solving", "Short and Sweet", "Singleplayer Only", "Speedrun", "Standard", "Technical", "Themed", "Glitch Showcase"];
+		var tag_column_width = 370;
+		for (var tag_label = 0; tag_label < array_length(tag_labels); tag_label++)
+		{
+			tag_column_width = max(tag_column_width, ceil(string_width(tag_labels[tag_label]) * global.default_text_size + 100));
+		}
+		var center_of_screen = display_get_gui_width() * 0.5 - tag_column_width * 0.5;
 
-		tag_art = draw_menu_checkmark(center_of_screen - 185, (45 * 3), "Art", "tag_art", tag_art);
-		tag_boss_battle = draw_menu_checkmark(center_of_screen + 185, (45 * 3), "Boss Battle", "tag_boss_battle", tag_boss_battle);
-		tag_dont_move = draw_menu_checkmark(center_of_screen - 185, (45 * 4), "Don't Move", "tag_dont_move", tag_dont_move);
-		tag_kaizo = draw_menu_checkmark(center_of_screen + 185, (45 * 4), "Kaizo", "tag_kaizo", tag_kaizo);
-		tag_multiplayer = draw_menu_checkmark(center_of_screen - 185, (45 * 5), "Multiplayer Only", "tag_multiplayer", tag_multiplayer);
-		tag_music = draw_menu_checkmark(center_of_screen + 185, (45 * 5), "Music", "tag_music", tag_music);
-		tag_puzzle_solving = draw_menu_checkmark(center_of_screen - 185, (45 * 6), "Puzzle-solving", "tag_puzzle_solving", tag_puzzle_solving);
-		tag_short_and_sweet = draw_menu_checkmark(center_of_screen + 185, (45 * 6), "Short and Sweet", "tag_short_and_sweet", tag_short_and_sweet);
-		tag_singleplayer = draw_menu_checkmark(center_of_screen - 185, (45 * 7), "Singleplayer Only", "tag_singleplayer", tag_singleplayer);
-		tag_speedrun = draw_menu_checkmark(center_of_screen + 185, (45 * 7), "Speedrun", "tag_speedrun", tag_speedrun);
-		tag_standard = draw_menu_checkmark(center_of_screen - 185, (45 * 8), "Standard", "tag_standard", tag_standard);
-		tag_technical = draw_menu_checkmark(center_of_screen + 185, (45 * 8), "Technical", "tag_technical", tag_technical);
-		tag_themed = draw_menu_checkmark(center_of_screen - 185, (45 * 9), "Themed", "tag_themed", tag_themed);
-		tag_glitch_showcase = draw_menu_checkmark(center_of_screen + 185, (45 * 9), "Glitch Showcase", "tag_glitch_showcase", tag_glitch_showcase);
-		draw_menu_dropdown(center_of_screen - 185, (45 * 10) + 20, "Intended Difficulty", "intended_level_difficulty", intended_level_difficulty, "Easy", "Normal", "Hard", "Super Hard")
-		scr_set_default_dropdown_description("intended_level_difficulty", "Normal");
+		tag_art = draw_menu_checkmark(center_of_screen - tag_column_width * 0.5, (45 * 3), "Art", "tag_art", tag_art, -1, "", true, tag_column_width);
+		tag_boss_battle = draw_menu_checkmark(center_of_screen + tag_column_width * 0.5, (45 * 3), "Boss Battle", "tag_boss_battle", tag_boss_battle, -1, "", true, tag_column_width);
+		tag_dont_move = draw_menu_checkmark(center_of_screen - tag_column_width * 0.5, (45 * 4), "Don't Move", "tag_dont_move", tag_dont_move, -1, "", true, tag_column_width);
+		tag_kaizo = draw_menu_checkmark(center_of_screen + tag_column_width * 0.5, (45 * 4), "Kaizo", "tag_kaizo", tag_kaizo, -1, "", true, tag_column_width);
+		tag_multiplayer = draw_menu_checkmark(center_of_screen - tag_column_width * 0.5, (45 * 5), "Multiplayer Only", "tag_multiplayer", tag_multiplayer, -1, "", true, tag_column_width);
+		tag_music = draw_menu_checkmark(center_of_screen + tag_column_width * 0.5, (45 * 5), "Music", "tag_music", tag_music, -1, "", true, tag_column_width);
+		tag_puzzle_solving = draw_menu_checkmark(center_of_screen - tag_column_width * 0.5, (45 * 6), "Puzzle-solving", "tag_puzzle_solving", tag_puzzle_solving, -1, "", true, tag_column_width);
+		tag_short_and_sweet = draw_menu_checkmark(center_of_screen + tag_column_width * 0.5, (45 * 6), "Short and Sweet", "tag_short_and_sweet", tag_short_and_sweet, -1, "", true, tag_column_width);
+		tag_singleplayer = draw_menu_checkmark(center_of_screen - tag_column_width * 0.5, (45 * 7), "Singleplayer Only", "tag_singleplayer", tag_singleplayer, -1, "", true, tag_column_width);
+		tag_speedrun = draw_menu_checkmark(center_of_screen + tag_column_width * 0.5, (45 * 7), "Speedrun", "tag_speedrun", tag_speedrun, -1, "", true, tag_column_width);
+		tag_standard = draw_menu_checkmark(center_of_screen - tag_column_width * 0.5, (45 * 8), "Standard", "tag_standard", tag_standard, -1, "", true, tag_column_width);
+		tag_technical = draw_menu_checkmark(center_of_screen + tag_column_width * 0.5, (45 * 8), "Technical", "tag_technical", tag_technical, -1, "", true, tag_column_width);
+		tag_themed = draw_menu_checkmark(center_of_screen - tag_column_width * 0.5, (45 * 9), "Themed", "tag_themed", tag_themed, -1, "", true, tag_column_width);
+		tag_glitch_showcase = draw_menu_checkmark(center_of_screen + tag_column_width * 0.5, (45 * 9), "Glitch Showcase", "tag_glitch_showcase", tag_glitch_showcase, -1, "", true, tag_column_width);
+		scr_set_default_dropdown_description("intended_level_difficulty", l10n_text("Normal"), 1);
+		draw_menu_dropdown(center_of_screen - tag_column_width * 0.5, (45 * 10) + 20, "Intended Difficulty", "intended_level_difficulty", intended_level_difficulty, "Easy", "Normal", "Hard", "Super Hard", "", "", "", "", "", "", "", false, 1)
 
 		scr_draw_level_tags(, 42); /* Tell player what tags are selected at top of tags */
 
@@ -1571,7 +1577,7 @@ function scr_draw_upload_level_menu()
 		{
 			/* Show message that you can only have 3 tags max */
 			draw_set_halign(fa_center);
-			scr_draw_text_outlined(center_of_screen + 185, 42 + 42, string("A level can only have three tags!"), global.default_text_size * 0.75, c_black, c_white, 1);
+			scr_draw_text_outlined(center_of_screen + tag_column_width * 0.5, 42 + 42, string("A level can only have three tags!"), global.default_text_size * 0.75, c_black, c_white, 1);
 		}
 
 		#region /* Draw back button at top of screen if you have 3 or less tags */

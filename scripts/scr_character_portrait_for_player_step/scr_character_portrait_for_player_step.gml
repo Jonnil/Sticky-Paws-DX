@@ -66,6 +66,32 @@ function scr_character_portrait_for_player_step(what_player = 1)
 	var player_gamepad_button2_accept = global.player_[inp.gp][what_player][2][action.accept];
 	#endregion /* Set all the player variables END */
 
+	/* Mouse focus belongs to Step, before the selected row handles this click */
+	if (global.controls_used_for_navigation == "mouse")
+	&& (player_accept_selection[what_player] == 0)
+	{
+		if (ds_list_size(global.all_loaded_characters) >= 2)
+		&& (scr_character_select_arrow_hovered(what_player, 0, -1)
+		|| scr_character_select_arrow_hovered(what_player, 0, 1))
+		{
+			player_menu[what_player] = "select_character";
+		}
+		else
+		if (character_portrait_for_player_dir_exists_1[what_player])
+		&& ((global.skin_for_player[what_player] > 0 && scr_character_select_arrow_hovered(what_player, skin_y, -1))
+		|| (character_portrait_for_player_dir_exists_2[what_player] && scr_character_select_arrow_hovered(what_player, skin_y, 1)))
+		{
+			player_menu[what_player] = "select_skin";
+		}
+		else
+		if (character_portrait_for_player_dir_exists_3[what_player])
+		&& ((global.voicepack_for_player[what_player] > 0 && scr_character_select_arrow_hovered(what_player, voicepack_y, -1))
+		|| (character_portrait_for_player_dir_exists_4[what_player] && scr_character_select_arrow_hovered(what_player, voicepack_y, 1)))
+		{
+			player_menu[what_player] = "select_voicepack";
+		}
+	}
+
 	#region /* Display Selected Skin if skins are available */
 	if (no_players_are_inputting_names)
 	&& (character_portrait_for_player_dir_exists_1[what_player])
@@ -85,7 +111,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				|| (keyboard_check_pressed(player_key2_left))
 				|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padl))
 				|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
-				|| (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset - 16, get_window_height * 0.5 + skin_y - 16, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset + 16, get_window_height * 0.5 + skin_y + 16))
+				|| (scr_character_select_arrow_hovered(what_player, skin_y, -1))
 				&& (mouse_check_button_released(mb_left))
 				&& (global.controls_used_for_navigation == "mouse")
 				{
@@ -116,7 +142,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				|| (keyboard_check_pressed(player_key2_right))
 				|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padr))
 				|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
-				|| (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset - 16, get_window_height * 0.5 + skin_y - 16, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset + 16, get_window_height * 0.5 + skin_y + 16))
+				|| (scr_character_select_arrow_hovered(what_player, skin_y, 1))
 				&& (mouse_check_button_released(mb_left))
 				&& (global.controls_used_for_navigation == "mouse")
 				{
@@ -140,27 +166,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				}
 				#endregion /* Player key right Skin END */
 
-				#region /* Show left key for character skin select */
-				if (global.skin_for_player[what_player] > 0)
-				{
-					if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset - 16, get_window_height * 0.5 + skin_y - 16, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset + 16, get_window_height * 0.5 + skin_y + 16))
-					&& (global.controls_used_for_navigation == "mouse")
-					{
-						player_menu[what_player] = "select_skin";
-					}
-				}
-				#endregion /* Show left key for character skin select END */
 
-				#region /* Show right key for character skin select */
-				if (character_portrait_for_player_dir_exists_2[what_player])
-				{
-					if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset - 16, get_window_height * 0.5 + skin_y - 16, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset + 16, get_window_height * 0.5 + skin_y + 16))
-					&& (global.controls_used_for_navigation == "mouse")
-					{
-						player_menu[what_player] = "select_skin";
-					}
-				}
-				#endregion /* Show right key for character skin select END */
 
 			}
 		}
@@ -186,7 +192,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				|| (keyboard_check_pressed(player_key2_left))
 				|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padl))
 				|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
-				|| (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset - 16, get_window_height * 0.5 + voicepack_y - 16, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset + 16, get_window_height * 0.5 + voicepack_y + 16))
+				|| (scr_character_select_arrow_hovered(what_player, voicepack_y, -1))
 				&& (mouse_check_button_released(mb_left))
 				&& (global.controls_used_for_navigation == "mouse")
 				{
@@ -214,7 +220,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				|| (keyboard_check_pressed(player_key2_right))
 				|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padr))
 				|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
-				|| (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset - 16, get_window_height * 0.5 + voicepack_y - 16, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset + 16, get_window_height * 0.5 + voicepack_y + 16))
+				|| (scr_character_select_arrow_hovered(what_player, voicepack_y, 1))
 				&& (mouse_check_button_released(mb_left))
 				&& (global.controls_used_for_navigation == "mouse")
 				{
@@ -237,27 +243,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				}
 				#endregion /* Player key right Voice Pack END */
 
-				#region /* Show left key for character voicepack select */
-				if (global.voicepack_for_player[what_player] > 0)
-				{
-					if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset - 16, get_window_height * 0.5 + voicepack_y - 16, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset + 16, get_window_height * 0.5 + voicepack_y + 16))
-					&& (global.controls_used_for_navigation == "mouse")
-					{
-						player_menu[what_player] = "select_voicepack";
-					}
-				}
-				#endregion /* Show left key for character voicepack select END */
 
-				#region /* Show right key for character voicepack select */
-				if (character_portrait_for_player_dir_exists_4[what_player])
-				{
-					if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset - 16, get_window_height * 0.5 + voicepack_y - 16, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset + 16, get_window_height * 0.5 + voicepack_y + 16))
-					&& (global.controls_used_for_navigation == "mouse")
-					{
-						player_menu[what_player] = "select_voicepack";
-					}
-				}
-				#endregion /* Show right key for character voicepack select END */
 
 			}
 		}
@@ -300,38 +286,6 @@ function scr_character_portrait_for_player_step(what_player = 1)
 			}
 		}
 
-		#region /* Player Show left and right arrows when selecting character */
-		if (player_menu[what_player] == "select_character")
-		|| (global.controls_used_for_navigation == "mouse")
-		{
-			if (player_accept_selection[what_player] == 0)
-			{
-
-				#region /* Key Left */
-				if (global.character_index[what_player - 1] > 0)
-				{
-					if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset - 16, get_window_height * 0.5 - 16, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset + 16, get_window_height * 0.5 + 16))
-					&& (global.controls_used_for_navigation == "mouse")
-					{
-						player_menu[what_player] = "select_character";
-					}
-				}
-				#endregion /* Key Left END */
-
-				#region /* Key Right */
-				if (global.character_index[what_player - 1] < ds_list_size(global.all_loaded_characters) - 1)
-				{
-					if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset - 16, get_window_height * 0.5 - 16, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset + 16, get_window_height * 0.5 + 16))
-					&& (global.controls_used_for_navigation == "mouse")
-					{
-						player_menu[what_player] = "select_character";
-					}
-				}
-				#endregion /* Key Right END */
-
-			}
-		}
-		#endregion /* Player Show left and right arrows when selecting character END */
 
 	}
 	#endregion /* Show left and right arrows when selecting character END */
@@ -495,4 +449,12 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		#endregion /* Player key down Skin or Voicepack END */
 
 	}
+}
+
+/* Use the displayed arrow bounds for focus, activation and hover feedback */
+function scr_character_select_arrow_hovered(what_player, row_y, direction)
+{
+	var arrow_x = display_get_gui_width() * 0.5 + player_display_x[what_player] + direction * arrow_offset;
+	var arrow_y = display_get_gui_height() * 0.5 + row_y;
+	return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), arrow_x - 16, arrow_y - 16, arrow_x + 16, arrow_y + 16);
 }

@@ -18,8 +18,15 @@ function scr_config_save()
 	ini_write_real("config", "show_tutorial_signs", scr_capture_mode_get_persistent_value("show_tutorial_signs", global.show_tutorial_signs));
 	ini_write_real("config", "show_new_items_notification", scr_capture_mode_get_persistent_value("show_new_items_notification", global.show_new_items_notification));
 	ini_write_real("config", "hud_hide_time", scr_capture_mode_get_persistent_value("hud_hide_time", global.hud_hide_time));
+	ini_write_real("config", "player_labels_mode", global.player_labels_mode);
 	ini_write_real("config", "select_font", global.selected_font);
 	ini_write_real("config", "font_add_enable_aa", global.font_antialiasing);
+	global.checkbox_default_marker = scr_menu_checkmark_style_validate(global.checkbox_default_marker);
+	ini_write_real("config", "checkbox_default_marker", global.checkbox_default_marker);
+	ini_write_real("config", "reset_button_style", global.reset_button_style);
+	ini_write_real("config", "dropdown_default_label_mode", global.dropdown_default_label_mode);
+	ini_write_real("config", "show_focus_prompt", global.show_focus_prompt);
+	ini_write_real("config", "unfocused_screen_dimming", global.unfocused_screen_dimming);
 	ini_write_real("config", "players_can_collide", global.players_can_collide);
 
 	#region /* Assist Settings */
@@ -100,6 +107,7 @@ function scr_config_save()
 	ini_write_real("config", "volume_voices", scr_capture_mode_get_persistent_value("volume_voice", global.volume_voice) * 10000);
 	ini_write_real("config", "background_brightness_gameplay", global.background_brightness_gameplay * 10000);
 	ini_write_real("config", "background_brightness_menu", global.background_brightness_menu * 10000);
+	ini_write_real("config", "verbosity_slider", global.verbosity_slider);
 	ini_write_real("config", "enable_background_layer1", global.enable_background_layer1);
 	ini_write_real("config", "enable_background_layer2", global.enable_background_layer2);
 	ini_write_real("config", "enable_background_layer3", global.enable_background_layer3);
@@ -139,10 +147,6 @@ function scr_config_save()
 	ini_write_real("config", "background_layer_y_scroll3", global.background_layer_y_scroll[3]);
 	#endregion /* Save Custom Title Background END */
 
-	if (global.selected_title_logo <= -1)
-	{
-		global.selected_title_logo = 0;
-	}
 	ini_write_real("config", "select_title_logo", global.selected_title_logo);
 	ini_write_real("config", "zoom_level", global.zoom_level);
 	ini_write_real("config", "zoom_world", global.zoom_world);

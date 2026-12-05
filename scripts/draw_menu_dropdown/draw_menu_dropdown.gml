@@ -1,8 +1,7 @@
-function draw_menu_dropdown(x_position, y_position, string_text, menu_index, variable_to_change, string_text_item1 = "", string_text_item2 = "", string_text_item3 = "", string_text_item4 = "", string_text_item5 = "", string_text_item6 = "", string_text_item7 = "", string_text_item8 = "", string_text_item9 = "", string_text_item10 = "", string_text_item11 = "", is_locked = false)
+function draw_menu_dropdown(x_position, y_position, string_text, menu_index, variable_to_change, string_text_item1 = "", string_text_item2 = "", string_text_item3 = "", string_text_item4 = "", string_text_item5 = "", string_text_item6 = "", string_text_item7 = "", string_text_item8 = "", string_text_item9 = "", string_text_item10 = "", string_text_item11 = "", is_locked = false, default_value = undefined)
 {
 	var mouse_get_x = device_mouse_x_to_gui(0);
 	var mouse_get_y = device_mouse_y_to_gui(0);
-	var default_dropdown_text = scr_get_default_dropdown_description(menu_index);
 	var dropdown_layout = scr_menu_dropdown_get_layout();
 	var dropdown_items = [
 		string_text_item1,
@@ -18,6 +17,10 @@ function draw_menu_dropdown(x_position, y_position, string_text, menu_index, var
 		string_text_item11
 	];
 	var dropdown_item_count = scr_menu_dropdown_get_item_count(dropdown_items);
+	var has_authored_default = is_numeric(default_value) && !is_bool(default_value)
+		&& floor(default_value) == default_value && default_value >= 0
+		&& default_value < dropdown_item_count && string(dropdown_items[default_value]) != "";
+	if (!has_authored_default) default_value = undefined;
 	var dropdown_y_position = y_position;
 	var button_left = x_position + dropdown_layout.button_x_offset;
 	var button_right = button_left + dropdown_layout.dropdown_width;
@@ -27,6 +30,25 @@ function draw_menu_dropdown(x_position, y_position, string_text, menu_index, var
 	var button_center_y = dropdown_y_position + dropdown_layout.button_center_y;
 	var popup_top = scr_menu_dropdown_get_popup_top(dropdown_y_position, dropdown_item_count, dropdown_layout);
 	var popup_bottom = popup_top + (dropdown_item_count * dropdown_layout.item_step);
+
+	var reset_context = "";
+	if (variable_instance_exists(self, "remapping_player")
+	&& (menu_index == "chosen_controller_used" || menu_index == "show_controls"
+	|| menu_index == "drop_from_rope" || menu_index == "wall_jump_setting"
+	|| menu_index == "remap_select_profile"))
+	{
+		reset_context = string(global.settings_sidebar_menu) + ":" + string(menu_index)
+			+ ":" + string(remapping_player) + ":" + string(global.player_profile[remapping_player + 1]);
+	}
+	if (has_authored_default
+	&& scr_menu_setting_reset(button_right + 12, button_center_y - 16, menu_index,
+		variable_to_change, default_value, !is_locked, reset_context, true, true))
+	{
+		menu = menu_index;
+		menu_dropdown_variable_to_change(variable_to_change, default_value);
+		variable_to_change = default_value;
+		scr_menu_setting_reset_did_apply();
+	}
 
 	if (is_locked)
 	{
@@ -61,10 +83,8 @@ function draw_menu_dropdown(x_position, y_position, string_text, menu_index, var
 		draw_set_halign(fa_center);
 		draw_set_valign(fa_middle);
 		scr_draw_text_outlined(button_center_x, button_center_y - 32, string(string_text) + " (" + l10n_text("Locked by Capture Mode") + ")", global.default_text_size * 0.75, c_menu_outline, c_ltgray, 1);
-		if (locked_selected_text != "")
-		{
-			scr_draw_text_outlined(button_center_x, button_center_y, locked_selected_text, global.default_text_size, c_black, c_ltgray, 1);
-		}
+		scr_menu_dropdown_draw_selected_text(button_left, button_right, button_center_y,
+			locked_selected_text, variable_to_change, default_value, c_black, c_ltgray);
 
 		return variable_to_change;
 	}
@@ -189,7 +209,7 @@ function draw_menu_dropdown(x_position, y_position, string_text, menu_index, var
 					menu_cursor_y_position_end = max(menu_cursor_y_position_end, popup_cursor_anchor);
 				}
 
-				scr_menu_dropdown_queue_popup(id, button_left, popup_top, variable_to_change, menu_index, default_dropdown_text, dropdown_items, dropdown_layout, dropdown_item_count);
+				scr_menu_dropdown_queue_popup(id, button_left, popup_top, variable_to_change, menu_index, default_value, dropdown_items, dropdown_layout, dropdown_item_count);
 			}
 		}
 		#endregion /* Open dropdown menu END */
@@ -209,10 +229,8 @@ function draw_menu_dropdown(x_position, y_position, string_text, menu_index, var
 		#endregion /* Text above the menu button END */
 
 		#region /* Text inside the menu button */
-		if (selected_text != "")
-		{
-			scr_draw_text_outlined(button_center_x, button_center_y, selected_text, global.default_text_size, c_white, c_black, 1);
-		}
+		scr_menu_dropdown_draw_selected_text(button_left, button_right, button_center_y,
+			selected_text, variable_to_change, default_value);
 		#endregion /* Text inside the menu button END */
 
 		#endregion /* Button END */
@@ -237,6 +255,59 @@ function draw_menu_dropdown(x_position, y_position, string_text, menu_index, var
 
 	}
 	return(variable_to_change);
+}
+
+function scr_menu_dropdown_draw_selected_text(button_left, button_right, center_y, selected_text, current_value, authored_default, outline_color = c_white, fill_color = c_black)
+{
+	var show_badge = authored_default != undefined && current_value == authored_default
+		&& scr_menu_dropdown_default_label_visible(false);
+	var badge_text = l10n_text("Default");
+	var badge_scale = max(global.default_text_size * 0.5, 0.42);
+	var badge_width = max(58, (string_width(badge_text) * badge_scale) + 20);
+	var chevron_width = sprite_get_width(spr_icon_dropdown_menu);
+	var chevron_origin = sprite_get_xoffset(spr_icon_dropdown_menu);
+	var text_left = button_left + 20 + chevron_width - chevron_origin + 8;
+	var text_right = button_right - 20 - chevron_origin - 8;
+	var badge_left = text_right - badge_width;
+	if (show_badge) text_right = badge_left - 10;
+	var fitted_text = scr_menu_dropdown_fit_text(selected_text, (button_left + button_right) * 0.5,
+		global.default_text_size, text_left, text_right);
+	draw_set_halign(fa_center);
+	draw_set_valign(fa_middle);
+	if (selected_text != "")
+	{
+		scr_draw_text_outlined(fitted_text.x_position, center_y, selected_text, fitted_text.text_scale, outline_color, fill_color, 1);
+	}
+	if (show_badge)
+	{
+		draw_menu_default_badge(badge_left, center_y - 10, badge_text, badge_scale, badge_width);
+	}
+}
+
+function scr_menu_dropdown_default_label_visible(is_open)
+{
+	var mode = variable_global_exists("dropdown_default_label_mode") ? global.dropdown_default_label_mode : 0;
+	if (!is_numeric(mode) || is_bool(mode)
+	|| !(mode == 0 || mode == 1 || mode == 2 || mode == 3)) mode = 0;
+	return mode == 0 || mode == (is_open ? 2 : 1);
+}
+
+function scr_menu_dropdown_fit_text(string_text, center_x, text_scale, text_left, text_right)
+{
+	var text_width = string_width(string(string_text));
+	var outline_size = global.draw_text_outline ? max(1, round(text_scale)) : 0;
+	var half_width = (text_width * text_scale * 0.5) + outline_size;
+	if (center_x - half_width >= text_left && center_x + half_width <= text_right)
+	{
+		return {x_position: center_x, text_scale: text_scale};
+	}
+
+	var available_width = max(1, text_right - text_left);
+	var fitted_scale = min(text_scale, max(0, available_width - (outline_size * 2)) / max(1, text_width));
+	outline_size = global.draw_text_outline ? max(1, round(fitted_scale)) : 0;
+	half_width = (text_width * fitted_scale * 0.5) + outline_size;
+	var fitted_x = clamp(center_x, text_left + half_width, text_right - half_width);
+	return {x_position: fitted_x, text_scale: fitted_scale};
 }
 
 function scr_menu_dropdown_get_layout()
@@ -338,7 +409,7 @@ function scr_menu_dropdown_handle_popup_mouse_input(popup_left, popup_top, varia
 	return variable_to_change;
 }
 
-function scr_menu_dropdown_queue_popup(owner_id, popup_left, popup_top, variable_to_change, menu_index, default_dropdown_text, dropdown_items, dropdown_layout, dropdown_item_count)
+function scr_menu_dropdown_queue_popup(owner_id, popup_left, popup_top, variable_to_change, menu_index, default_value, dropdown_items, dropdown_layout, dropdown_item_count)
 {
 	global.menu_dropdown_popup_request = {
 		owner_id : owner_id,
@@ -346,7 +417,7 @@ function scr_menu_dropdown_queue_popup(owner_id, popup_left, popup_top, variable
 		popup_top : popup_top,
 		variable_to_change : variable_to_change,
 		menu_index : menu_index,
-		default_dropdown_text : default_dropdown_text,
+		default_value : default_value,
 		dropdown_items : dropdown_items,
 		dropdown_layout : dropdown_layout,
 		dropdown_item_count : dropdown_item_count
@@ -379,7 +450,7 @@ function scr_menu_dropdown_draw_deferred_popup()
 					popup_request.variable_to_change,
 					dropdown_index,
 					popup_request.menu_index,
-					popup_request.default_dropdown_text,
+					popup_request.default_value,
 					popup_request.dropdown_layout
 				);
 			}
@@ -456,6 +527,8 @@ function draw_menu_debug_visibility_row(x_position, y_position, string_text, men
 	var button_bottom = button_top + button_height;
 	var definition = scr_debug_get_visibility_definition(item_id);
 	var current_mode = scr_debug_get_item_mode(item_id);
+	var input_available = !open_dropdown && !input_key
+		&& !scr_block_menu_input_for_network_request();
 	var mode_values = [
 		DEBUG_VISIBILITY_MODE.OFF,
 		DEBUG_VISIBILITY_MODE.IN_OVERLAY,
@@ -491,6 +564,17 @@ function draw_menu_debug_visibility_row(x_position, y_position, string_text, men
 	if (array_length(visible_modes) <= 0)
 	{
 		return current_mode;
+	}
+
+	if (scr_menu_setting_reset(row_left + row_width + 12, button_top + ((button_height - 32) * 0.5),
+		menu_index, current_mode, definition.default_mode,
+		scr_debug_is_visibility_mode_available_in_public_menu(item_id, definition.default_mode)))
+	{
+		current_mode = scr_debug_set_item_mode(item_id, definition.default_mode, false);
+		debug_visibility_shared_focus_mode = current_mode;
+		variable_struct_set(debug_visibility_menu_focus, menu_index, current_mode);
+		scr_menu_setting_reset_did_apply();
+		input_available = false;
 	}
 
 	var button_width = floor((row_width - (button_gap * max(0, array_length(visible_modes) - 1))) / array_length(visible_modes));
@@ -545,8 +629,7 @@ function draw_menu_debug_visibility_row(x_position, y_position, string_text, men
 
 		if (point_in_rectangle(mouse_get_x, mouse_get_y, hover_left, button_top, hover_right, button_bottom)
 		&& global.controls_used_for_navigation == "mouse"
-		&& !open_dropdown
-		&& !input_key)
+		&& input_available)
 		{
 			any_button_hovered = true;
 			menu = menu_index;
@@ -586,7 +669,7 @@ function draw_menu_debug_visibility_row(x_position, y_position, string_text, men
 		var default_mode_text = scr_debug_get_visibility_mode_label(definition.default_mode);
 		scr_set_default_option_description(menu_index, default_mode_text, (option_description != "") ? option_description : string_text);
 
-		if (!open_dropdown
+		if (input_available
 		&& menu_delay == 0
 		&& menu_joystick_delay == 0)
 		{

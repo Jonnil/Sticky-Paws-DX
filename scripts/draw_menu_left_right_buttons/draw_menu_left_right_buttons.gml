@@ -1,4 +1,4 @@
-function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text, lrb_variable, lrb_menu, scale_increment = 1, lrb_can_go_below_0 = false, variable_offset = 0, max_value = 65535 /* 16-bit: maximum representable value = 65,535 */)
+function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text, lrb_variable, lrb_menu, scale_increment = 1, lrb_can_go_below_0 = false, variable_offset = 0, max_value = 65535 /* 16-bit: maximum representable value = 65,535 */, authored_default = undefined, reset_available = true, reset_unavailable_description = "")
 {
 	/* LRB is short for "Left Right Buttons" */
 	var size_of_button_offset = 29;
@@ -17,6 +17,17 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 		lrb_menu_fill = c_menu_fill;
 	}
 
+	var text_input_active = variable_instance_exists(self, "input_key") && input_key;
+	var input_available = !text_input_active && !scr_block_menu_input_for_network_request();
+	/* Content and transient selectors keep their old behavior unless a default is supplied. */
+	if (!is_undefined(authored_default)
+	&& scr_menu_setting_reset(lrb_x + lrb_right_arrow_x + 28, lrb_y + 4, string(lrb_menu), lrb_variable, authored_default, reset_available))
+	{
+		lrb_variable = authored_default;
+		scr_menu_setting_reset_did_apply();
+		input_available = false;
+	}
+
 	#region /* Left Right Buttons */
 
 	#region /* Draw Left Key */
@@ -32,6 +43,7 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 
 			if (point_in_rectangle(mouse_get_x, mouse_get_y, lrb_x - 32 - 16, 20 + (lrb_y) - 16, lrb_x - 32 + 16 + size_of_button_offset, 20 + (lrb_y) + 16))
 			&& (global.controls_used_for_navigation == "mouse")
+			&& (input_available)
 			{
 				menu = string(lrb_menu);
 				menu_cursor_y_position = lrb_y;
@@ -51,6 +63,7 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 
 		if (point_in_rectangle(mouse_get_x, mouse_get_y, lrb_x + lrb_right_arrow_x - 16 - size_of_button_offset, 20 + (lrb_y) - 16, lrb_x + lrb_right_arrow_x + 16, 20 + (lrb_y) + 16))
 		&& (global.controls_used_for_navigation == "mouse")
+		&& (input_available)
 		&& (!open_dropdown)
 		{
 			menu = string(lrb_menu);
@@ -63,6 +76,21 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 	}
 	#endregion /* Draw Right Key END */
 
+	if (!is_undefined(authored_default))
+	{
+		if (lrb_variable == authored_default)
+			draw_menu_default_badge(lrb_x + lrb_right_arrow_x + 28, lrb_y + 12);
+		if (menu == string(lrb_menu))
+		{
+			scr_set_default_option_description(string(lrb_menu), string(authored_default + variable_offset));
+			if (!reset_available && lrb_variable != authored_default && reset_unavailable_description != "")
+			{
+				global.option_default = -1;
+				global.option_description = reset_unavailable_description;
+			}
+		}
+	}
+
 	#region /* Draw Text */
 	draw_set_halign(fa_left);
 	draw_set_valign(fa_middle);
@@ -71,6 +99,7 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 
 	if (point_in_rectangle(mouse_get_x, mouse_get_y, lrb_x - 32 - 16, 20 + (lrb_y) - 16, lrb_x + lrb_right_arrow_x + 16, 20 + (lrb_y) + 16))
 	&& (global.controls_used_for_navigation == "mouse")
+	&& (input_available)
 	&& (!open_dropdown)
 	{
 		menu = string(lrb_menu);
@@ -81,7 +110,7 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 		menu_cursor_y_position = lrb_y;
 		draw_sprite(spr_menu_cursor, menu_cursor_index, lrb_x - 32 - 32, 20 + (lrb_y));
 	}
-	if (menu_delay == 0 && menu_joystick_delay == 0)
+	if (input_available && menu_delay == 0 && menu_joystick_delay == 0)
 	{
 		if (key_left)
 		&& (menu == string(lrb_menu))

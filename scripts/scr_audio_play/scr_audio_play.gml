@@ -63,6 +63,16 @@ function scr_audio_play(sound_id, what_volume_source = volume_source.sound, volu
 		else
 		if (what_volume_source == volume_source.voice)
 		{
+			var player_voice = object_index == obj_player || object_index == obj_player_lose;
+			if (player_voice)
+			{
+				scr_player_voice_update();
+				if (scr_player_is_underwater())
+				{
+					return;
+				}
+			}
+
 			if (object_index == obj_player)
 			{
 				scr_player_move_choose_voice_clips(); /* If "obj player" is running this "scr audio play" script, then choose random voice clip with this custom script */
@@ -79,9 +89,44 @@ function scr_audio_play(sound_id, what_volume_source = volume_source.sound, volu
 			if (!audio_is_playing(sound_id))
 			{
 				voice = audio_play_sound(sound_id, 0, false);
+				if (player_voice && voice >= 0)
+				{
+					if (!variable_instance_exists(id, "player_voice_instances"))
+					{
+						player_voice_instances = [];
+					}
+					array_push(player_voice_instances, voice);
+				}
 			}
 		}
 		#endregion /* Different audio sources play differently END */
 		
 	}
+}
+
+function scr_player_voice_update()
+{
+	if (!variable_instance_exists(id, "player_voice_instances"))
+	{
+		return;
+	}
+
+	var underwater = scr_player_is_underwater();
+	var active_voices = [];
+	for (var i = 0; i < array_length(player_voice_instances); i++)
+	{
+		var playing_voice = player_voice_instances[i];
+		if (audio_is_playing(playing_voice))
+		{
+			if (underwater)
+			{
+				audio_stop_sound(playing_voice); /* Stop only this player's playback instance */
+			}
+			else
+			{
+				array_push(active_voices, playing_voice);
+			}
+		}
+	}
+	player_voice_instances = active_voices;
 }

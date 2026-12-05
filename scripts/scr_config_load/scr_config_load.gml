@@ -173,6 +173,16 @@ function scr_config_load()
 		if (ini_key_exists("config", "show_tutorial_signs")){global.show_tutorial_signs = ini_read_real("config", "show_tutorial_signs", 1);}
 		if (ini_key_exists("config", "show_new_items_notification")){global.show_new_items_notification = ini_read_real("config", "show_new_items_notification", 1);}
 		if (ini_key_exists("config", "hud_hide_time")){global.hud_hide_time = ini_read_real("config", "hud_hide_time", 3);}
+		/* Reject partial numeric tokens such as 2x, not just out-of-range values. */
+		var player_labels_parts = string_split(ini_read_string("config", "player_labels_mode", "0"), ".");
+		var player_labels_valid = array_length(player_labels_parts) == 1
+			|| (array_length(player_labels_parts) == 2 && player_labels_parts[1] != ""
+				&& string_replace_all(player_labels_parts[1], "0", "") == "");
+		global.player_labels_mode = 0;
+		if (player_labels_valid && (player_labels_parts[0] == "1" || player_labels_parts[0] == "2"))
+		{
+			global.player_labels_mode = real(player_labels_parts[0]);
+		}
 		if (ini_key_exists("config", "players_can_collide")){global.players_can_collide = ini_read_real("config", "players_can_collide", 0);}
 
 		#region /* Assist Settings */
@@ -247,6 +257,18 @@ function scr_config_load()
 		if (ini_key_exists("config", "show_fps")){global.show_fps = ini_read_real("config", "show_fps", 0);}
 		if (ini_key_exists("config", "show_instance_count")){global.show_instance_count = ini_read_real("config", "show_instance_count", 0);}
 		if (ini_key_exists("config", "font_add_enable_aa")){global.font_antialiasing = ini_read_real("config", "font_add_enable_aa", false);}
+		/* Read the whole enum token. ini_read_real also accepts a prefix such as 2x. */
+		var checkbox_marker_parts = string_split(ini_read_string("config", "checkbox_default_marker", "0"), ".");
+		var checkbox_marker_valid = array_length(checkbox_marker_parts) == 1
+			|| (array_length(checkbox_marker_parts) == 2 && checkbox_marker_parts[1] != ""
+				&& string_replace_all(checkbox_marker_parts[1], "0", "") == "");
+		global.checkbox_default_marker = 0;
+		if (checkbox_marker_valid && (checkbox_marker_parts[0] == "0" || checkbox_marker_parts[0] == "1" || checkbox_marker_parts[0] == "2" || checkbox_marker_parts[0] == "3"))
+			global.checkbox_default_marker = scr_menu_checkmark_style_validate(real(checkbox_marker_parts[0]));
+		global.reset_button_style = scr_menu_read_setting_enum("reset_button_style", 2, 0);
+		global.dropdown_default_label_mode = scr_menu_read_setting_enum("dropdown_default_label_mode", 3, 0);
+		global.show_focus_prompt = scr_menu_read_setting_enum("show_focus_prompt", 1, 1) == 1;
+		global.unfocused_screen_dimming = scr_menu_read_setting_fraction("unfocused_screen_dimming", 0.5);
 		scr_debug_initialize_visibility_registry();
 		scr_debug_load_visibility_modes_from_ini();
 		if (ini_key_exists("config", "show_collision_mask")){global.show_collision_mask = ini_read_real("config", "show_collision_mask", 0);}
@@ -259,6 +281,7 @@ function scr_config_load()
 		if (ini_key_exists("config", "volume_voices")){global.volume_voice = ini_read_real("config", "volume_voices", 7000) * 0.0001;}
 		if (ini_key_exists("config", "background_brightness_gameplay")){global.background_brightness_gameplay = ini_read_real("config", "background_brightness_gameplay", 0) * 0.0001;}
 		if (ini_key_exists("config", "background_brightness_menu")){global.background_brightness_menu = ini_read_real("config", "background_brightness_menu", 0) * 0.0001;}
+		if (ini_key_exists("config", "verbosity_slider")){global.verbosity_slider = clamp(ini_read_real("config", "verbosity_slider", 1), 0, 1);}
 		if (ini_key_exists("config", "enable_background_layer1")){global.enable_background_layer1 = ini_read_real("config", "enable_background_layer1", 0);}
 		if (ini_key_exists("config", "enable_background_layer2")){global.enable_background_layer2 = ini_read_real("config", "enable_background_layer2", 0);}
 		if (ini_key_exists("config", "enable_background_layer3")){global.enable_background_layer3 = ini_read_real("config", "enable_background_layer3", 0);}
@@ -319,4 +342,34 @@ function scr_config_load()
 
 	/* Room startup may reload the real config; keep session-only Capture Mode effective. */
 	scr_capture_mode_reapply();
+}
+
+/* Accept only a whole supported token, including GameMaker's zero fractional suffix. */
+function scr_menu_read_setting_enum(setting_key, maximum, fallback)
+{
+	var parts = string_split(ini_read_string("config", setting_key, string(fallback)), ".");
+	if (array_length(parts) > 2 || parts[0] == "") return fallback;
+	if (array_length(parts) == 2 && (parts[1] == "" || string_replace_all(parts[1], "0", "") != "")) return fallback;
+	for (var index = 0; index <= maximum; index++)
+	{
+		if (parts[0] == string(index)) return index;
+	}
+	return fallback;
+}
+
+function scr_menu_read_setting_fraction(setting_key, fallback)
+{
+	var token = ini_read_string("config", setting_key, string(fallback));
+	var parts = string_split(token, ".");
+	if (array_length(parts) > 2 || (parts[0] != "0" && parts[0] != "1")) return fallback;
+	if (array_length(parts) == 2)
+	{
+		if (parts[1] == "") return fallback;
+		for (var index = 1; index <= string_length(parts[1]); index++)
+		{
+			if (string_pos(string_char_at(parts[1], index), "0123456789") == 0) return fallback;
+		}
+	}
+	var value = real(token);
+	return value >= 0 && value <= 1 ? value : fallback;
 }

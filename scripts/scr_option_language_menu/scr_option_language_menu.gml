@@ -333,6 +333,7 @@ function scr_option_language_menu()
 			#endregion /* Display language pack update status below the language auto update dropdown END */
 			
 			/* --- Automatic update dropdown using your existing function --- */
+			scr_set_default_dropdown_description("language_auto_update", l10n_text("At Launch"), 1);
 			draw_menu_dropdown(
 				language_buttons_x,
 				auto_update_dropdown_y,
@@ -344,8 +345,7 @@ function scr_option_language_menu()
 				l10n_text("Weekly"),
 				l10n_text("Monthly"),
 				l10n_text("Yearly")
-			);
-			scr_set_default_dropdown_description("language_auto_update", l10n_text("At Launch"));
+			, "", "", "", "", "", "", false, 1);
 			if (menu == "language_auto_update")
 			{
 				scr_set_default_option_description(

@@ -1020,6 +1020,8 @@ function scr_is_network_request_modal_active()
 
 function scr_block_menu_input_for_network_request()
 {
+	/* Existing shared menu-input gate also consumes the window's refocus click. */
+	if (variable_global_exists("focus_restore_input_blocked") && global.focus_restore_input_blocked) return true;
 	if (!scr_is_network_request_modal_active())
 	{
 		return false;

@@ -198,6 +198,12 @@ global.enable_narrator = true;
 global.max_fps = 60; /* Targeted fps that you want the game to run in, you never want the default to be under 60 fps, default: 60 */
 global.default_text_size = 0.8 /* This is the default text size, but text size should be able to be changed by the player in settings. Default = 0.8 */
 global.font_antialiasing = false; /* OFF by default to preserve the crisp UI style, while still allowing smoother fonts as an accessibility option */
+global.checkbox_default_marker = 0; /* Corner Tab */
+global.reset_button_style = 0; /* Standard, Compact, Hidden */
+global.dropdown_default_label_mode = 0; /* Closed and Open, When Closed, When Open, Hidden */
+global.show_focus_prompt = true;
+global.unfocused_screen_dimming = 0.5;
+global.focus_restore_input_blocked = false;
 
 global.number_of_chain_kills_for_1up = 8; /* How many chain reaction kills you need to get 1-ups. Default is 8 */
 
@@ -334,6 +340,7 @@ global.equipped_upgrade_double_jump = true; /* If you have equipped the Double J
 
 #region /* Show HUD Global Variables */
 global.hud_hide_time = 3;
+global.player_labels_mode = 0; /* Names, Player Numbers, Off */
 #endregion /* Show HUD Global Variables END */
 
 /* Game Start Event */
@@ -897,7 +904,7 @@ network_set_config(network_config_use_non_blocking_socket, 1);
 scr_config_load(); /* Load Config */
 
 // Resolve fail-closed permissions before any diagnostic producer or sender.
-tlm_init(game_save_id, "sp-telemetry-v1-dev");
+tlm_init(game_save_id, "sp-diag-20261116a");
 
 instance_create_depth(x, y, 0, obj_debug_manager);
 

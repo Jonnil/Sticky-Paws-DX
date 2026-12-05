@@ -36,22 +36,22 @@ function scr_option_challenge_mode_settings()
 			"Levels must be completed in one go without mid-level respawns");
 		offset += 55;
 
+		scr_set_default_dropdown_description("challenge_limited_lives", l10n_text("Default"), 0);
 		draw_menu_dropdown(450, 50 + offset, l10n_text("Limited Lives"), "challenge_limited_lives", global.challenge_limited_lives,
 			l10n_text("Default"),
 			"3",
 			"5",
 			"7",
-			"10");
-		scr_set_default_dropdown_description("challenge_limited_lives", "Default");
+			"10", "", "", "", "", "", "", false, 0);
 		offset += 55;
 
+		scr_set_default_dropdown_description("challenge_lower_hp", l10n_text("Normal"), 0);
 		draw_menu_dropdown(450, 50 + offset, l10n_text("Lower HP"), "challenge_lower_hp", global.challenge_lower_hp,
 			l10n_text("Normal"),
 			"-1",
 			"-2",
 			"-3",
-			"-4");
-		scr_set_default_dropdown_description("challenge_lower_hp", "Normal");
+			"-4", "", "", "", "", "", "", false, 0);
 		offset += 50;
 
 		global.challenge_no_post_hit_invincibility = draw_menu_checkmark(450, 50 + offset, l10n_text("No Post-Hit Invincibility"), "challenge_no_post_hit_invincibility", global.challenge_no_post_hit_invincibility, false,
@@ -158,12 +158,12 @@ function scr_option_challenge_mode_settings()
 			"Game cannot be paused");
 		offset += 55;
 
+		scr_set_default_dropdown_description("challenge_game_speed", l10n_text("Normal"), 0);
 		draw_menu_dropdown(450, 50 + offset, l10n_text("Faster Game Speed"), "challenge_game_speed", global.challenge_game_speed,
 			l10n_text("Normal"),
 			"1.5x",
 			"2x",
-			"3x");
-		scr_set_default_dropdown_description("challenge_game_speed", "Normal");
+			"3x", "", "", "", "", "", "", "", false, 0);
 		offset += 45;
 
 		global.challenge_randomized_controls = draw_menu_checkmark(450, 50 + offset, l10n_text("Randomized Controls"), "challenge_randomized_controls", global.challenge_randomized_controls, false,

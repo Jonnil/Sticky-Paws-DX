@@ -2,10 +2,9 @@ function scr_player_move_swimming_in_water()
 {
 
 	#region /* Swimming In Water */
-	if (position_meeting(x, y, obj_water))
-	|| (instance_exists(obj_water_level) && y > obj_water_level.y)
-	&& (obj_water_level.y < room_height)
+	if (scr_player_is_underwater())
 	{
+		scr_player_voice_update();
 		dive = false;
 		if (!in_water)
 		{
@@ -162,4 +161,12 @@ function scr_player_move_swimming_in_water()
 	}
 	#endregion /* Swimming In Water END */
 
+}
+
+function scr_player_is_underwater()
+{
+	return position_meeting(x, y, obj_water)
+		|| (instance_exists(obj_water_level)
+		&& y > obj_water_level.y
+		&& obj_water_level.y < room_height);
 }

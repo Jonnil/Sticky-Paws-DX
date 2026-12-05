@@ -1,5 +1,6 @@
 depth = -15000;
 open_folder_string = "";
+open_folder_heading = "";
 image_alpha = 0;
 close = false;
 menu = "copy_to_clipboard";

@@ -1,4 +1,4 @@
-function scr_open_folder(dname)
+function scr_open_folder(dname, heading = "")
 {
 	if (global.enable_open_custom_folder)
 	{
@@ -52,6 +52,7 @@ function scr_open_folder(dname)
 			with(obj_open_folder_text)
 			{
 				open_folder_string = string(folder_path);
+				open_folder_heading = heading;
 				obj_open_folder_text.close = false;
 			}
 		}
@@ -60,6 +61,7 @@ function scr_open_folder(dname)
 			with(instance_create_depth(x, y, 0, obj_open_folder_text))
 			{
 				open_folder_string = string(folder_path);
+				open_folder_heading = heading;
 			}
 		}
 	}

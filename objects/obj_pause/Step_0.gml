@@ -141,10 +141,17 @@ if (menu_cursor_index > 4)
 #endregion /* Menu cursor image speed END */
 
 #region /* Show loading icon and reset level */
-if (show_loading_icon)
-|| (gamepad_button_check(global.pause_player, gp_shoulderlb))
-&& (gamepad_button_check(global.pause_player, gp_shoulderrb))
-&& (gamepad_button_check_pressed(global.pause_player, gp_select))
+/* A player number is not a controller port, especially with a Handheld offset. */
+var pause_owner_player = clamp(global.pause_player + 1, 1, global.max_players);
+var pause_owner_controller_slot = global.player_slot[pause_owner_player];
+var pause_owner_quick_restart = !in_settings && !in_character_select_menu
+	&& !can_remap_key && !input_key && !global.goal_active
+	&& gamepad_is_connected(pause_owner_controller_slot)
+	&& gamepad_button_check(pause_owner_controller_slot, gp_shoulderlb)
+	&& gamepad_button_check(pause_owner_controller_slot, gp_shoulderrb)
+	&& gamepad_button_check_pressed(pause_owner_controller_slot, gp_select);
+
+if (show_loading_icon || pause_owner_quick_restart)
 {
 	show_loading_icon = true;
 
@@ -159,11 +166,9 @@ if (show_loading_icon)
 
 	}
 	else
-	if (menu == "reset_from_start")
-	|| (menu == "restart")
-	|| (gamepad_button_check(global.pause_player, gp_shoulderlb))
-	&& (gamepad_button_check(global.pause_player, gp_shoulderrb))
-	&& (gamepad_button_check_pressed(global.pause_player, gp_select))
+	if (menu == "reset_from_start"
+	|| menu == "restart"
+	|| pause_owner_quick_restart)
 	{
 
 		#region /* Restart Level from Start */

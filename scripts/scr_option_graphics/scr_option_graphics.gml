@@ -95,11 +95,7 @@ function scr_option_graphics()
 		draw_menu_slider(420, background_brightness_gameplay_y, l10n_text("Background Brightness in Gameplay"), "background_brightness_gameplay", global.background_brightness_gameplay, c_gray);
 		draw_menu_slider(420, background_brightness_menu_y, l10n_text("Background Brightness in Menus"), "background_brightness_menu", global.background_brightness_menu, c_gray);
 
-		#region /* Draw a little arrow indicating what the default value is */
-		draw_set_color(c_menu_fill);
-		draw_arrow(420 + 160, background_brightness_gameplay_y - 20, 420 + 160, background_brightness_gameplay_y - 10, 25);
-		draw_arrow(420 + 160, background_brightness_menu_y - 20, 420 + 160, background_brightness_menu_y - 10, 25);
-		#endregion /* Draw a little arrow indicating what the default value is END */
+
 
 		#endregion /* Background Brightness Bars END */
 
@@ -149,8 +145,8 @@ function scr_option_graphics()
 			? capture_mode_menu_y + 64
 			: advanced_video_option_y + 64;
 
-		draw_menu_dropdown(400, gui_scale_modifier_y, l10n_text("GUI Scale Modifier"), "gui_scale_modifier", global.gui_scale_modifier, l10n_text("Auto"), "5", "4", "3", "2", "1", "-1", "-2", "-3", "-4", "-5", capture_video_locked);
-		scr_set_default_dropdown_description("gui_scale_modifier", "Auto");
+		scr_set_default_dropdown_description("gui_scale_modifier", l10n_text("Auto"), 0);
+		draw_menu_dropdown(400, gui_scale_modifier_y, l10n_text("GUI Scale Modifier"), "gui_scale_modifier", global.gui_scale_modifier, l10n_text("Auto"), "5", "4", "3", "2", "1", "-1", "-2", "-3", "-4", "-5", capture_video_locked, 0);
 
 		if (menu == "resolution_setting")
 		&& (!window_get_fullscreen())
@@ -171,6 +167,7 @@ function scr_option_graphics()
 		/* Capture Mode owns its logical resolution while active. Do not derive a
 		   different value from a window size the operating system may have clamped. */
 		if (!open_dropdown
+		&& global.resolution_setting != 0
 		&& !scr_capture_mode_owns_window())
 		{
 			if (window_get_width() == 1920 && window_get_height() == 1080){global.resolution_setting = 1;}else
@@ -183,6 +180,7 @@ function scr_option_graphics()
 		}
 		if (!window_get_fullscreen())
 		{
+			scr_set_default_dropdown_description("resolution_setting", l10n_text("Current") + " " + string(window_get_width()) + " x " + string(window_get_height()), 0);
 			draw_menu_dropdown(400, resolution_setting_y, l10n_text("Resolution"), "resolution_setting", global.resolution_setting,
 				l10n_text("Current") + " " + string(window_get_width()) + " x " + string(window_get_height()),
 				"1920 x 1080",
@@ -192,8 +190,7 @@ function scr_option_graphics()
 				"960 x 540",
 				"480 x 270",
 				"", "", "", "",
-				capture_video_locked);
-			scr_set_default_dropdown_description("resolution_setting", l10n_text("Current") + " " + string(window_get_width()) + " x " + string(window_get_height()));
+				capture_video_locked, 0);
 		}
 		else
 		{
@@ -526,12 +523,12 @@ function scr_option_graphics()
 	&& (menu != "customize_button_design")
 	{
 		draw_menu_button(450, 48, l10n_text("Back"), "customize_button_design_back", "customize_button_design");
-		draw_menu_dropdown(420, 68 * 4, l10n_text("Transparency"), "customize_button_design_transparency", global.button_design_transparency, l10n_text("Opaque"), l10n_text("See Through"), l10n_text("Outlines Only"), l10n_text("Invisible"));
-		scr_set_default_dropdown_description("customize_button_design_transparency", l10n_text("Opaque"));
-		draw_menu_dropdown(420, 68 * 3, l10n_text("Shape"), "customize_button_design_shape", global.button_design_shape, l10n_text("Rectangle"), l10n_text("Round"));
-		scr_set_default_dropdown_description("customize_button_design_shape", l10n_text("Round"));
-		draw_menu_dropdown(420, 68 * 2, l10n_text("Color"), "customize_button_design_color", global.button_design_color, l10n_text("Gray"), l10n_text("Black"), l10n_text("Pink"), l10n_text("Blue"));
-		scr_set_default_dropdown_description("customize_button_design_color", l10n_text("Pink"));
+		scr_set_default_dropdown_description("customize_button_design_transparency", l10n_text("Opaque"), 0);
+		draw_menu_dropdown(420, 68 * 4, l10n_text("Transparency"), "customize_button_design_transparency", global.button_design_transparency, l10n_text("Opaque"), l10n_text("See Through"), l10n_text("Outlines Only"), l10n_text("Invisible"), "", "", "", "", "", "", "", false, 0);
+		scr_set_default_dropdown_description("customize_button_design_shape", l10n_text("Round"), 1);
+		draw_menu_dropdown(420, 68 * 3, l10n_text("Shape"), "customize_button_design_shape", global.button_design_shape, l10n_text("Rectangle"), l10n_text("Round"), "", "", "", "", "", "", "", "", "", false, 1);
+		scr_set_default_dropdown_description("customize_button_design_color", l10n_text("Pink"), 2);
+		draw_menu_dropdown(420, 68 * 2, l10n_text("Color"), "customize_button_design_color", global.button_design_color, l10n_text("Gray"), l10n_text("Black"), l10n_text("Pink"), l10n_text("Blue"), "", "", "", "", "", "", "", false, 2);
 
 		if (key_back_pressed)
 		&& (!open_dropdown)

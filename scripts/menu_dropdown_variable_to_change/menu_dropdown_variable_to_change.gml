@@ -1,5 +1,21 @@
 function menu_dropdown_variable_to_change(variable_to_change, change_to_value)
 {
+	if (menu == "reset_button_style" && variable_to_change == global.reset_button_style)
+	{
+		global.reset_button_style = clamp(round(change_to_value), 0, 2);
+	}
+	else
+	if (menu == "dropdown_default_label_mode" && variable_to_change == global.dropdown_default_label_mode)
+	{
+		global.dropdown_default_label_mode = clamp(round(change_to_value), 0, 3);
+	}
+	else
+	if (menu == "checkbox_default_marker")
+	&& (variable_to_change == global.checkbox_default_marker)
+	{
+		global.checkbox_default_marker = scr_menu_checkmark_style_validate(change_to_value);
+	}
+	else
 	if (menu == "assist_item_appear")
 	&& (variable_to_change == global.assist_item_appear)
 	{
@@ -10,6 +26,24 @@ function menu_dropdown_variable_to_change(variable_to_change, change_to_value)
 	&& (variable_to_change == global.assist_extra_hp)
 	{
 		global.assist_extra_hp = change_to_value;
+	}
+	else
+	if (menu == "challenge_limited_lives")
+	&& (variable_to_change == global.challenge_limited_lives)
+	{
+		global.challenge_limited_lives = change_to_value;
+	}
+	else
+	if (menu == "challenge_lower_hp")
+	&& (variable_to_change == global.challenge_lower_hp)
+	{
+		global.challenge_lower_hp = change_to_value;
+	}
+	else
+	if (menu == "challenge_game_speed")
+	&& (variable_to_change == global.challenge_game_speed)
+	{
+		global.challenge_game_speed = change_to_value;
 	}
 	else
 	if (menu == "remap_select_profile")
@@ -27,6 +61,12 @@ function menu_dropdown_variable_to_change(variable_to_change, change_to_value)
 		scr_set_default_remapping_player_gamepad(remapping_player + 1, false);
 		scr_set_default_remapping_player_keyboard(remapping_player + 1, false);
 		scr_config_load();
+	}
+	else
+	if (menu == "drop_from_rope")
+	&& (variable_to_change == global.player_drop_from_rope[remapping_player + 1])
+	{
+		global.player_drop_from_rope[remapping_player + 1] = change_to_value;
 	}
 	else
 	if (menu == "wall_jump_setting")
@@ -58,6 +98,12 @@ function menu_dropdown_variable_to_change(variable_to_change, change_to_value)
 	&& (variable_to_change == global.hud_hide_time)
 	{
 		global.hud_hide_time = change_to_value;
+	}
+	else
+	if (menu == "player_labels_mode")
+	&& (variable_to_change == global.player_labels_mode)
+	{
+		global.player_labels_mode = change_to_value;
 	}
 	else
 	if (menu == "number_of_audio_channels")

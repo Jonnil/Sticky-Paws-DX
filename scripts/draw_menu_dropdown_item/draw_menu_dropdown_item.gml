@@ -1,4 +1,4 @@
-function draw_menu_dropdown_item(string_text_item, x_position, y_position, variable_to_change, item_number, menu_index = "", default_option_text = "", dropdown_layout = undefined)
+function draw_menu_dropdown_item(string_text_item, x_position, y_position, variable_to_change, item_number, menu_index = "", default_value = undefined, dropdown_layout = undefined)
 {
 	var mouse_get_x = device_mouse_x_to_gui(0);
 	var mouse_get_y = device_mouse_y_to_gui(0);
@@ -47,19 +47,24 @@ function draw_menu_dropdown_item(string_text_item, x_position, y_position, varia
 				draw_sprite_ext(spr_menu_dropdown_item, 0, x_position, item_center_y, 1, item_scale_y, 0, c_white, 1);
 			}
 		}
+		var is_default_item = default_value != undefined && item_number == default_value
+			&& scr_menu_dropdown_default_label_visible(true);
+		var badge_text = l10n_text("Default");
+		var badge_scale = item_badge_scale;
+		var badge_width = max(58, (string_width(badge_text) * badge_scale) + 20);
+		var badge_left = x_position + item_width - badge_width - 12;
+		var text_left = x_position + 34;
+		var text_right = is_default_item ? badge_left - 10 : x_position + item_width - 12;
+		var fitted_text = scr_menu_dropdown_fit_text(string_text_item, x_position + (item_width * 0.5),
+			item_text_scale, text_left, text_right);
 		#region /* Text inside the menu button */
 		draw_set_halign(fa_center);
 		draw_set_valign(fa_middle);
-		scr_draw_text_outlined(x_position + (item_width * 0.5), item_center_y, string(string_text_item), item_text_scale, c_white, c_black, 1);
+		scr_draw_text_outlined(fitted_text.x_position, item_center_y, string(string_text_item), fitted_text.text_scale, c_white, c_black, 1);
 		#endregion /* Text inside the menu button END */
 
-		if (default_option_text != ""
-		&& string(string_text_item) == string(default_option_text))
+		if (is_default_item)
 		{
-			var badge_text = l10n_text("Default");
-			var badge_scale = item_badge_scale;
-			var badge_width = max(58, (string_width(badge_text) * badge_scale) + 18);
-			var badge_left = x_position + item_width - badge_width - 12;
 			var badge_top = item_top + 6;
 			draw_menu_default_badge(badge_left, badge_top, badge_text, badge_scale, badge_width);
 		}

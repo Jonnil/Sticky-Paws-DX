@@ -59,6 +59,10 @@ function scr_player_move_lose()
 		#region /* Turn into obj_player_lose */
 		with(instance_create_depth(x, y, 0, obj_player_lose))
 		{
+			if (variable_instance_exists(other, "player_voice_instances"))
+			{
+				player_voice_instances = other.player_voice_instances;
+			}
 			var instance_nearest_player = instance_nearest(x, y, obj_player);
 			player = instance_nearest_player.player;
 			if (instance_nearest_player.burnt >= 1)

@@ -655,8 +655,8 @@ function scr_option_level_editor()
 			}
 			
 			draw_sprite_ext(spr_icon_delete, 0, level_editor_option_x + 16, delete_all_objects_y + 21, 1, 1, 0, c_white, 1);
-			draw_menu_dropdown(level_editor_option_x - 32, selected_level_editing_music_y, l10n_text("Level Editing Music"), "select_level_editing_music", global.selected_level_editing_music, l10n_text("None"), l10n_text("Random"), l10n_text("Music 1"), l10n_text("Music 2"), l10n_text("Music 3"), l10n_text("Music 4"));
-			scr_set_default_dropdown_description("select_level_editing_music", "Random");
+			scr_set_default_dropdown_description("select_level_editing_music", l10n_text("Random"), 1);
+			draw_menu_dropdown(level_editor_option_x - 32, selected_level_editing_music_y, l10n_text("Level Editing Music"), "select_level_editing_music", global.selected_level_editing_music, l10n_text("None"), l10n_text("Random"), l10n_text("Music 1"), l10n_text("Music 2"), l10n_text("Music 3"), l10n_text("Music 4"), "", "", "", "", "", false, 1);
 			
 			if (global.enable_time_countdown)
 			{
@@ -665,11 +665,16 @@ function scr_option_level_editor()
 			
 			if (global.enable_level_length_target)
 			{
-				global.target_length_minutes_min = draw_menu_left_right_buttons(level_editor_option_x, target_length_minutes_y, option_level_editor_right_arrow_x, l10n_text("Target Length Minutes Minimum"), global.target_length_minutes_min, "target_length_minutes_min", 1, false, 0, 60);
-				global.target_length_minutes_max = draw_menu_left_right_buttons(level_editor_option_x, target_length_minutes_y + 42, option_level_editor_right_arrow_x, l10n_text("Target Length Minutes Maximum"), global.target_length_minutes_max, "target_length_minutes_max", 1, false, 0, 60);
+				var target_min_before = global.target_length_minutes_min;
+				var target_max_before = global.target_length_minutes_max;
+				global.target_length_minutes_min = draw_menu_left_right_buttons(level_editor_option_x, target_length_minutes_y, option_level_editor_right_arrow_x, l10n_text("Target Length Minutes Minimum"), global.target_length_minutes_min, "target_length_minutes_min", 1, false, 0, 60, 3, global.target_length_minutes_max >= 3,
+					l10n_text("Increase the maximum to at least 3 minutes before resetting the minimum."));
+				global.target_length_minutes_max = draw_menu_left_right_buttons(level_editor_option_x, target_length_minutes_y + 42, option_level_editor_right_arrow_x, l10n_text("Target Length Minutes Maximum"), global.target_length_minutes_max, "target_length_minutes_max", 1, false, 0, 60, 5, global.target_length_minutes_min <= 5,
+					l10n_text("Lower the minimum to 5 minutes or less before resetting the maximum."));
 
 				/* Set the maximum so that it can never be lower than the minimum */
 				if (menu == "target_length_minutes_min")
+				&& (global.target_length_minutes_min != target_min_before)
 				&& (global.target_length_minutes_max < global.target_length_minutes_min)
 				{
 					global.target_length_minutes_max = global.target_length_minutes_min;
@@ -677,9 +682,19 @@ function scr_option_level_editor()
 
 				/* Set the minimum so that it can never be higher than the maximum */
 				if (menu == "target_length_minutes_max")
+				&& (global.target_length_minutes_max != target_max_before)
 				&& (global.target_length_minutes_min > global.target_length_minutes_max)
 				{
 					global.target_length_minutes_min = global.target_length_minutes_max;
+				}
+
+				if (global.target_length_minutes_min != target_min_before
+				|| global.target_length_minutes_max != target_max_before)
+				{
+					scr_save_ini_open(game_save_id + "save_file/config.ini");
+					ini_write_real("config", "target_length_minutes_min", global.target_length_minutes_min);
+					ini_write_real("config", "target_length_minutes_max", global.target_length_minutes_max);
+					ini_close();
 				}
 			}
 		}

@@ -1093,6 +1093,8 @@ function scr_debug_handle_controller_ports()
 
 /// @function scr_debug_detect_controller_disconnections()
 /* Checks for changes in gamepad connection status and updates debug info accordingly */
+/* Desktop player ports stay fixed when another pad connects or disconnects.
+   Only Switch controller support uses the Handheld slot offset. */
 function scr_debug_detect_controller_disconnections()
 {
 	for (var i = 0; i < gamepad_get_device_count(); i++)
@@ -1106,8 +1108,9 @@ function scr_debug_detect_controller_disconnections()
 			show_debug_message("Gamepad " + string(i) + " connected!");
 			global.initial_gamepad_status[i] = true;
 
-			if (!gamepad_is_connected(0)
-			|| (gamepad_get_description(0) == "Handheld"))
+			if (os_type == os_switch
+			&& (!gamepad_is_connected(0)
+			|| gamepad_get_description(0) == "Handheld"))
 			{
 				for (var j = 1; j <= global.max_players; j += 1)
 				{
@@ -1115,6 +1118,7 @@ function scr_debug_detect_controller_disconnections()
 				}
 			}
 			else
+			if (os_type == os_switch)
 			{
 				for (var j = 1; j <= global.max_players; j += 1)
 				{
@@ -1127,6 +1131,9 @@ function scr_debug_detect_controller_disconnections()
 		if (global.initial_gamepad_status[i]
 		&& !connected)
 		{
+			/* Capture the lost owner's port before Switch updates its slot offset. */
+			var paused_owner_lost = global.pause && room == rm_pause
+				&& global.player_slot[clamp(global.pause_player + 1, 1, global.max_players)] == i;
 			show_debug_message("Gamepad " + string(i) + " disconnected!");
 			global.initial_gamepad_status[i] = false;
 
@@ -1141,8 +1148,9 @@ function scr_debug_detect_controller_disconnections()
 			}, [], 1);
 			time_source_start(time_source);
 
-			if (!gamepad_is_connected(0)
-			|| (gamepad_get_description(0) == "Handheld"))
+			if (os_type == os_switch
+			&& (!gamepad_is_connected(0)
+			|| gamepad_get_description(0) == "Handheld"))
 			{
 				for (var j = 1; j <= global.max_players; j += 1)
 				{
@@ -1150,10 +1158,42 @@ function scr_debug_detect_controller_disconnections()
 				}
 			}
 			else
+			if (os_type == os_switch)
 			{
 				for (var j = 1; j <= global.max_players; j += 1)
 				{
 					global.player_slot[j] = j - 1;
+				}
+			}
+
+			if (paused_owner_lost)
+			{
+				/* Keep the current owner for keyboard recovery if no active pad remains. */
+				for (var next_player = 1; next_player <= global.max_players; next_player++)
+				{
+					if (global.player_can_play[next_player]
+					&& gamepad_is_connected(global.player_slot[next_player]))
+					{
+						global.pause_player = next_player - 1;
+						break;
+					}
+				}
+
+				with (obj_pause)
+				{
+					/* Cancel only pending binding capture, preserving its target and saved values. */
+					input_key = false;
+					can_remap_key = false;
+					menu_delay = max(menu_delay, 3);
+					menu_joystick_delay = max(menu_joystick_delay, 3);
+					key_up = false;
+					key_left = false;
+					key_right = false;
+					key_down = false;
+					key_accept_pressed = false;
+					key_accept_hold = false;
+					key_accept_released = false;
+					key_back_pressed = false;
 				}
 			}
 		}

@@ -195,7 +195,9 @@ if (!global.goal_active)
 {
 	for(var i = 1; i <= global.max_players; i += 1)
 	{
-		if (gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.accept]) && gamepad_is_connected(global.player_slot[i]))
+		if (gamepad_is_connected(global.player_slot[i])
+		&& (gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.accept])
+		|| gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.accept])))
 		|| (keyboard_check_pressed(global.player_[inp.key][i][1][action.accept]))
 		|| (keyboard_check_pressed(global.player_[inp.key][i][2][action.accept]))
 		{
