@@ -1,10 +1,20 @@
 var camera_y = camera_get_view_y(view_get_camera(view_current));
+var fast_fall = (sprite_index == spr_instant_falling_block)
+	|| (sprite_index == spr_instant_falling_block_long)
+	|| (sprite_index == spr_stone_falling_block)
+	|| (sprite_index == spr_stone_falling_block_long);
+var fall_max = 60;
+if (fast_fall) fall_max = 30;
 
-if (y > camera_y + camera_get_view_height(view_get_camera(view_current)) && fall >= 60)
+if (y > camera_y + camera_get_view_height(view_get_camera(view_current)) && fall >= fall_max)
 {
-	if (image_index >= 2)
+	if ((sprite_index == spr_wood_falling_block)
+	|| (sprite_index == spr_wood_falling_block_long)
+	|| (sprite_index == spr_stone_falling_block)
+	|| (sprite_index == spr_stone_falling_block_long))
 	{
 		instance_destroy();
+		exit;
 	}
 	x = xstart;
 	y = camera_y - 32;

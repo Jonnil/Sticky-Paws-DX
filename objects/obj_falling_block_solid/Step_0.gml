@@ -1,7 +1,10 @@
+var fast_fall = (sprite_index == spr_instant_falling_block_solid)
+	|| (sprite_index == spr_instant_falling_block_long_solid)
+	|| (sprite_index == spr_stone_falling_block_solid)
+	|| (sprite_index == spr_stone_falling_block_long_solid);
 var fall_max = 60;
 
-if (image_index == 1)
-|| (image_index == 3)
+if (fast_fall)
 {
 	fall_max = 30;
 }
@@ -10,9 +13,7 @@ if (fall < fall_max)
 {
 	if (place_meeting(x, y - 1, obj_player))
 	&& (instance_nearest(x, y - 1, obj_player).on_ground)
-	|| (image_index == 1)
-	&& (fall >= 1)
-	|| (image_index == 3)
+	|| (fast_fall)
 	&& (fall >= 1)
 	{
 		fall++;
