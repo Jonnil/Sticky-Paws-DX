@@ -10,7 +10,7 @@ By modifying the `Included Files/Datafiles`, the framework can be adapted to cre
 
 ## Controllers
 
-[Connecting controllers and phones](./CONTROLLERS.md) covers Windows controller detection, Steam Input, Jonnil Pad, and local multiplayer testing.
+See [Windows controller support](./CONTROLLERS.md) for Steam Input setup, player assignments and local multiplayer tests.
 
 ## Contributions
 

@@ -1,47 +1,31 @@
-# Connecting controllers and phones
+# Windows controller support
 
-Sticky Paws DX supports four local players. On Windows, the game can read Xbox-compatible controllers through XInput and other USB controllers through DirectInput. A controller can work in a browser even when it appears on a port the game previously skipped.
+## If a controller works in Windows but not in Sticky Paws
 
-## Start with one controller
+1. Close the game and connect one controller. Press **Win + R**, run `joy.cpl` and check **Properties → Test**. If the buttons do not respond here, check the device connection first.
+2. Open **Steam → Settings → Controller** and test the inputs. If the buttons are wrong, use **Setup Device Inputs**.
+3. In the Steam Library, open **Sticky Paws → Properties → Controller**, choose **Enable Steam Input** and launch the game through Steam. Check that pressing a button joins exactly one player.
 
-1. Close the game and connect just the controller you want to test. On Windows, press **Win + R**, run `joy.cpl`, select the controller and open **Properties → Test**. Check both sticks and the buttons. A PowerA wired Switch controller may appear as **Core** or **Core Plus**.
-2. In **Steam → Settings → Controller**, select the controller and run **Test Device Inputs → Begin Test**. Look under **Details** if needed. If Steam lists the wrong buttons, use **Setup Device Inputs**. Under **Show Advanced Settings**, enable Steam Input for the matching controller type, such as **Generic** or **Switch Pro**.
-3. In your Steam Library, right-click **Sticky Paws → Properties → Controller** and choose **Enable Steam Input**. Launch the game through Steam. Confirm that one press joins one player on the character selection screen.
+If a controller joins twice, check whether another remapping tool is also forwarding it. Try one input method at a time.
 
-If Windows shows an extra **Xbox 360 Controller**, unplug the original controller and check which entries disappear. An extra entry can be a second physical controller or the output of a remapping tool. Avoid sending the same pad through two tools.
+## How the four-player build assigns controllers
 
-## Using Jonnil Pad
+GameMaker can report the same physical controller through both XInput and DirectInput when Steam Input is active. To prevent duplicate joins, Sticky Paws uses one input family at a time. Earlier builds could miss wired controllers by checking only the first four ports.
 
-Jonnil Pad is an optional companion app. The game runs without it.
-
-- **Steam Input.** If your version has **Fix Sticky Paws**, close the game and fully exit Steam using **Steam → Exit**. Select **Jonnil Pad → Steam Input → Fix Sticky Paws**. Wait for the saved confirmation, reopen Steam and check the game's Controller setting. This changes only the Steam Input override for Sticky Paws (app 1129090). Exit Steam again before using **Undo** to restore the previous value. Use the manual Steam steps above if the app cannot identify your settings.
-- **Unusual button layouts.** Start in **Test only**. Use **Map buttons** to match the controls in the diagram. With Xbox-style positions the bottom Switch button, B, corresponds to Xbox A. A saved Jonnil Pad profile applies to its own outputs.
-- **Phones.** Put the computer and phones on a trusted home network. Choose the computer's network address in **Phone controllers**, then choose **Show QR code**. Each player scans the code and keeps the controller page visible. Select **Virtual gamepad** for each phone before launching the game. Keep the host running. End the session after playing.
-- **Separate players.** Virtual gamepads require a compatible driver on Windows or access to `/dev/uinput` on Linux. Windows uses the retired ViGEmBus driver. The Windows **Sticky Paws keys** preset shares Player 1's keyboard controls. Focus the game and press **F8** to arm it. Switch to a different window to stop forwarding keys. Use this preset only if the game ignores the original pad.
-
-The app can display more devices than the game accepts. Windows has four classic XInput slots shared by physical and virtual controllers. The game determines the player order.
-
-## How the Windows build picks ports
-
-The four-player Windows build reads one controller family at a time. This prevents a pad forwarded by Steam Input from also joining through its raw DirectInput port.
-
-| What the game sees before players join | Which ports the game uses |
+| Devices available before joining | What Sticky Paws does |
 | --- | --- |
-| Any XInput controller | XInput ports 0–3 in their existing player order |
-| Only DirectInput controllers | Connected ports 4–11 assigned to available players, up to four |
-| No controller | Keyboard controls remain available. A pad can connect later. |
+| At least one XInput controller | Uses XInput ports 0–3 in player order |
+| Only DirectInput controllers | Assigns connected ports 4–11 to available players, up to four |
+| No controller | Keeps keyboard controls available and checks for newly connected pads |
 
-For a mix of Xbox controllers, Switch controllers and phones, present them all as Xbox-compatible devices before launching. To test native DirectInput, close virtual outputs, disconnect Xbox-compatible controllers and disable Steam Input for this game. Focus the window and relaunch a build containing this change. Steam releases only include changes after a new build is published.
+For a mix of controller types, configure Steam Input so all pads appear as XInput devices. The game keeps the same input family while paused or while a player has a controller reserved. Leave the session before switching families.
 
-While a joined player owns a controller, the game keeps the same controller family. Return to the title screen and leave the session before changing families. Reconnect a lost pad to the same port when possible. A DirectInput pad can reclaim its seat on a new runner port when its model GUID matches one owner and one newly connected device. Identical models can share a GUID, so the game avoids guessing between them. To start over, reconnect the controllers and relaunch.
+If a controller disconnects, try reconnecting it to the same port. A DirectInput pad can reclaim its player slot on a different port when its model identifier (GUID) matches one owner and one new device. Identical models can share a GUID, so the game avoids guessing.
 
-## Testing a build
+## Testing a Windows build
 
-Use a Windows build with debug overlays off. The persistent input manager runs before gameplay and menu input. The debug screen can optionally show controller descriptions and player slots.
+The routing functions are in [scr_debug.gml](./scripts/scr_debug/scr_debug.gml). Test with debug overlays off and the game window focused.
 
-1. With only a DirectInput pad, check menu navigation, character selection, movement, pause, button prompts and the level editor. Try a port above 4 if available.
-2. Join with two pads. Unplug one, test the other, then reconnect. Confirm the other player keeps control. Repeat while paused and after switching windows.
-3. Start with the keyboard, then connect a controller. Check that the first pad works. Repeat with Steam Input enabled and verify that a single press only joins one player.
-4. Test phones with separate virtual outputs. Confirm that each device controls a different player and that disconnecting one releases its inputs.
-
-See [GameMaker gamepad input](https://manual.gamemaker.io/lts/en/GameMaker_Language/GML_Reference/Game_Input/GamePad_Input/Gamepad_Input.htm), [Steam Input devices](https://partner.steamgames.com/doc/features/steam_controller/device) and [Microsoft's XInput controller limit](https://learn.microsoft.com/en-us/windows/win32/xinput/getting-started-with-xinput).
+- Disconnect XInput devices and temporarily disable Steam Input for this game. With one DirectInput controller, try a port above 4 if available. Check menus, movement, pause, button prompts and the level editor.
+- Join with two controllers. Unplug one, keep playing with the other, then reconnect the first. Verify both player assignments. Repeat while paused and after switching windows.
+- Start with the keyboard and connect the first controller during play. Repeat with Steam Input enabled and check for duplicate joins. Restore your previous Steam Input setting after testing.
