@@ -43,7 +43,7 @@ function scr_draw_show_controls(what_player = 1, yy = show_player_controls_y[wha
 	/* Go to "scr set default remapping player" and check that "player show controls" is set to 1 by default */
 
 	var get_window_height = display_get_gui_height();
-	var gamepad_player_is_connected = gamepad_is_connected(what_player - 1);
+	var gamepad_player_is_connected = gamepad_is_connected(scr_controller_player_port(what_player));
 
 	#region /* Set correct variables for players */
 	var gp_button_dive = global.player_[inp.gp][what_player][1][action.dive];

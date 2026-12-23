@@ -403,7 +403,8 @@ global.default_clear_melody = "";
 
 global.upload_rules_do_not_show_level = false;
 global.upload_rules_do_not_show_character = false;
-global.initial_gamepad_status = array_create(max(global.max_players, gamepad_get_device_count()) + 1, false); /* Create an array to store initial status for all gamepads */
+var _initial_port_count = (os_type == os_windows && global.max_players == 4) ? 12 : gamepad_get_device_count();
+global.initial_gamepad_status = array_create(max(global.max_players, _initial_port_count) + 1, false); /* Create an array to store initial status for all gamepads */
 global.can_load_custom_level_assets = true; /* Should be able to turn off loading custom assets */
 global.playtest_invincibility = false;
 global.playtest_moonjump = false;

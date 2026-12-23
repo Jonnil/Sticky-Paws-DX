@@ -989,6 +989,147 @@ function scr_debug_draw_all_instance_count()
 // Controller Ports Handling
 ///////////////////////////////////////////////////////////////
 
+/* Windows, four-player build. Keep the two input families exclusive because
+   Steam Input can expose the same physical controller through both APIs.
+   Prefer XInput until a joined player owns a controller. A keyboard-only
+   player or a startup shortcut can still receive the first pad later. */
+function scr_windows_plan_controller_slots(_current, _active, _seen, _connected, _locked)
+{
+	var _direct = _current[1] >= 4;
+	if (!_locked)
+	{
+		_direct = false;
+		for (var _slot = 4; _slot < 12; _slot++)
+		{
+			if (_connected[_slot]) _direct = true;
+		}
+		for (var _slot = 0; _slot < 4; _slot++)
+		{
+			if (_connected[_slot]) _direct = false;
+		}
+	}
+	if (!_direct) return [0, 0, 1, 2, 3];
+
+	var _next = array_create(5, -1);
+	var _used = array_create(12, false);
+
+	/* Never move a joined player, including after a disconnect. Keep other
+	   connected controllers in place when a different pad is hot-plugged. */
+	for (var _p = 1; _p <= 4; _p++)
+	{
+		var _port = _current[_p];
+		if (_port < 4 || _port >= 12) continue;
+		if (_active[_p] || (_seen[_port] && _connected[_port]))
+		{
+			_next[_p] = _port;
+			_used[_port] = true;
+		}
+	}
+
+	/* Use connected ports first. Park empty seats on unused DirectInput
+	   ports so a later virtual Xbox device cannot join as a second player. */
+	for (var _pass = 0; _pass < 2; _pass++)
+	{
+		for (var _slot = 4; _slot < 12; _slot++)
+		{
+			if (_used[_slot] || _connected[_slot] != (_pass == 0)) continue;
+			for (var _p = 1; _p <= 4; _p++)
+			{
+				if (_next[_p] >= 0) continue;
+				_next[_p] = _slot;
+				_used[_slot] = true;
+				break;
+			}
+		}
+	}
+	return _next;
+}
+
+function scr_windows_route_controller_slots()
+{
+	/* A DirectInput pad can appear lost while the window is unfocused. */
+	if (!window_has_focus()) return;
+
+	static _seen = array_create(12, false);
+	static _connected = array_create(12, false);
+	static _reserved = array_create(5, false);
+	static _owner_guid = array_create(5, "");
+	static _was_paused = false;
+	var _changed = _was_paused != global.pause;
+	_was_paused = global.pause;
+	var _locked = global.pause;
+	for (var _p = 1; _p <= 4; _p++)
+	{
+		var _hold = global.player_can_play[_p] && (_reserved[_p] || _seen[global.player_slot[_p]]);
+		if (_hold != _reserved[_p]) _changed = true;
+		_reserved[_p] = _hold;
+		if (_hold) _locked = true;
+	}
+	for (var _slot = 0; _slot < 12; _slot++)
+	{
+		_connected[_slot] = gamepad_is_connected(_slot);
+		if (_connected[_slot] != _seen[_slot]) _changed = true;
+	}
+	if (!_changed) return;
+
+	var _guid = array_create(12, "");
+	for (var _slot = 4; _slot < 12; _slot++)
+	{
+		if (!_connected[_slot]) continue;
+		if (!_seen[_slot]) gamepad_set_axis_deadzone(_slot, 0.5);
+		var _id = gamepad_get_guid(_slot);
+		if (string_length(_id) == 32 && _id != "00000000000000000000000000000000") _guid[_slot] = _id;
+	}
+
+	var _ports = scr_windows_reconnect_slots(global.player_slot, _reserved, _owner_guid, _guid, _seen, _connected);
+	var _next = scr_windows_plan_controller_slots(_ports, _reserved, _seen, _connected, _locked);
+	for (var _p = 1; _p <= 4; _p++)
+	{
+		var _port = _next[_p];
+		global.player_slot[_p] = _port;
+		if (_connected[_port] || !_reserved[_p]) _owner_guid[_p] = _guid[_port];
+	}
+	array_copy(_seen, 0, _connected, 0, 12);
+	set_controller_sprites_to_use();
+}
+
+/* A GUID identifies a model. Only recover a moved DirectInput port when
+   exactly one known owner and one newly connected pad match that model.
+   Never take a port another joined player has reserved. */
+function scr_windows_reconnect_slots(_current, _reserved, _owner, _guid, _seen, _connected)
+{
+	var _ports = [0, _current[1], _current[2], _current[3], _current[4]];
+	for (var _p = 1; _p <= 4; _p++)
+	{
+		if (!_reserved[_p] || _connected[_current[_p]] || _owner[_p] == "") continue;
+		var _match = -1;
+		for (var _slot = 4; _slot < 12; _slot++)
+		{
+			if (_guid[_slot] == _owner[_p]) _match = (_match == -1) ? _slot : -2;
+		}
+		if (_match < 4) continue;
+		if (_seen[_match]) continue;
+		var _unique = true;
+		for (var _q = 1; _q <= 4; _q++)
+		{
+			if (_q == _p) continue;
+			if (_owner[_q] == _owner[_p] || (_reserved[_q] && _current[_q] == _match)) _unique = false;
+		}
+		if (_unique) _ports[_p] = _match;
+	}
+	return _ports;
+}
+
+/* Keep the original port calculation on every other target. */
+function scr_controller_player_port(_player)
+{
+	if (os_type == os_windows && global.max_players == 4 && _player >= 1 && _player <= 4)
+	{
+		return global.player_slot[_player];
+	}
+	return _player - 1;
+}
+
 /// @function scr_debug_handle_controller_ports()
 /* Assigns gamepad indices to players based on platform and input */
 function scr_debug_handle_controller_ports()
@@ -1077,8 +1218,9 @@ function scr_debug_handle_controller_ports()
 		}
 	}
 	else
+	if (os_type != os_windows || global.max_players != 4)
 	{
-		/* For non-Switch platforms, assign gamepad indices sequentially */
+		/* Windows four-player routing runs once in Begin Step. */
 		for (var i = 1; i <= global.max_players; i += 1)
 		{
 			global.player_slot[i] = i - 1;
@@ -1097,7 +1239,10 @@ function scr_debug_handle_controller_ports()
    Only Switch controller support uses the Handheld slot offset. */
 function scr_debug_detect_controller_disconnections()
 {
-	for (var i = 0; i < gamepad_get_device_count(); i++)
+	var _windows_ports = os_type == os_windows && global.max_players == 4;
+	if (_windows_ports && !window_has_focus()) return;
+	var _port_count = _windows_ports ? 12 : gamepad_get_device_count();
+	for (var i = 0; i < _port_count; i++)
 	{
 		var connected = gamepad_is_connected(i);
 

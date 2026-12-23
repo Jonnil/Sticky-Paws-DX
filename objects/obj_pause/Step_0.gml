@@ -119,7 +119,7 @@ if (keyboard_check_pressed(vk_anykey))
 
 for(var i = 1; i <= global.max_players + 1; i += 1)
 {
-	gamepad_set_vibration(i - 1, 0, 0);
+	gamepad_set_vibration(scr_controller_player_port(i), 0, 0);
 }
 
 #region /* Set screen size */

@@ -48,7 +48,7 @@ function scr_player_move_restart()
 		global.level_score = 0;
 		for(var i = 1; i <= global.max_players + 1; i += 1)
 		{
-			gamepad_set_vibration(i - 1, 0, 0);
+			gamepad_set_vibration(scr_controller_player_port(i), 0, 0);
 		}
 		room_restart();
 	}
@@ -86,7 +86,7 @@ function scr_player_move_quit()
 					global.player_can_play[i] = false;
 				}
 				
-				gamepad_set_vibration(i - 1, 0, 0);
+				gamepad_set_vibration(scr_controller_player_port(i), 0, 0);
 			}
 			#endregion /* Player availability check. These variables control player availability END */
 

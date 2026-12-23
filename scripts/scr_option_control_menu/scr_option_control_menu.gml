@@ -4210,7 +4210,7 @@ function scr_option_control_menu()
 			if (global.chosen_controller_used[what_player] == 0) /* If you have chosen to autodetect controller, display the gamepad description */
 			{
 				draw_set_halign(fa_left);
-				scr_draw_text_outlined(420, menu_y_chosen_controller_used + menu_y_offset + 70, string(gamepad_get_description(remapping_player)), global.default_text_size, c_menu_outline, c_menu_fill, 1);
+				scr_draw_text_outlined(420, menu_y_chosen_controller_used + menu_y_offset + 70, string(gamepad_get_description(scr_controller_player_port(remapping_player + 1))), global.default_text_size, c_menu_outline, c_menu_fill, 1);
 				draw_set_halign(fa_center);
 			}
 

@@ -8,6 +8,10 @@ While not "the perfect platformer framework," it contains many features that we'
 
 By modifying the `Included Files/Datafiles`, the framework can be adapted to create an entirely different game.
 
+## Controllers
+
+[Connecting controllers and phones](./CONTROLLERS.md) covers Windows controller detection, Steam Input, Jonnil Pad, and local multiplayer testing.
+
 ## Contributions
 
 For fans interested in our projects, feel free to examine the code. We welcome any suggestions on how to improve the framework.

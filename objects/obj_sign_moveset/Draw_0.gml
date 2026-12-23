@@ -10,7 +10,7 @@ if (show_button_graphic)
 	var yy = y - 32;
 	
 	#region /* Set correct variables for players */
-	var gamepad_player_is_connected = gamepad_is_connected(what_player - 1);
+	var gamepad_player_is_connected = gamepad_is_connected(scr_controller_player_port(what_player));
 	
 	if (sprite_index == spr_sign_run
 	|| sprite_index == spr_sign_run_alternative)
