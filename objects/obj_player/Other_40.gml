@@ -23,6 +23,7 @@ if (intro_animation == "")
 if (bbox_top >= room_height + 100)
 && (!goal)
 && (!global.goal_active)
+&& (!scr_ability_notice_blocks_players())
 {
 	die = true;
 }

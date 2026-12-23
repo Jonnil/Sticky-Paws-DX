@@ -1,5 +1,13 @@
 function menu_dropdown_variable_to_change(variable_to_change, change_to_value)
 {
+	if (menu == "fps_warning_metric" || menu == "fps_warning_game_target" || menu == "fps_warning_processing_target" || menu == "fps_warning_delay")
+	{
+		var settings = scr_fps_warning_settings();
+		var field = string_replace(menu, "fps_warning_", "");
+		var maximum = field == "metric" ? 2 : (field == "delay" ? 4 : 6);
+		variable_struct_set(settings, field, clamp(round(change_to_value), 0, maximum));
+		return;
+	}
 	if (menu == "reset_button_style" && variable_to_change == global.reset_button_style)
 	{
 		global.reset_button_style = clamp(round(change_to_value), 0, 2);

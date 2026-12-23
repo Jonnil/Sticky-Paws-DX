@@ -1,5 +1,7 @@
 function scr_initialize_level_information_ini()
 {
+	global.ability_starting = array_create(ABILITY.count, false);
+	global.ability_format_supported = true;
 	var official_level_information_path = scr_get_official_level_file_path("", "data", "level_information.ini");
 	var custom_level_information_path = global.use_temp_or_working + "custom_levels/" + scr_get_custom_level_folder_name() + "/data/level_information.ini";
 
@@ -21,6 +23,9 @@ function scr_initialize_level_information_ini()
 			ini_open(custom_level_information_path);
 			can_save_to_level_information = true;
 		}
+
+		scr_ability_metadata_open();
+		if (!global.ability_format_supported) can_save_to_level_information = false;
 
 		for (var i = 1; i <= 4; i++)
 		{

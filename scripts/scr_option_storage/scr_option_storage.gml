@@ -317,7 +317,7 @@ function scr_option_storage()
 
 		if (menu == "file_select")
 		{
-			draw_sprite(spr_menu_cursor, menu_cursor_index, file_select_x - 32 - 32 + 50, file_y);
+			draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), file_select_x - 32 - 32 + 50, file_y);
 		}
 
 		if (key_left)

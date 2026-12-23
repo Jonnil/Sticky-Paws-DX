@@ -8,6 +8,7 @@ function scr_player_move_mid_air_jump()
 	}
 
 	if (key_double_jump)
+	&& (!ability_jumped_this_step)
 	&& (can_move)
 	&& (ground_pound == 0)
 	&& (!climb)
@@ -21,13 +22,12 @@ function scr_player_move_mid_air_jump()
 		&& (vspeed > - 20)
 		|| (!spring)
 		{
-			if (number_of_jumps >= 2)
-			&& (midair_jumps_left > 0)
-			&& (global.equipped_upgrade_double_jump)
-			|| (number_of_jumps <= -1)
-			&& (global.equipped_upgrade_double_jump)
+			if (number_of_jumps >= 2 && midair_jumps_left > 0
+			&& !ability_air_spent && scr_ability_has(ABILITY.double_jump, player))
 			|| (global.playtest_moonjump || global.assist_enable && global.assist_moonjump)
 			{
+				ability_air_spent = true;
+				ability_last_jump_was_double = true;
 				buffer_jump = 0;
 				dive = false;
 				if (!place_meeting(x, y -double_jump_height, obj_wall))
@@ -106,6 +106,7 @@ function scr_player_move_mid_air_jump()
 		if (vspeed >= 0)
 		{
 			midair_jumps_left = number_of_jumps;
+			ability_air_spent = false;
 		}
 	}
 	#endregion /* Recharge mid-air / double jump when landing on ground END */

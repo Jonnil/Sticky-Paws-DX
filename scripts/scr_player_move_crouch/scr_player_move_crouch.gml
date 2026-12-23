@@ -125,7 +125,8 @@ function scr_player_move_crouch()
 			else
 			{
 				#region /* Crouch Still / Crouch Stand */
-				if (speed == 0 && !key_left_hold && !key_right_hold)
+				/* Residual motion still needs a crouch pose when no direction is held. */
+				if (!key_left_hold && !key_right_hold)
 				{
 					scr_select_first_valid_sprite(sprite_crouch, sprite_idle, sprite_walk);
 

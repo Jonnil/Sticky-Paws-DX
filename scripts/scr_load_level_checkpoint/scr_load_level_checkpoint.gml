@@ -38,6 +38,11 @@ function scr_load_level_checkpoint()
 			global.checkpoint_realmillisecond = ini_read_real(checkpoint_section, "checkpoint_realmillisecond", 0);
 		}
 		ini_close(); /* Only reading save data */
+		var ability_info_path = scr_get_active_level_information_path();
+		ini_open(ability_info_path);
+		scr_ability_metadata_open();
+		ini_close();
+		scr_ability_begin_level();
 
 		if (!instance_exists(obj_camera))
 		{

@@ -1,3 +1,9 @@
+/* Keep pickup rotation and bobbing on the game's unpaused Step clock */
+if (!global.pause && !global.goal_active)
+{
+	pickup_model_time += 1 / game_get_speed(gamespeed_fps);
+}
+
 /* Script functions */
 scr_set_screen_size();
 scr_set_controls_used_to_navigate();
@@ -5,6 +11,7 @@ scr_zoom_camera_controls();
 scr_toggle_fullscreen();
 scr_resize_application_surface();
 scr_audio_update_underwater_music_transition();
+scr_ability_notice_step();
 
 if (!have_set_numbers) /* Have to set numbers in step event like this for it to work in every case */
 {
@@ -52,7 +59,7 @@ global.collectible_index = image_index; /* Make all the collectibles animate in 
 
 var get_room_speed = 60;
 
-if (!global.goal_active)
+if (!global.goal_active && !scr_ability_notice_blocks_players())
 {
 
 	/* Timer Countup */
@@ -191,6 +198,7 @@ for(var i = 1; i <= global.max_players; i += 1)
 
 #region /* Spawn Players in multiplayer */
 if (!global.goal_active)
+&& (!scr_ability_notice_blocks_players())
 && (instance_exists(obj_player))
 {
 	for(var i = 1; i <= global.max_players; i += 1)
@@ -287,6 +295,8 @@ if (allow_iris && !save_level_as_png)
 #endregion /* Iris END */
 
 #region /* Step Run Toggling */
+if (!scr_ability_notice_blocks_players())
+{
 for(var i = 1; i <= global.max_players; i += 1)
 {
 	key_player_run_toggle_pressed[i] = scr_key_initialize(key_player_run_toggle_pressed[i], 1, i, action.run_toggle);
@@ -304,6 +314,7 @@ for(var i = 1; i <= global.max_players; i += 1)
 		}
 		global.player_run_toggle[i] = !global.player_run_toggle[i];
 	}
+}
 }
 #endregion /* Step Run Toggling END */
 
@@ -612,6 +623,15 @@ else
 }
 #endregion /* Make the screen completly black in Draw GUI, so there is no chance to see something you're not supposed to see END */
 
+/* Once the incoming cover ends, later fades cannot bring the entry summary back. */
+if (!global.enable_transitions || black_screen_gui_alpha <= 0.2
+|| global.pause || global.pause_room != noone || pause_playtest || global.iris_zoom_in
+|| global.goal_active || global.player_has_entered_goal || instance_exists(obj_player_lose)
+|| !global.play_edited_level)
+	ability_loading_start = false;
+
+if (!scr_ability_notice_blocks_players())
+{
 if (global.character_select_in_this_menu == "main_game")
 && (global.debug_screen)
 && (!global.doing_clear_check_level)
@@ -710,6 +730,9 @@ else
 {
 	show_playtest_buttons = false;
 }
+
+}
+else show_playtest_buttons = false;
 
 /* Prevent cheating with playtest tools when playing actual level or doing clear check */
 if (global.actually_play_edited_level

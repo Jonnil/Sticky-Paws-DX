@@ -60,8 +60,10 @@ function scr_check_url_exists(_url)
 
 	var headers = ds_map_create();
 	
-	/* HEAD only asks for status, not the full page */
-	var request_id = http_request(url_string, "HEAD", headers, "");
+	/* Fragments stay in the cache/browser URL, but are not part of an HTTP request. */
+	var fragment = string_pos("#", url_string);
+	var request_url = fragment > 0 ? string_copy(url_string, 1, fragment - 1) : url_string;
+	var request_id = http_request(request_url, "HEAD", headers, "");
 	ds_map_destroy(headers);
 	
 	if (request_id == -1)
@@ -208,8 +210,9 @@ function scr_handle_url_check_http_event(_async_load)
 
 /* @description Returns true if the URL was checked and exists
 Returns false if it was checked and is missing
-Returns undefined if it has not been checked yet */
-function scr_url_exists(_url)
+Returns undefined if it has not been checked yet
+Set _require_success for public-page actions that need a successful 2xx response. */
+function scr_url_exists(_url, _require_success = false)
 {
 	if (scr_url_checks_disabled_for_platform())
 	{
@@ -227,6 +230,12 @@ function scr_url_exists(_url)
 	}
 	
 	var data = global.validated_urls[? _url];
+	if (_require_success)
+	{
+		var http_status = data[? "http_status"];
+		return data[? "exists"] && !data[? "request_failed"]
+			&& !is_undefined(http_status) && http_status >= 200 && http_status < 300;
+	}
 	
 	return data[? "exists"];
 }

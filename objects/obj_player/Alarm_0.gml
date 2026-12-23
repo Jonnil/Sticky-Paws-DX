@@ -51,6 +51,7 @@ acceleration_on_ice = scr_initialize_character_abilities(player - 1, "accelerati
 can_attack_after_dive_on_ground_max_value = scr_initialize_character_abilities(player - 1, "can_attack_after_dive_on_ground_max_value", 20, "values"); /* Can Attack After Dive On Ground Max Value */
 number_of_jumps = scr_initialize_character_abilities(player - 1, "number_of_jumps", 1, "values"); /* Number of jumps */
 midair_jumps_left = scr_initialize_character_abilities(player - 1, "midair_jumps_left", 1, "values"); /* Mid-air jumps left */
+scr_ability_player_initialize();
 midair_jump_flip_animation = scr_initialize_character_abilities(player - 1, "midair_jump_flip_animation", 2, "values"); /* Mid-air Flip Animation counter */
 max_hp = scr_initialize_character_abilities(player - 1, "max_hp", 1, "values"); /* Starting HP and Max HP */
 hp = scr_initialize_character_abilities(player - 1, "hp", 1, "values");

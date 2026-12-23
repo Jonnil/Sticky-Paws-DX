@@ -12,6 +12,7 @@ if (can_collide_with_wall)
 		stuck_in_wall_counter++;
 		if (stuck_in_wall_counter >= 3)
 		&& (!global.goal_active)
+		&& (!scr_ability_notice_blocks_players())
 		{
 			die = true;
 		}

@@ -117,7 +117,7 @@ function scr_draw_all_level_editor_icon()
 		{
 			autoscroll_icon_subimg += autoscroll_speed_overall * 0.1;
 		}
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_at_left_x + 80, autoscroll_icon_y, 1, 1, 180, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_at_left_x + 80, autoscroll_icon_y, 1, 1, 180, c_white, 1);
 		draw_set_alpha(0.5);
 		draw_rectangle_color(icon_at_left_x - 32, autoscroll_icon_y - 32, icon_at_left_x + 64, autoscroll_icon_y + 32, c_white, c_white, c_white, c_white, false);
 		draw_set_alpha(1);
@@ -195,7 +195,7 @@ function scr_draw_all_level_editor_icon()
 	&& (key_back_pressed)
 	&& (!pause)
 	{
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_at_left_x + 80, time_icon_y, 1, 1, 180, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_at_left_x + 80, time_icon_y, 1, 1, 180, c_white, 1);
 		draw_set_alpha(0.5);
 		draw_rectangle_color(icon_at_left_x - 32, time_icon_y - 32, icon_at_left_x + 64, time_icon_y + 32, c_white, c_white, c_white, c_white, false);
 		draw_set_alpha(1);
@@ -326,7 +326,7 @@ function scr_draw_all_level_editor_icon()
 	&& (!pause)
 	|| (level_editor_menu == "pen")
 	{
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, place_icon_x, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), place_icon_x, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 		draw_set_alpha(0.5);
 		draw_rectangle_color(place_icon_x - 32 + 1, display_get_gui_height() - 64 + icon_at_bottom_y, place_icon_x + 32, display_get_gui_height() + 64 - 1, c_white, c_white, c_white, c_white, false);
 		draw_set_alpha(1);
@@ -402,7 +402,7 @@ function scr_draw_all_level_editor_icon()
 	&& (!pause)
 	|| (level_editor_menu == "erase")
 	{
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, erase_icon_x, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), erase_icon_x, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 		draw_set_alpha(0.5);
 		draw_rectangle_color(erase_icon_x - 32 + 1, display_get_gui_height() - 64 + icon_at_bottom_y, erase_icon_x + 32, display_get_gui_height() + 64 - 1, c_white, c_white, c_white, c_white, false);
 		draw_set_alpha(1);
@@ -494,7 +494,7 @@ function scr_draw_all_level_editor_icon()
 	&& (!pause)
 	|| (level_editor_menu == "fill")
 	{
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, fill_icon_x, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), fill_icon_x, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 		draw_set_alpha(0.5);
 		draw_rectangle_color(fill_icon_x - 32 + 1, display_get_gui_height() - 64 + icon_at_bottom_y, fill_icon_x + 32, display_get_gui_height() + 64 - 1, c_white, c_white, c_white, c_white, false);
 		draw_set_alpha(1);
@@ -544,7 +544,7 @@ function scr_draw_all_level_editor_icon()
 		hide_angle = 90;
 	}
 	
-	draw_sprite_ext(spr_menu_cursor, 0, always_show_level_editor_buttons_x, display_get_gui_height() - 32 + icon_at_bottom_y, 1, 1, hide_angle, c_white, 1);
+	draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), always_show_level_editor_buttons_x, display_get_gui_height() - 32 + icon_at_bottom_y, 1, 1, hide_angle, c_white, 1);
 
 	if (global.controls_used_for_navigation == "gamepad")
 	|| (global.always_show_gamepad_buttons)
@@ -562,7 +562,7 @@ function scr_draw_all_level_editor_icon()
 	&& (!pause)
 	|| (level_editor_menu == "hide")
 	{
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, always_show_level_editor_buttons_x, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), always_show_level_editor_buttons_x, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 		draw_set_alpha(0.5);
 		draw_rectangle_color(always_show_level_editor_buttons_x - 32 + 1, display_get_gui_height() - 64 + icon_at_bottom_y, always_show_level_editor_buttons_x + 32, display_get_gui_height() + 64 - 1, c_white, c_white, c_white, c_white, false);
 		draw_set_alpha(1);
@@ -631,7 +631,7 @@ function scr_draw_all_level_editor_icon()
 	&& (point_in_rectangle(cursor_x, cursor_y, display_get_gui_width() - 64 + 1, display_get_gui_height() - 64 + icon_at_bottom_y, display_get_gui_width() - 32 + 32, display_get_gui_height() - 32 + icon_at_bottom_y + 32))
 	|| (level_editor_menu == "wipe")
 	{
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, display_get_gui_width() - 32, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), display_get_gui_width() - 32, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 		draw_set_alpha(0.5);
 		draw_rectangle_color(display_get_gui_width() - 64, display_get_gui_height() - 64 + icon_at_bottom_y, display_get_gui_width() - 32 + 32, display_get_gui_height() - 32 + icon_at_bottom_y + 32, c_white, c_white, c_white, c_white, false);
 		draw_set_alpha(1);
@@ -655,7 +655,7 @@ function scr_draw_all_level_editor_icon()
 		&& (point_in_rectangle(cursor_x, cursor_y, display_get_gui_width() - 32 - 64 - 32 - 64 - 64 - 64 + 1, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32 - 64 - 64 - 64, display_get_gui_height() + 32 + icon_at_bottom_y - 32))
 		|| (level_editor_menu == "easy")
 		{
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, display_get_gui_width() - 224 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), display_get_gui_width() - 224 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(display_get_gui_width() - 32 - 64 - 32 - 64 - 64 - 64, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32 - 64 - 64 - 64, display_get_gui_height() + 32 + icon_at_bottom_y - 32, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);
@@ -675,7 +675,7 @@ function scr_draw_all_level_editor_icon()
 		&& (point_in_rectangle(cursor_x, cursor_y, display_get_gui_width() - 32 - 64 - 32 - 64 - 64 + 1, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32 - 64 - 64, display_get_gui_height() + 32 + icon_at_bottom_y - 32))
 		|| (level_editor_menu == "normal")
 		{
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, display_get_gui_width() - 160 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), display_get_gui_width() - 160 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(display_get_gui_width() - 32 - 64 - 32 - 64 - 64, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32 - 64 - 64, display_get_gui_height() + 32 + icon_at_bottom_y - 32, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);
@@ -695,7 +695,7 @@ function scr_draw_all_level_editor_icon()
 		&& (point_in_rectangle(cursor_x, cursor_y, display_get_gui_width() - 32 - 64 - 32 - 64 + 1, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32 - 64, display_get_gui_height() + 32 + icon_at_bottom_y - 32))
 		|| (level_editor_menu == "hard")
 		{
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, display_get_gui_width() - 96 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), display_get_gui_width() - 96 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(display_get_gui_width() - 32 - 64 - 32 - 64, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32 - 64, display_get_gui_height() + 32 + icon_at_bottom_y - 32, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);
@@ -709,7 +709,7 @@ function scr_draw_all_level_editor_icon()
 		&& (point_in_rectangle(cursor_x, cursor_y, display_get_gui_width() - 32 - 64 - 32 + 1, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32, display_get_gui_height() + 32 + icon_at_bottom_y - 32))
 		|| (level_editor_menu == "difficulty_toggle")
 		{
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, display_get_gui_width() - 32 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), display_get_gui_width() - 32 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(display_get_gui_width() - 32 - 64 - 32, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32, display_get_gui_height() + 32 + icon_at_bottom_y - 32, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);
@@ -725,7 +725,7 @@ function scr_draw_all_level_editor_icon()
 		&& (point_in_rectangle(cursor_x, cursor_y, display_get_gui_width() - 32 - 64 - 32 + 1, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32, display_get_gui_height() + 32 + icon_at_bottom_y - 32))
 		|| (level_editor_menu == "difficulty_toggle")
 		{
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, display_get_gui_width() - 32 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), display_get_gui_width() - 32 - 64, display_get_gui_height() - 80 + icon_at_bottom_y, 1, 1, 270, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(display_get_gui_width() - 32 - 64 - 32, display_get_gui_height() - 32 + icon_at_bottom_y - 32, display_get_gui_width() + 32 - 64 - 32, display_get_gui_height() + 32 + icon_at_bottom_y - 32, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);

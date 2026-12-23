@@ -21,6 +21,7 @@
 /// @param default_unlock Change to true to unlock every object for debugging, otherwise set this to false
 function scr_unlock_placable_level_objects(default_unlock = false)
 {
+	unlocked_object[LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP] = true;
 	var always_unlock = true; /* Some objects should always be unlocked from the start */
 	var unlock_all_for_debug = default_unlock
 		|| (variable_global_exists("debug_unlock_all_level_editor_objects")

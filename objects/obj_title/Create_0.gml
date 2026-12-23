@@ -1,3 +1,5 @@
+global.ability_context = "";
+global.ability_loading_pending = true;
 player = 1;
 selected_skin = 0;
 selected_voicepack = 0;
@@ -13,7 +15,7 @@ for(var p = 1; p <= global.max_players; p += 1)
 	scr_set_character_folder(p);
 	ini_open(character_folder + "/data/character_config.ini"); /* First open the character folder ini before initializing custom character abilities */
 	allow_player_tongue[p] = scr_initialize_character_abilities(p - 1, "allow_tongue", false);
-	allow_player_double_jump[p] = scr_initialize_character_abilities(p - 1, "number_of_jumps", 1, "values");
+	allow_player_double_jump[p] = 2; /* The upgrade action can be configured before acquisition. */
 	allow_player_dive[p] = scr_initialize_character_abilities(p - 1, "allow_dive", false);
 	ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 

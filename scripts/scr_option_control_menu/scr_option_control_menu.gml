@@ -2,6 +2,13 @@ function scr_option_control_menu()
 {
 	var mouse_get_x = device_mouse_x_to_gui(0);
 	var what_player = remapping_player + 1;
+	var show_filter_binding = global.settings_sidebar_menu == "keyboard_and_mouse_settings"
+		&& global.enable_option_for_pc && global.enable_keyboard_and_mouse_settings;
+	if (!show_filter_binding && menu == "filter_binding")
+	{
+		menu = "remap_reset";
+		open_dropdown = false;
+	}
 
 	#region /* Buttons positions */
 	var menu_y_remap_key_dive = -999;
@@ -37,8 +44,10 @@ function scr_option_control_menu()
 		menu_y_remap_key_back = menu_y_remap_key_crouch + 64 * 12;
 	}
 	
-	var menu_y_remap_reset = menu_y_remap_key_back + 64 * 1 - 16;
-	var menu_y_up_is_also_jump = menu_y_remap_key_back + 64 * 2;
+	var filter_binding_row_height = show_filter_binding ? 64 : 0;
+	var menu_y_filter_binding = show_filter_binding ? menu_y_remap_key_back + 64 : -999;
+	var menu_y_remap_reset = menu_y_remap_key_back + 64 + filter_binding_row_height - 16;
+	var menu_y_up_is_also_jump = menu_y_remap_key_back + 64 * 2 + filter_binding_row_height;
 	var menu_y_double_jump_uses_jump_key = -999;
 	var menu_y_remap_key_double_jump = -999;
 	var menu_y_down_is_also_crouch = menu_y_up_is_also_jump + 64;
@@ -3698,6 +3707,37 @@ function scr_option_control_menu()
 
 		#endregion /* Show what key is used END */
 
+		if (show_filter_binding)
+		{
+			var filter_binding_index = global.texture_filtering.key == ord("G") ? 1 : 0;
+			scr_set_default_dropdown_description("filter_binding", "Ctrl+Shift+F", 0);
+			var selected_filter_binding = draw_menu_dropdown(390, menu_y_filter_binding + menu_y_offset,
+				l10n_text("Toggle Texture Filtering"), "filter_binding", filter_binding_index,
+				"Ctrl+Shift+F", "Ctrl+Shift+G", "", "", "", "", "", "", "", "", "", false, 0);
+			if (selected_filter_binding != filter_binding_index)
+			{
+				global.texture_filtering.set_binding_index(selected_filter_binding);
+			}
+			if (menu == "filter_binding" && menu_delay == 0 && menu_joystick_delay == 0
+				&& !input_key && !can_remap_key && !scr_texture_filtering_blocks_input())
+			{
+				if (!open_dropdown)
+				{
+					if (key_up) { menu = "remap_key_back"; menu_delay = 3; }
+					else if (key_down) { menu = "remap_reset"; menu_delay = 3; }
+				}
+				else if (key_up && selected_filter_binding > 0)
+				{
+					global.texture_filtering.set_binding_index(0);
+					menu_delay = 3;
+				}
+				else if (key_down && selected_filter_binding < 1)
+				{
+					global.texture_filtering.set_binding_index(1);
+					menu_delay = 3;
+				}
+			}
+		}
 		scr_option_reset_controls_to_default_settings(430, menu_y_remap_reset);
 
 		#region /* Keyboards Controls Remapping Navigation */
@@ -4032,7 +4072,7 @@ function scr_option_control_menu()
 				else
 				if (key_down)
 				{
-					menu = "remap_reset";
+					menu = show_filter_binding ? "filter_binding" : "remap_reset";
 					menu_delay = 3;
 				}
 			}
@@ -4047,7 +4087,7 @@ function scr_option_control_menu()
 			{
 				if (key_up)
 				{
-					menu = "remap_key_back";
+					menu = show_filter_binding ? "filter_binding" : "remap_key_back";
 					menu_delay = 3;
 				}
 				else
@@ -4107,22 +4147,32 @@ function scr_option_control_menu()
 
 		#region /* Controls checkmarks and dropdown menu settings */
 		draw_menu_checkmark(390, menu_y_up_is_also_jump + menu_y_offset, l10n_text("Up is also jump"), "up_is_also_jump", global.player_up_is_also_jump[what_player], false);
-		draw_menu_checkmark(390, menu_y_double_jump_uses_jump_key + menu_y_offset, l10n_text("Double jump uses jump"), "double_jump_uses_jump_key", global.player_double_jump_uses_jump_key[what_player], true);
-		
-		var key_for_jump = remapping_player_key2_jump;
-		
-		if (remapping_player_key_jump != noone)
-		{
-			key_for_jump = remapping_player_key_jump;
-		}
-		
+		var double_jump_label = l10n_text("Double jump uses jump");
+		var key_for_jump = remapping_player_key_jump != noone
+			? remapping_player_key_jump : remapping_player_key2_jump;
+		var jump_glyph_sprite = global.settings_sidebar_menu == "controller_settings"
+			? global.what_controller_sprites_to_use[what_player] : spr_keyboard_keys;
+		if (key_for_jump == noone || !sprite_exists(jump_glyph_sprite)) jump_glyph_sprite = spr_keyboard_keys_none;
+		var jump_glyph_scale = 0.5;
+		var jump_label_outline = global.draw_text_outline ? max(1, round(global.default_text_size)) : 0;
+		var jump_label_right = 390 + 82 + string_width(double_jump_label) * global.default_text_size + jump_label_outline;
+		var jump_glyph_left = jump_label_right + 16;
+		var jump_glyph_right = jump_glyph_left + sprite_get_width(jump_glyph_sprite) * jump_glyph_scale;
+		var jump_row_width = ceil(jump_glyph_right - 390 + 12);
+		var jump_glyph_x = jump_glyph_left + sprite_get_xoffset(jump_glyph_sprite) * jump_glyph_scale;
+		/* The row, glyph and reset share one measured layout. */
+		draw_menu_checkmark(390, menu_y_double_jump_uses_jump_key + menu_y_offset, double_jump_label,
+			"double_jump_uses_jump_key", global.player_double_jump_uses_jump_key[what_player], true,
+			"", true, jump_row_width, 32, 390 + jump_row_width + 12);
 		if (global.settings_sidebar_menu == "controller_settings")
 		{
-			scr_draw_gamepad_buttons(key_for_jump, 390 + (string_width(l10n_text("Double jump uses jump"))) + 32, menu_y_double_jump_uses_jump_key + menu_y_offset + 16, 0.5, c_white, 1, 1, 1, what_player);
+			scr_draw_gamepad_buttons(key_for_jump, jump_glyph_x, menu_y_double_jump_uses_jump_key + menu_y_offset + 16,
+				jump_glyph_scale, c_white, 1, 1, 1, what_player);
 		}
 		else
 		{
-			draw_sprite_ext(spr_keyboard_keys, key_for_jump, 390 + (string_width(l10n_text("Double jump uses jump"))) + 32, menu_y_double_jump_uses_jump_key + menu_y_offset + 16, 0.5, 0.5, 0, c_white, 1);
+			draw_sprite_ext(jump_glyph_sprite, key_for_jump == noone ? 0 : key_for_jump, jump_glyph_x,
+				menu_y_double_jump_uses_jump_key + menu_y_offset + 16, jump_glyph_scale, jump_glyph_scale, 0, c_white, 1);
 		}
 		
 		draw_menu_checkmark(390, menu_y_down_is_also_crouch + menu_y_offset, l10n_text("Down is also crouch"), "down_is_also_crouch", global.player_down_is_also_crouch[what_player], true);

@@ -108,7 +108,7 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 	if (menu == string(lrb_menu))
 	{
 		menu_cursor_y_position = lrb_y;
-		draw_sprite(spr_menu_cursor, menu_cursor_index, lrb_x - 32 - 32, 20 + (lrb_y));
+		draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), lrb_x - 32 - 32, 20 + (lrb_y));
 	}
 	if (input_available && menu_delay == 0 && menu_joystick_delay == 0)
 	{

@@ -47,6 +47,7 @@ if (!die)
 					{
 						chain_reaction++;
 						midair_jumps_left = number_of_jumps - 1;
+						ability_air_spent = false;
 						can_dive = true;
 					}
 					vspeed = -8;
@@ -123,6 +124,7 @@ if (!die)
 					{
 						chain_reaction++;
 						midair_jumps_left = number_of_jumps - 1;
+						ability_air_spent = false;
 						can_dive = true;
 					}
 				}
@@ -160,6 +162,7 @@ if (!die)
 				{
 					chain_reaction++;
 					midair_jumps_left = number_of_jumps - 1;
+					ability_air_spent = false;
 					can_dive = true;
 				}
 				coil_spring = false;

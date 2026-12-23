@@ -326,6 +326,7 @@ if (!global.actually_play_edited_level)
 
 	#region /* Grid Initialization */
 	global.object_grid = ds_grid_create(12, 0);
+	add_object(LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP, scr_ability_icon_sprite(), 0, spr_wall, 1, 0, c_white, 1, "", noone, false, 0);
 	add_object(LEVEL_OBJECT_ID.ID_WALL_DIRT, spr_wall_dirt, 0, spr_wall, 1, 0, c_white, 1, "", noone, true, 0);
 	add_object(LEVEL_OBJECT_ID.ID_WALL_GLASS, spr_wall_glass, 0, spr_wall, 1, 0, c_white, 1, "", noone, true, 0);
 	add_object(LEVEL_OBJECT_ID.ID_WALL_GRASS, spr_wall_grass, 0, spr_wall, 1, 0, c_white, 1, "", noone, true, 0);
@@ -786,7 +787,7 @@ if (!global.actually_play_edited_level)
 		scr_set_character_folder(i);
 		ini_open(character_folder + "/data/character_config.ini"); /* First open the character folder ini before initializing custom character abilities */
 		allow_player_tongue[i] = scr_initialize_character_abilities(i - 1, "allow_tongue", false);
-		allow_player_double_jump[i] = scr_initialize_character_abilities(i - 1, "number_of_jumps", 1, "values");
+		allow_player_double_jump[i] = 2; /* The upgrade action can be configured before acquisition. */
 		allow_player_dive[i] = scr_initialize_character_abilities(i - 1, "allow_dive", false);
 		ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 	}

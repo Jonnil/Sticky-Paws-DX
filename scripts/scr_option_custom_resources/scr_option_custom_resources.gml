@@ -377,7 +377,7 @@ function scr_option_custom_resources()
 
 			if (menu == "resource_pack")
 			{
-				draw_sprite(spr_menu_cursor, menu_cursor_index, resource_pack_x - 32 - 32, 20 + (resource_pack_y));
+				draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), resource_pack_x - 32 - 32, 20 + (resource_pack_y));
 			}
 
 			if (key_left)
@@ -516,7 +516,7 @@ function scr_option_custom_resources()
 
 		if (menu == "title_background_layer")
 		{
-			draw_sprite(spr_menu_cursor, menu_cursor_index, resource_pack_x - 32 - 32, 20 + (custom_title_layer_y));
+			draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), resource_pack_x - 32 - 32, 20 + (custom_title_layer_y));
 		}
 
 		if (key_left)
@@ -632,7 +632,7 @@ function scr_option_custom_resources()
 
 		if (menu == "title_background")
 		{
-			draw_sprite(spr_menu_cursor, menu_cursor_index, resource_pack_x - 32 - 32, 20 + (custom_title_background_y));
+			draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), resource_pack_x - 32 - 32, 20 + (custom_title_background_y));
 		}
 
 		if (key_left)
@@ -813,7 +813,7 @@ function scr_option_custom_resources()
 
 		if (menu == "title_background_scale")
 		{
-			draw_sprite(spr_menu_cursor, menu_cursor_index, resource_pack_x - 32 - 32, 20 + (custom_title_background_scale_y));
+			draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), resource_pack_x - 32 - 32, 20 + (custom_title_background_scale_y));
 		}
 
 		if (key_left)
@@ -919,7 +919,7 @@ function scr_option_custom_resources()
 
 		if (menu == "background_layer_x_scroll")
 		{
-			draw_sprite(spr_menu_cursor, menu_cursor_index, resource_pack_x - 32 - 32, 20 + (background_layer_x_scroll_y));
+			draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), resource_pack_x - 32 - 32, 20 + (background_layer_x_scroll_y));
 		}
 
 		if (key_left)
@@ -1015,7 +1015,7 @@ function scr_option_custom_resources()
 
 		if (menu == "background_layer_y_scroll")
 		{
-			draw_sprite(spr_menu_cursor, menu_cursor_index, resource_pack_x - 32 - 32, 20 + (background_layer_y_scroll_y));
+			draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), resource_pack_x - 32 - 32, 20 + (background_layer_y_scroll_y));
 		}
 
 		if (key_left)
@@ -1162,7 +1162,7 @@ function scr_option_custom_resources()
 
 		if (menu == "title_logo")
 		{
-			draw_sprite(spr_menu_cursor, menu_cursor_index, resource_pack_x - 32 - 32, 20 + (custom_title_logo_y));
+			draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), resource_pack_x - 32 - 32, 20 + (custom_title_logo_y));
 		}
 
 		if (key_left)

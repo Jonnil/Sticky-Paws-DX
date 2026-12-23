@@ -1,3 +1,9 @@
+function scr_menu_cursor_frame()
+{
+	/* Menu cursors share a clock so new menus do not need a Step timer. */
+	return floor(current_time * 0.018) mod sprite_get_number(spr_menu_cursor);
+}
+
 function draw_menu_button(x_position, y_position, string_text, menu_index, menu_takes_you_to = "", highlight_color = c_lime, alpha = 1, button_width = 370, icon_sprite = noone, button_height = 42)
 {
 	var mouse_get_x = device_mouse_x_to_gui(0);
@@ -46,8 +52,8 @@ function draw_menu_button(x_position, y_position, string_text, menu_index, menu_
 		actual_highlight_color = highlight_color;
 		outline_color = c_black;
 		fill_color = c_white;
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position - 24, button_center_y - 1, 1, 1, 0, c_white, alpha);
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position + button_width + 24, button_center_y - 1, 1, 1, 180, c_white, alpha);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position - 24, button_center_y - 1, 1, 1, 0, c_white, alpha);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + button_width + 24, button_center_y - 1, 1, 1, 180, c_white, alpha);
 	}
 	else
 	{
@@ -178,8 +184,8 @@ function draw_menu_info_row(x_position, y_position, string_text, value_text, men
 			menu_cursor_y_position = y_position - menu_y_offset;
 		}
 
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, row_left - 20, row_top + (row_height * 0.5), 1, 1, 0, c_white, 1);
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, row_right + 20, row_top + (row_height * 0.5), 1, 1, 180, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), row_left - 20, row_top + (row_height * 0.5), 1, 1, 0, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), row_right + 20, row_top + (row_height * 0.5), 1, 1, 180, c_white, 1);
 		global.option_default = -1;
 
 		if (option_description != "")

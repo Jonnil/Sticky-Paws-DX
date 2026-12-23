@@ -1,5 +1,6 @@
 function scr_player_move_take_damage()
 {
+	if (scr_ability_notice_blocks_players()) return;
 	/* Only process damage if the player isn't currently in a damage state and isn't invincible */
 	if (taken_damage < 1
 	&& invincible_timer == 0)

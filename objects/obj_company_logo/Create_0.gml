@@ -26,7 +26,7 @@ global.link_to_website = "https://www.jonnil.games/";
 global.link_to_website_guide = "https://www.jonnil.games/sticky-paws/guide";
 global.link_to_website_guide_custom_character = "https://www.jonnil.games/sticky-paws/custom-character";
 global.link_to_wiki = ""; //TODO: buy domain name
-global.link_to_privacy_policy = "https://www.jonnil.games/sticky-paws/privacy-policy";
+global.link_to_privacy_policy = "https://jonnil.games/privacy-policy#sticky-paws";
 global.email_support = "contact@jonnil.games"; /* This is the email address for an email support, which is required by most game platforms. Will show up whenever you report content in the game */
 
 scr_check_url_exists(global.link_to_bug_report_form);
@@ -36,7 +36,8 @@ scr_check_url_exists(global.link_to_website);
 scr_check_url_exists(global.link_to_website_guide);
 scr_check_url_exists(global.link_to_website_guide_custom_character);
 scr_check_url_exists(global.link_to_wiki);
-// The bundled privacy reader is offline. Browser access is deliberate.
+scr_check_url_exists(global.link_to_privacy_policy);
+// The bundled privacy reader stays local. Website validation uses the deferred URL checks.
 
 /* Other Links */
 global.link_to_discord = "https://discord.jonnil.games";
@@ -335,8 +336,8 @@ else
 }
 #endregion /* Debug toggles END */
 
-/* Equipped Upgrades. All of these should be true so you automatically equip the upgrades so don't change the variables here, but you can unequipp the upgrades in the pause menu */
-global.equipped_upgrade_double_jump = true; /* If you have equipped the Double Jump Upgrade */
+/* Earned abilities are separate from character data and control preferences. */
+scr_ability_initialize();
 
 #region /* Show HUD Global Variables */
 global.hud_hide_time = 3;
@@ -724,7 +725,7 @@ global.level_clear_melody = noone;
 global.trigger_ending = false;
 global.spikes_emerge_time = 0;
 global.goal_active = false;
-global.interpolate = true
+global.texture_filtering = new scr_texture_filtering(scr_texture_filtering_save);
 global.show_collision_mask = false;
 global.pause_screenshot = noone;
 global.restart_level = false;
@@ -846,15 +847,7 @@ company_splash_3 = noone;
 controller_splash = noone;
 
 #region /* Interpolation */
-if (global.interpolate)
-{
-	gpu_set_texfilter(true);
-}
-else
-{
-	global.interpolate = false;
-	gpu_set_texfilter(false);
-}
+global.texture_filtering.apply(global.interpolate, false);
 #endregion /* Interpolation END */
 
 can_navigate = false;

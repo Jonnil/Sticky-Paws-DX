@@ -1,3 +1,4 @@
+pickup_model_time += 1 / game_get_speed(gamespeed_fps);
 var get_window_height = display_get_gui_height();
 var get_window_width = display_get_gui_width();
 var mouse_get_x = device_mouse_x_to_gui(0);
@@ -6,6 +7,7 @@ var mouse_get_y = device_mouse_y_to_gui(0);
 scr_set_menu_font_color();
 scr_set_controls_used_to_navigate();
 scr_menu_navigation_initialization(0);
+if (scr_ability_pause_step()) exit;
 
 /* The shared selector handles hover and input without changing the active run. */
 if (global.pause_room == rm_leveleditor && !in_settings && !in_character_select_menu
@@ -67,6 +69,7 @@ if (keyboard_check_pressed(ord("Y")))
 {
 	if (menu == "continue") /* Can only hide menu when on these buttons specifically */
 	|| (menu == "change_character")
+	|| (menu == "upgrades_button")
 	|| (menu == "edit_level")
 	|| (menu == "options")
 	|| (menu == "restart")
@@ -174,6 +177,7 @@ if (show_loading_icon || pause_owner_quick_restart)
 		#region /* Restart Level from Start */
 
 		scr_big_collectible_tiers_reset_run();
+		scr_ability_reset_attempt();
 
 		/* Reset the "big collectible already collected" variables when restarting from start */
 		for(var i = 1; i <= global.max_big_collectible; i += 1)
@@ -315,14 +319,7 @@ if (!hide_menu_for_clean_screenshots)
 			&& (menu_delay == 0 && menu_joystick_delay == 0)
 			{
 				menu_delay = 3;
-				if (global.character_select_in_this_menu == "level_editor")
-				{
-					menu = "edit_level";
-				}
-				else
-				{
-					menu = "options";
-				}
+				menu = scr_ability_inventory_available() ? "upgrades_button" : (edit_level_y > 0 ? "edit_level" : "options");
 			}
 		}
 		#endregion /* Change Character END */
@@ -371,7 +368,7 @@ if (!hide_menu_for_clean_screenshots)
 			&& (menu_delay == 0 && menu_joystick_delay == 0)
 			{
 				menu_delay = 3;
-				menu = "change_character";
+				menu = scr_ability_inventory_available() ? "upgrades_button" : "change_character";
 			}
 			else
 			if (key_down)
@@ -413,14 +410,7 @@ if (!hide_menu_for_clean_screenshots)
 			&& (menu_delay == 0 && menu_joystick_delay == 0)
 			{
 				menu_delay = 3;
-				if (global.character_select_in_this_menu == "level_editor")
-				{
-					menu = "edit_level";
-				}
-				else
-				{
-					menu = "change_character";
-				}
+				menu = edit_level_y > 0 ? "edit_level" : (scr_ability_inventory_available() ? "upgrades_button" : "change_character");
 			}
 			else
 			if (key_down)
@@ -986,6 +976,7 @@ if (!hide_menu_for_clean_screenshots)
 		{
 			if (menu == "continue")
 			|| (menu == "change_character")
+	|| (menu == "upgrades_button")
 			|| (menu == "edit_level")
 			|| (menu == "options")
 			|| (menu == "restart")

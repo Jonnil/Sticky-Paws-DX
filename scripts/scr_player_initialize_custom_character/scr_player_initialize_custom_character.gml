@@ -35,6 +35,10 @@ function scr_player_initialize_custom_character()
 	hp = 1; /* Starting HP */
 	max_overflow_hp = 4; /* Starting Max Overflow HP */
 	number_of_jumps = 1; /* How many times you can jump. - 1 = infinite jumps, 0 = no jump, 1 = single jump, 2 = double jump */
+	ability_authored_jumps = 1;
+	ability_air_spent = false;
+	ability_jumped_this_step = false;
+	ability_last_jump_was_double = false;
 	midair_jumps_left = 1; /* How many mid-air jumps you have left to perform */
 	midair_jump_flip_animation = 2; /* How many flip animations the character do in mid-air, after you have jumped this many times, you stop doing the flip animation */
 	speed_max_walk = 4; /* Default speed_max_walk is 4. Top speed with simple walking */

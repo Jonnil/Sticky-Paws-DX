@@ -34,6 +34,7 @@ if (!hide_menu_for_clean_screenshots)
 	draw_set_alpha(1);
 }
 #endregion /* Darker Background END */
+if (scr_ability_pause_draw()) exit;
 
 #region /* Which player is controlling the pause menu? */
 draw_set_alpha(fade_in_pause_alpha);
@@ -63,6 +64,7 @@ if (!hide_menu_for_clean_screenshots)
 {
 	if (menu == "continue") /* Can only hide menu when on these buttons specifically */
 	|| (menu == "change_character")
+	|| (menu == "upgrades_button")
 	|| (menu == "edit_level")
 	|| (menu == "options")
 	|| (menu == "restart")
@@ -101,6 +103,7 @@ if (!hide_menu_for_clean_screenshots)
 	#region /* Games Logo in top left corner */
 	if (menu == "continue") /* Can only hide menu when on these buttons specifically */
 	|| (menu == "change_character")
+	|| (menu == "upgrades_button")
 	|| (menu == "edit_level")
 	|| (menu == "options")
 	|| (menu == "restart")
@@ -167,6 +170,7 @@ if (!hide_menu_for_clean_screenshots)
 
 	if (menu == "continue")
 	|| (menu == "change_character")
+	|| (menu == "upgrades_button")
 	|| (menu == "edit_level")
 	|| (menu == "options")
 	|| (menu == "restart")
@@ -189,6 +193,7 @@ if (!hide_menu_for_clean_screenshots)
 	{
 		if (menu == "continue")
 		|| (menu == "change_character")
+	|| (menu == "upgrades_button")
 		|| (menu == "edit_level")
 		|| (menu == "options")
 		|| (menu == "restart")
@@ -198,6 +203,8 @@ if (!hide_menu_for_clean_screenshots)
 			draw_menu_button(get_window_width * 0.5 - 185, continue_y, l10n_text("Continue"), "continue", "continue", c_lime, fade_in_pause_alpha);
 			draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 185 + 20, continue_y + 21, 1, 1, 0, c_white, 1 * fade_in_pause_alpha);
 
+			if (scr_ability_inventory_available())
+				draw_menu_button(get_window_width * 0.5 - 185, upgrades_y, l10n_text("Upgrades"), "upgrades_button", "ability_toggle", c_lime, fade_in_pause_alpha);
 			draw_menu_button(get_window_width * 0.5 - 185, change_character_y, l10n_text("Change Character"), "change_character", "load_characters", c_lime, fade_in_pause_alpha);
 			draw_sprite_ext(spr_icon_change_character, 0, get_window_width * 0.5 - 185 + 20, change_character_y + 21, 1, 1, 0, c_white, 1 * fade_in_pause_alpha);
 

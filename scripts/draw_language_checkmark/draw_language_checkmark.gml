@@ -98,7 +98,7 @@ function draw_language_checkmark(x_position, y_position, string_text, menu_index
 	#region /* Show a menu cursor when the option is highlighted */
 	if (menu == menu_index)
 	{
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position + 16, y_position + 16, 1, 1, 0, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + 16, y_position + 16, 1, 1, 0, c_white, 1);
 	}
 	#endregion /* Show a menu cursor when the option is highlighted END */
 

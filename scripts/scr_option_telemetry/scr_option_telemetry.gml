@@ -99,7 +99,7 @@ function scr_telemetry_ui_init()
 		preview : "", preview_title : "", message : "", selected_record : "",
 		manual_preview : undefined, current_record : undefined, delete_kind : "",
 		policy_open : false, policy_web_confirm : false, policy_text : "", policy_scroll : 0,
-		policy_max : 0, policy_read_scroll : 0, policy_controls_scroll : 0, policy_last_focus : "", policy_last_layout : "", policy_caller : undefined, last_focus : "", return_focus : "telemetry_mode"
+		policy_max : 0, policy_read_scroll : 0, policy_controls_scroll : 0, policy_last_focus : "", policy_last_layout : "", policy_wrap_cache : array_create(16, undefined), policy_caller : undefined, last_focus : "", return_focus : "telemetry_mode"
 	};
 }
 
@@ -312,7 +312,7 @@ function scr_telemetry_ui_step()
 				ui.policy_scroll = 0; ui.policy_controls_scroll = 0; ui.policy_last_focus = "";
 				ui.policy_open = true;
 				ui.policy_web_confirm = false;
-				menu = "telemetry_policy_0";
+				menu = "telemetry_policy_policy_back";
 				input_key = false;
 				break;
 			case "policy_back":
@@ -331,23 +331,26 @@ function scr_telemetry_ui_step()
 				ui.policy_open = false;
 				break;
 			case "policy_web":
+				if (!scr_telemetry_policy_web_available()) break;
 				ui.policy_read_scroll = ui.policy_scroll; ui.policy_scroll = 0;
+				ui.policy_controls_scroll = 0;
 				ui.policy_web_confirm = true;
 				ui.message = "";
-				menu = "telemetry_policy_0";
+				menu = "telemetry_policy_policy_browser";
 				break;
 			case "policy_web_cancel":
 				ui.policy_web_confirm = false;
 				ui.policy_scroll = ui.policy_read_scroll;
-				menu = "telemetry_policy_2";
+				ui.policy_controls_scroll = 0;
+				menu = "telemetry_policy_policy_web";
 				break;
 			case "policy_browser":
-				if (global.enable_option_for_pc
-				&& string_pos("https://", global.link_to_privacy_policy) == 1)
+				if (scr_telemetry_policy_web_available())
 					url_open(global.link_to_privacy_policy);
 				ui.policy_web_confirm = false;
 				ui.policy_scroll = ui.policy_read_scroll;
-				menu = "telemetry_policy_2";
+				ui.policy_controls_scroll = 0;
+				menu = "telemetry_policy_policy_web";
 				break;
 		}
 		if (ui.page != previous_page && a.kind != "help_back")
@@ -435,6 +438,34 @@ function scr_telemetry_ui_draw_lines(lines, xx, yy, width, scale, offset, bottom
 	return step_height * array_length(lines);
 }
 
+function scr_telemetry_policy_web_available()
+{
+	if (!global.enable_option_for_pc || string_pos("https://", global.link_to_privacy_policy) != 1) return false;
+	var available = scr_url_exists(global.link_to_privacy_policy, true);
+	return !is_undefined(available) && available;
+}
+
+/// Stable action IDs keep focus on the same control when optional rows appear or vanish.
+function scr_telemetry_policy_control_id(row)
+{
+	return "telemetry_policy_" + row.action + (row.action == "policy_scroll" ? string(row.value) : "");
+}
+
+/// Fixed slots retain reader and confirmation layout without caching scroll or focus.
+function scr_telemetry_policy_lines(slot, text, width, scale)
+{
+	var cache = global.telemetry_ui.policy_wrap_cache;
+	var entry = cache[slot];
+	var font = draw_get_font();
+	if (!is_struct(entry) || entry.text != text || entry.width != width || entry.scale != scale || entry.font != font)
+	{
+		entry = {text:text, width:width, scale:scale, font:font, lines:scr_telemetry_ui_lines(text, width, scale)};
+		cache[slot] = entry;
+		global.telemetry_ui.policy_wrap_cache = cache;
+	}
+	return entry.lines;
+}
+
 function scr_telemetry_policy_draw()
 {
 	var ui = global.telemetry_ui;
@@ -443,6 +474,7 @@ function scr_telemetry_policy_draw()
 	var hh = display_get_gui_height();
 	var scale = global.default_text_size;
 	var rail_width = min(300, ww * 0.34);
+	var rail_x = 16;
 	var text_x = rail_width + 48;
 	var text_width = max(80, ww - text_x - 24);
 	var controls = [];
@@ -450,9 +482,15 @@ function scr_telemetry_policy_draw()
 	var title = "Privacy Policy";
 	if (ui.policy_web_confirm)
 	{
+		var dialog_width = min(1100, ww - 32);
+		rail_width = min(300, dialog_width * 0.34);
+		rail_x = (ww - dialog_width) * 0.5;
+		text_x = rail_x + rail_width + 32;
+		text_width = max(80, dialog_width - rail_width - 32);
 		title = "Open website?";
 		text = scr_telemetry_text("This opens your browser. The website policy may differ from the bundled copy.") + "\n\n" + global.link_to_privacy_policy;
-		controls = scr_telemetry_ui_row(controls, "Open in browser", "policy_browser");
+		if (scr_telemetry_policy_web_available())
+			controls = scr_telemetry_ui_row(controls, "Open in browser", "policy_browser");
 		controls = scr_telemetry_ui_row(controls, "Copy link", "copy", "web");
 		controls = scr_telemetry_ui_row(controls, "Cancel", "policy_web_cancel");
 	}
@@ -460,65 +498,93 @@ function scr_telemetry_policy_draw()
 	{
 		controls = scr_telemetry_ui_row(controls, "Back", "policy_back");
 		controls = scr_telemetry_ui_row(controls, "To Top", "policy_top");
-		if (global.enable_option_for_pc && string_pos("https://", global.link_to_privacy_policy) == 1)
+		if (scr_telemetry_policy_web_available())
 			controls = scr_telemetry_ui_row(controls, "Open web policy", "policy_web");
 		if (global.enable_option_for_pc) controls = scr_telemetry_ui_row(controls, "Copy policy text", "copy", "policy");
 		var english_only = global.language_local_data != 0 && global.language_local_data[# global.selected_language_id, 0] != "English";
 		if (english_only) text = scr_telemetry_text("Text only available in English") + "\n\n" + text;
 	}
-	controls = scr_telemetry_ui_row(controls, "Scroll Up", "policy_scroll", -40);
-	controls = scr_telemetry_ui_row(controls, "Scroll Down", "policy_scroll", 40);
 	if (ui.message != "") text = scr_telemetry_text(ui.message) + "\n\n" + text;
-	var title_lines = scr_telemetry_ui_lines(scr_telemetry_text(title), text_width, scale * 1.1);
-	var top = 24 + array_length(title_lines) * (ceil(string_height("W") * scale * 1.1) + 8);
+	var title_lines = scr_telemetry_policy_lines(ui.policy_web_confirm ? 1 : 0, scr_telemetry_text(title), text_width, scale * 1.1);
+	var title_height = array_length(title_lines) * (ceil(string_height("W") * scale * 1.1) + 8);
+	var title_y = 12;
+	var top = 24 + title_height;
 	var bottom = hh - 16;
-	var lines = scr_telemetry_ui_lines(text, text_width, scale);
+	var controls_top = 16;
+	var lines = scr_telemetry_policy_lines(ui.policy_web_confirm ? 3 : 2, text, text_width, scale);
 	var line_height = ceil(string_height("W") * scale) + 8;
+	if (ui.policy_web_confirm)
+	{
+		var base_controls_height = 0;
+		for (var bc = 0; bc < array_length(controls); bc++)
+		{
+			var label_lines = scr_telemetry_ui_join_lines(scr_telemetry_policy_lines(10 + bc, controls[bc].label, rail_width - 64, scale));
+			base_controls_height += max(42, string_height(label_lines) * scale + 12) + 8;
+		}
+		var dialog_height = min(hh - 32, max(base_controls_height, title_height + 12 + array_length(lines) * line_height));
+		controls_top = max(16, (hh - dialog_height) * 0.5);
+		title_y = controls_top;
+		top = title_y + title_height + 12;
+		bottom = hh - controls_top;
+	}
 	ui.policy_max = max(0, array_length(lines) * line_height - (bottom - top));
+	if (ui.policy_max > 0)
+	{
+		controls = scr_telemetry_ui_row(controls, "Scroll Up", "policy_scroll", -40);
+		controls = scr_telemetry_ui_row(controls, "Scroll Down", "policy_scroll", 40);
+	}
 	var controls_height = 0;
 	for (var ci = 0; ci < array_length(controls); ci++)
 	{
-		controls[ci].wrapped = scr_telemetry_ui_join_lines(scr_telemetry_ui_lines(controls[ci].label, rail_width - 64, scale));
+		controls[ci].wrapped = scr_telemetry_ui_join_lines(scr_telemetry_policy_lines((ui.policy_web_confirm ? 10 : 4) + ci, controls[ci].label, rail_width - 64, scale));
 		controls[ci].height = max(42, string_height(controls[ci].wrapped) * scale + 12);
 		controls[ci].top = controls_height;
 		controls_height += controls[ci].height + 8;
 	}
-	var controls_max = max(0, controls_height - (hh - 32));
+	var controls_view_height = bottom - controls_top;
+	var controls_max = max(0, controls_height - controls_view_height);
 	var wheel = (mouse_wheel_down() ? 60 : 0) - (mouse_wheel_up() ? 60 : 0);
 	if (device_mouse_x_to_gui(0) < text_x) ui.policy_controls_scroll += wheel;
 	else ui.policy_scroll += wheel;
-	var selected = 0;
-	for (var n = 0; n < array_length(controls); n++) if (menu == "telemetry_policy_" + string(n)) selected = n;
+	var selected = -1;
+	for (var n = 0; n < array_length(controls); n++) if (menu == scr_telemetry_policy_control_id(controls[n])) selected = n;
+	if (selected < 0)
+	{
+		selected = ui.policy_web_confirm ? array_length(controls) - 1 : 0;
+		for (var fallback = 0; fallback < array_length(controls); fallback++)
+			if (controls[fallback].action == "policy_web_cancel") selected = fallback;
+		menu = scr_telemetry_policy_control_id(controls[selected]);
+	}
 	if ((key_up || key_down) && menu_delay == 0 && menu_joystick_delay == 0)
 	{
 		selected = (selected + (key_down ? 1 : -1) + array_length(controls)) mod array_length(controls);
-		menu = "telemetry_policy_" + string(selected); menu_delay = 3;
+		menu = scr_telemetry_policy_control_id(controls[selected]); menu_delay = 3;
 	}
-	var rail_layout = string(ww) + ":" + string(hh) + ":" + string(scale) + ":" + string(ui.policy_web_confirm);
+	var rail_layout = string(ww) + ":" + string(hh) + ":" + string(scale) + ":" + string(ui.policy_web_confirm) + ":" + string(array_length(controls));
 	if (menu != ui.policy_last_focus || rail_layout != ui.policy_last_layout)
-		ui.policy_controls_scroll = clamp(ui.policy_controls_scroll, controls[selected].top + controls[selected].height - (hh - 32), controls[selected].top);
+		ui.policy_controls_scroll = clamp(ui.policy_controls_scroll, controls[selected].top + controls[selected].height - controls_view_height, controls[selected].top);
 	ui.policy_last_focus = menu; ui.policy_last_layout = rail_layout;
 	ui.policy_controls_scroll = clamp(ui.policy_controls_scroll, 0, controls_max);
 	ui.policy_scroll = clamp(ui.policy_scroll, 0, ui.policy_max);
 	draw_set_alpha(1); draw_set_color(make_color_rgb(12, 14, 20));
 	draw_rectangle(0, 0, ww, hh, false);
-	scr_telemetry_ui_draw_lines(title_lines, text_x, 12, text_width, scale * 1.1, 0, top);
+	scr_telemetry_ui_draw_lines(title_lines, text_x, title_y, text_width, scale * 1.1, 0, top);
 	scr_telemetry_ui_draw_content(lines, text_x, top, scale, top - ui.policy_scroll, bottom);
 	for (var i = 0; i < array_length(controls); i++)
 	{
 		var row = controls[i];
-		var row_id = "telemetry_policy_" + string(i);
+		var row_id = scr_telemetry_policy_control_id(row);
 		var icon = row.icon;
 		if (row.action == "policy_back" || row.action == "policy_web_cancel") icon = spr_icon_back;
-		if (row.action == "policy_top") icon = optional_menu_icon(spr_icon_scroll_top_temp);
-		if (row.action == "policy_scroll") icon = row.value < 0 ? optional_menu_icon(spr_icon_scroll_up_temp) : optional_menu_icon(spr_icon_scroll_down_temp);
+		if (row.action == "policy_top") icon = optional_menu_icon(spr_icon_scroll_top);
+		if (row.action == "policy_scroll") icon = row.value < 0 ? optional_menu_icon(spr_icon_scroll_up) : optional_menu_icon(spr_icon_scroll_down);
 		var wrapped = row.wrapped;
 		var height = row.height;
-		var yy = 16 + row.top - ui.policy_controls_scroll;
-		if (yy < 16 || yy + height > hh - 16) continue;
+		var yy = controls_top + row.top - ui.policy_controls_scroll;
+		if (yy < controls_top || yy + height > bottom) continue;
 		var alpha = 1;
 		if (row.action == "policy_scroll" && (row.value < 0 ? ui.policy_scroll <= 0 : ui.policy_scroll >= ui.policy_max)) alpha = 0.5;
-		if (draw_menu_button(16, yy, wrapped, row_id, "", c_lime, alpha, rail_width, icon, height)
+		if (draw_menu_button(rail_x, yy, wrapped, row_id, "", c_lime, alpha, rail_width, icon, height)
 		|| (row.action == "policy_scroll" && menu == row_id && key_accept_hold && menu_delay == 0 && menu_joystick_delay == 0))
 		{
 			if (row.action == "policy_scroll") ui.policy_scroll = clamp(ui.policy_scroll + row.value, 0, ui.policy_max);
@@ -633,15 +699,15 @@ function scr_telemetry_ui_icon(action, value)
 {
 	switch (action)
 	{
-		case "policy": return optional_menu_icon(spr_icon_privacy_temp);
-		case "policy_web": case "policy_browser": return optional_menu_icon(spr_icon_web_temp);
-		case "contact": return optional_menu_icon(spr_icon_contact_temp);
-		case "copy": return value == "contact" ? optional_menu_icon(spr_icon_contact_temp) : optional_menu_icon(spr_icon_copy_temp);
+		case "policy": return optional_menu_icon(spr_icon_privacy);
+		case "policy_web": case "policy_browser": return optional_menu_icon(spr_icon_web);
+		case "contact": return optional_menu_icon(spr_icon_contact);
+		case "copy": return value == "contact" ? optional_menu_icon(spr_icon_contact) : optional_menu_icon(spr_icon_copy);
 		case "folder": return spr_icon_folder;
-		case "preview": return optional_menu_icon(spr_icon_preview_temp);
-		case "record": return optional_menu_icon(spr_icon_diag_reports_temp);
-		case "manual": return optional_menu_icon(spr_icon_diag_reports_temp);
-		case "export": return optional_menu_icon(spr_icon_export_temp);
+		case "preview": return optional_menu_icon(spr_icon_preview);
+		case "record": return optional_menu_icon(spr_icon_diag_reports);
+		case "manual": return optional_menu_icon(spr_icon_diag_reports);
+		case "export": return optional_menu_icon(spr_icon_export);
 		case "send": return spr_icon_upload;
 		case "manual_field": return spr_icon_delete;
 		case "delete": case "delete_confirm": return spr_icon_delete;
@@ -651,14 +717,14 @@ function scr_telemetry_ui_icon(action, value)
 			switch (value)
 			{
 				case "main": return spr_icon_back;
-				case "data": return optional_menu_icon(spr_icon_diag_reports_temp);
-				case "details": return optional_menu_icon(spr_icon_diag_details_temp);
+				case "data": return optional_menu_icon(spr_icon_diag_reports);
+				case "details": return optional_menu_icon(spr_icon_diag_details);
 				case "folders": return spr_icon_folder;
-				case "removal": return optional_menu_icon(spr_icon_contact_temp);
+				case "removal": return optional_menu_icon(spr_icon_contact);
 			}
 			break;
 	}
-	return optional_menu_icon(spr_icon_diag_details_temp);
+	return optional_menu_icon(spr_icon_diag_details);
 }
 
 function scr_telemetry_ui_row(rows, label, row_action, value = "", key = "", help = "")
@@ -860,6 +926,7 @@ function scr_option_telemetry()
 	var footer_height = footer == "" ? 12 : array_length(footer_lines) * small_line + 20;
 	var full_help = footer_height > max(64, hh * 0.28);
 	if (full_help) footer_height = 56;
+	debug_warning_bottom = hh - footer_height - 12;
 	var bottom = hh - footer_height - 12;
 	var status = !s.saved ? "Choices not saved. Diagnostics are paused." : (s.paused ? "Diagnostics are paused." : (s.enabled && !s.keep_local && !(s.auto_crash && s.remote_available) ? "Choose where to keep or send crash reports." : ""));
 	var header_lines = scr_telemetry_ui_lines(scr_telemetry_text(title), width, scale * 1.1);
@@ -941,17 +1008,17 @@ function scr_option_telemetry()
 		var scroll_y = bottom + 8;
 		var up_id = "telemetry_row_" + string(array_length(rows));
 		var down_id = "telemetry_row_" + string(array_length(rows) + 1);
-		if (draw_menu_button(xx, scroll_y, scr_telemetry_text("Scroll Up"), up_id, "", c_lime, ui.scroll > 0 ? 1 : 0.5, width, optional_menu_icon(spr_icon_scroll_up_temp))
+		if (draw_menu_button(xx, scroll_y, scr_telemetry_text("Scroll Up"), up_id, "", c_lime, ui.scroll > 0 ? 1 : 0.5, width, optional_menu_icon(spr_icon_scroll_up))
 		|| (menu == up_id && key_accept_hold && menu_delay == 0 && menu_joystick_delay == 0))
 		{ ui.scroll = max(0, ui.scroll - 40); menu_delay = 3; }
-		if (draw_menu_button(xx, scroll_y + 48, scr_telemetry_text("Scroll Down"), down_id, "", c_lime, ui.scroll < scroll_max ? 1 : 0.5, width, optional_menu_icon(spr_icon_scroll_down_temp))
+		if (draw_menu_button(xx, scroll_y + 48, scr_telemetry_text("Scroll Down"), down_id, "", c_lime, ui.scroll < scroll_max ? 1 : 0.5, width, optional_menu_icon(spr_icon_scroll_down))
 		|| (menu == down_id && key_accept_hold && menu_delay == 0 && menu_joystick_delay == 0))
 		{ ui.scroll = min(scroll_max, ui.scroll + 40); menu_delay = 3; }
 	}
 	if (full_help)
 	{
 		var help_id = "telemetry_row_" + string(array_length(rows) + (needs_scroll ? 2 : 0));
-		if (draw_menu_button(xx, hh - 52, scr_telemetry_text("Read full description"), help_id, "", c_lime, 1, width, optional_menu_icon(spr_icon_diag_details_temp)))
+		if (draw_menu_button(xx, hh - 52, scr_telemetry_text("Read full description"), help_id, "", c_lime, 1, width, optional_menu_icon(spr_icon_diag_details)))
 			scr_telemetry_ui_queue("help", footer);
 	}
 	else if (footer != "")

@@ -1,3 +1,4 @@
+if (scr_texture_filtering_blocks_input()) exit;
 /* Icon Positions */
 grid_button_x = display_get_gui_width() - 288;
 zoom_out_button_x = display_get_gui_width() - 224;
@@ -250,6 +251,7 @@ if (doing_clear_check_timer == 5)
 	global.character_select_in_this_menu = "level_editor";
 	global.actually_play_edited_level = true;
 	global.play_edited_level = true;
+	global.ability_loading_pending = true;
 	room_restart();
 }
 #endregion /* Make sure when doing a clear check, that you actually play the level. Have this code before the "actually play edited level = true" END */
@@ -709,6 +711,7 @@ if (!global.actually_play_edited_level)
 						scr_save_custom_level_json();
 						scr_big_collectible_tiers_reset_run();
 						scr_big_collectible_tiers_begin();
+						global.ability_loading_pending = true;
 
 						with(obj_leveleditor_placed_object)
 						{
@@ -717,10 +720,12 @@ if (!global.actually_play_edited_level)
 
 						if (global.playing_level_from_beginning || global.full_level_map_screenshot)
 						{
+							global.ability_context = "";
 							instance_create_depth(start_inst.x, start_inst.y, 0, obj_camera);
 						}
 						else
 						{
+							global.ability_context = "";
 							instance_create_depth(view_center_x, view_center_y, 0, obj_camera);
 						}
 					}

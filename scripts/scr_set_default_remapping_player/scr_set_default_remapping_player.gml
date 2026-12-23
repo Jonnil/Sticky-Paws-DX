@@ -70,7 +70,7 @@ function scr_get_default_player_binding(input_type, what_player, key_number, pla
 		{
 			case action.dive: return key_number == 1 ? gp_face3 : noone;
 			case action.jump: return key_number == 1 ? gp_face1 : noone;
-			case action.double_jump: return key_number == 1 ? gp_face1 : noone;
+			case action.double_jump: return key_number == 1 ? gp_face4 : noone;
 			case action.crouch: return key_number == 1 ? gp_padd : JOYSTICK_VALUE.JOYLEFT_DOWN;
 			case action.crouch_toggle: return noone;
 			case action.run: return key_number == 1 ? gp_face3 : gp_shoulderrb;
@@ -94,7 +94,7 @@ function scr_get_default_player_binding(input_type, what_player, key_number, pla
 		{
 			case action.dive: keyboard_default = key_number == 1 ? ord("X") : noone; break;
 			case action.jump: keyboard_default = key_number == 1 ? ord("Z") : vk_space; break;
-			case action.double_jump: keyboard_default = key_number == 1 ? ord("Z") : vk_space; break;
+			case action.double_jump: keyboard_default = key_number == 1 ? ord("C") : noone; break;
 			case action.crouch: keyboard_default = key_number == 1 ? vk_down : vk_shift; break;
 			case action.crouch_toggle: keyboard_default = noone; break;
 			case action.run: keyboard_default = key_number == 1 ? vk_lcontrol : ord("X"); break;

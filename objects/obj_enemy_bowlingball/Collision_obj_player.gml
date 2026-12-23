@@ -25,6 +25,7 @@ if (!die)
 				dive = false;
 				chain_reaction++;
 				midair_jumps_left = number_of_jumps - 1;
+				ability_air_spent = false;
 				can_dive = true;
 			}
 			if (other.x < x)
@@ -78,6 +79,7 @@ if (!die)
 					dive = false;
 					chain_reaction++;
 					midair_jumps_left = number_of_jumps - 1;
+					ability_air_spent = false;
 					can_dive = true;
 				}
 				effect_create_depth(depth + 1, ef_ring, x, y, 0, c_white);
@@ -248,6 +250,7 @@ if (!die)
 					dive = false;
 					chain_reaction++;
 					midair_jumps_left = number_of_jumps - 1;
+					ability_air_spent = false;
 					can_dive = true;
 				}
 				effect_create_depth(depth + 1, ef_ring, x, y, 0, c_white);

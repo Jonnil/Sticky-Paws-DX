@@ -1,5 +1,6 @@
 /// @description obj_debug_manager Step Event
 scr_window_focus_update_input();
+scr_fps_warning_step();
 scr_update_content_upload_timeout();
 
 /* Main debug routine. Calls all sub-functions that handle different debug aspects */

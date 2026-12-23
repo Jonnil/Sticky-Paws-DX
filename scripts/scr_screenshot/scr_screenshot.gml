@@ -198,6 +198,9 @@ function scr_screenshot_save_clean(filename, screenshot_width, screenshot_height
 		drew_source = true;
 	}
 
+	// An explicitly enabled performance warning also belongs in clean evidence captures.
+	if (drew_source) scr_fps_warning_draw(screenshot_width, screenshot_height, false);
+
 	gpu_set_colorwriteenable(true, true, true, true);
 	surface_reset_target();
 

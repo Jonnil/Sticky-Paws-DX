@@ -1,4 +1,5 @@
 /// @description obj_debug_manager Draw GUI Event
+global.texture_filtering.draw();
 
 if (!scr_capture_mode_is_active())
 {
@@ -26,3 +27,5 @@ if (!scr_capture_mode_is_active())
 	/* Process the rest of the debug screen. Like telemetry, mouse toggles, extra debug text, etc. */
 	scr_debug_draw_debug_logic();
 }
+
+scr_fps_warning_draw();

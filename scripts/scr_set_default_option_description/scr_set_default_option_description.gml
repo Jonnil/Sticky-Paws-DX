@@ -235,7 +235,9 @@ function scr_menu_setting_reset_input(what_player)
 		key_right = false;
 		return;
 	}
-	if (!variable_instance_exists(self, "in_settings") || !in_settings) return;
+	var upgrade_settings = room == rm_pause && variable_instance_exists(self,"ability_selected_player")
+		&& (menu == "ability_toggle" || menu == "ability_input");
+	if ((!variable_instance_exists(self, "in_settings") || !in_settings) && !upgrade_settings) return;
 	if (!variable_instance_exists(self, "input_key") || !variable_instance_exists(self, "open_dropdown")) return;
 	if (input_key || scr_block_menu_input_for_network_request()) return;
 	if (variable_instance_exists(self, "can_navigate_settings_sidebar") && can_navigate_settings_sidebar) return;
@@ -275,6 +277,8 @@ function scr_menu_setting_reset_scope()
 	{
 		scope += ":" + string(remapping_player) + ":" + string(global.player_profile[remapping_player + 1]);
 	}
+	if (!settings_open && variable_instance_exists(self,"ability_selected_player"))
+		scope += ":ability_player:" + string(ability_selected_player);
 	return scope;
 }
 
@@ -350,7 +354,7 @@ function scr_menu_checkmark_reset_apply(menu_index, value)
 		case "fullscreen_mode_title": window_set_fullscreen(value); scr_config_save(); return;
 		case "fullscreen_mode":
 		case "fullscreen": window_set_fullscreen(value); return;
-		case "interpolate": global.interpolate = value; gpu_set_texfilter(value); return;
+		case "interpolate": global.texture_filtering.apply(value); return;
 		case "show_prompt_when_changing_controller":
 			if (global.settings_sidebar_menu == "controller_settings") global.show_prompt_when_changing_to_gamepad = value;
 			else global.show_prompt_when_changing_to_keyboard_and_mouse = value;

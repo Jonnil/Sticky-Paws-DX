@@ -76,8 +76,8 @@ function scr_draw_upload_character_menu()
 			{
 				menu = "upload_no_character";
 			}
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, upload_character_no_y, 1, 1, 0, c_white, 1);
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, upload_character_no_y, 1, 1, 180, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, upload_character_no_y, 1, 1, 0, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, upload_character_no_y, 1, 1, 180, c_white, 1);
 			draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, upload_character_no_y, 2, 2, 0, c_lime, 1);
 			scr_draw_text_outlined(get_window_width * 0.5, upload_character_no_y, l10n_text("NO"), global.default_text_size * 2.3, c_black, c_white, 1);
 			draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 370 + 32, upload_character_no_y, 1, 1, 0, c_white, 1);
@@ -89,8 +89,8 @@ function scr_draw_upload_character_menu()
 			|| (menu == "upload_no_character")
 			&& (global.controls_used_for_navigation == "gamepad")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, upload_character_no_y, 1, 1, 0, c_white, 1);
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, upload_character_no_y, 1, 1, 180, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, upload_character_no_y, 1, 1, 0, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, upload_character_no_y, 1, 1, 180, c_white, 1);
 				draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, upload_character_no_y, 2, 2, 0, c_lime, 1);
 				scr_draw_text_outlined(get_window_width * 0.5, upload_character_no_y, l10n_text("NO"), global.default_text_size * 2.3, c_black, c_white, 1);
 				draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 370 + 32, upload_character_no_y, 1, 1, 0, c_white, 1);
@@ -117,8 +117,8 @@ function scr_draw_upload_character_menu()
 					menu = "upload_yes_character";
 				}
 				
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, upload_character_yes_y, 1, 1, 0, c_white, 1);
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, upload_character_yes_y, 1, 1, 180, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, upload_character_yes_y, 1, 1, 0, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, upload_character_yes_y, 1, 1, 180, c_white, 1);
 				draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, upload_character_yes_y, 2, 2, 0, c_lime, 1);
 				scr_draw_text_outlined(get_window_width * 0.5, upload_character_yes_y, l10n_text("YES"), global.default_text_size * 2.3, c_black, c_white, 1);
 				draw_sprite_ext(spr_icon_upload, 0, get_window_width * 0.5 - 370 + 32, upload_character_yes_y, 1, 1, 0, c_white, 1);
@@ -130,8 +130,8 @@ function scr_draw_upload_character_menu()
 				|| (menu == "upload_yes_character")
 				&& (global.controls_used_for_navigation == "gamepad")
 				{
-					draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, upload_character_yes_y, 1, 1, 0, c_white, 1);
-					draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, upload_character_yes_y, 1, 1, 180, c_white, 1);
+					draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, upload_character_yes_y, 1, 1, 0, c_white, 1);
+					draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, upload_character_yes_y, 1, 1, 180, c_white, 1);
 					draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, upload_character_yes_y, 2, 2, 0, c_lime, 1);
 					scr_draw_text_outlined(get_window_width * 0.5, upload_character_yes_y, l10n_text("YES"), global.default_text_size * 2.3, c_black, c_white, 1);
 					draw_sprite_ext(spr_icon_upload, 0, get_window_width * 0.5 - 370 + 32, upload_character_yes_y, 1, 1, 0, c_white, 1);
@@ -457,8 +457,8 @@ function scr_draw_upload_character_menu()
 				{
 					menu = "clear_check_character_no";
 				}
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, do_a_clear_check_character_no_y, 1, 1, 0, c_white, 1);
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, do_a_clear_check_character_no_y, 1, 1, 180, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, do_a_clear_check_character_no_y, 1, 1, 0, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, do_a_clear_check_character_no_y, 1, 1, 180, c_white, 1);
 				draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, do_a_clear_check_character_no_y, 2, 2, 0, c_lime, 1);
 				scr_draw_text_outlined(get_window_width * 0.5, do_a_clear_check_character_no_y, l10n_text("NO"), global.default_text_size * 2.3, c_black, c_white, 1);
 				draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 370 + 32, do_a_clear_check_character_no_y, 1, 1, 0, c_white, 1);
@@ -470,8 +470,8 @@ function scr_draw_upload_character_menu()
 				|| (menu == "clear_check_character_no")
 				&& (global.controls_used_for_navigation == "gamepad")
 				{
-					draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, do_a_clear_check_character_no_y, 1, 1, 0, c_white, 1);
-					draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, do_a_clear_check_character_no_y, 1, 1, 180, c_white, 1);
+					draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, do_a_clear_check_character_no_y, 1, 1, 0, c_white, 1);
+					draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, do_a_clear_check_character_no_y, 1, 1, 180, c_white, 1);
 					draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, do_a_clear_check_character_no_y, 2, 2, 0, c_lime, 1);
 					scr_draw_text_outlined(get_window_width * 0.5, do_a_clear_check_character_no_y, l10n_text("NO"), global.default_text_size * 2.3, c_black, c_white, 1);
 					draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 370 + 32, do_a_clear_check_character_no_y, 1, 1, 0, c_white, 1);
@@ -493,8 +493,8 @@ function scr_draw_upload_character_menu()
 				{
 					menu = "clear_check_character_yes";
 				}
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, do_a_clear_check_character_yes_y + 84, 1, 1, 0, c_white, 1);
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, do_a_clear_check_character_yes_y + 84, 1, 1, 180, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, do_a_clear_check_character_yes_y + 84, 1, 1, 0, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, do_a_clear_check_character_yes_y + 84, 1, 1, 180, c_white, 1);
 				draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, do_a_clear_check_character_yes_y + 84, 2, 2, 0, c_lime, 1);
 				scr_draw_text_outlined(get_window_width * 0.5, do_a_clear_check_character_yes_y + 84, l10n_text("YES"), global.default_text_size * 2.3, c_black, c_white, 1);
 			}
@@ -505,8 +505,8 @@ function scr_draw_upload_character_menu()
 				|| (menu == "clear_check_character_yes")
 				&& (global.controls_used_for_navigation == "gamepad")
 				{
-					draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, do_a_clear_check_character_yes_y + 84, 1, 1, 0, c_white, 1);
-					draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, do_a_clear_check_character_yes_y + 84, 1, 1, 180, c_white, 1);
+					draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, do_a_clear_check_character_yes_y + 84, 1, 1, 0, c_white, 1);
+					draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, do_a_clear_check_character_yes_y + 84, 1, 1, 180, c_white, 1);
 					draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, do_a_clear_check_character_yes_y + 84, 2, 2, 0, c_lime, 1);
 					scr_draw_text_outlined(get_window_width * 0.5, do_a_clear_check_character_yes_y + 84, l10n_text("YES"), global.default_text_size * 2.3, c_black, c_white, 1);
 				}
@@ -613,6 +613,7 @@ function scr_draw_upload_character_menu()
 		global.doing_clear_check_character = true; /* You will play the level like normal, but the game will watch you to make sure that the level can be completed befre being able to upload */
 		global.actually_play_edited_level = true;
 		global.play_edited_level = true;
+		global.ability_loading_pending = true;
 		global.pause = false;
 		global.checkpoint_x = 0;
 		global.checkpoint_y = 0;
@@ -863,8 +864,8 @@ function scr_draw_upload_character_menu()
 			{
 				menu = "error_character_too_big";
 			}
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, ok_y, 1, 1, 0, c_white, 1);
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, ok_y, 1, 1, 180, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, ok_y, 1, 1, 0, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, ok_y, 1, 1, 180, c_white, 1);
 			draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, ok_y, 2, 2, 0, c_lime, 1);
 			scr_draw_text_outlined(get_window_width * 0.5, ok_y, l10n_text("OK"), global.default_text_size * 2.3, c_black, c_white, 1);
 			draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 370 + 32, ok_y, 1, 1, 0, c_white, 1);
@@ -876,8 +877,8 @@ function scr_draw_upload_character_menu()
 			|| (menu == "error_character_too_big")
 			&& (global.controls_used_for_navigation == "gamepad")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, ok_y, 1, 1, 0, c_white, 1);
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, ok_y, 1, 1, 180, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, ok_y, 1, 1, 0, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, ok_y, 1, 1, 180, c_white, 1);
 				draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, ok_y, 2, 2, 0, c_lime, 1);
 				scr_draw_text_outlined(get_window_width * 0.5, ok_y, l10n_text("OK"), global.default_text_size * 2.3, c_black, c_white, 1);
 				draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 370 + 32, ok_y, 1, 1, 0, c_white, 1);
@@ -933,8 +934,8 @@ function scr_draw_upload_character_menu()
 				search_for_id_still = false;
 				menu = "character_uploaded";
 			}
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, ok_y, 1, 1, 0, c_white, 1);
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, ok_y, 1, 1, 180, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, ok_y, 1, 1, 0, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, ok_y, 1, 1, 180, c_white, 1);
 			draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, ok_y, 2, 2, 0, c_lime, 1);
 			scr_draw_text_outlined(get_window_width * 0.5, ok_y, l10n_text("OK"), global.default_text_size * 2.3, c_black, c_white, 1);
 			draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 370 + 32, ok_y, 1, 1, 0, c_white, 1);
@@ -946,8 +947,8 @@ function scr_draw_upload_character_menu()
 			|| (menu == "character_uploaded")
 			&& (global.controls_used_for_navigation == "gamepad")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 - 370 - 32, ok_y, 1, 1, 0, c_white, 1);
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, get_window_width * 0.5 + 370 + 32, ok_y, 1, 1, 180, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 - 370 - 32, ok_y, 1, 1, 0, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), get_window_width * 0.5 + 370 + 32, ok_y, 1, 1, 180, c_white, 1);
 				draw_sprite_ext(spr_menu_button, global.menu_button_subimg, get_window_width * 0.5 - 370, ok_y, 2, 2, 0, c_lime, 1);
 				scr_draw_text_outlined(get_window_width * 0.5, ok_y, l10n_text("OK"), global.default_text_size * 2.3, c_black, c_white, 1);
 				draw_sprite_ext(spr_icon_back, 0, get_window_width * 0.5 - 370 + 32, ok_y, 1, 1, 0, c_white, 1);

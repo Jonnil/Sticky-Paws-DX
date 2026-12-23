@@ -2,6 +2,7 @@ function scr_option_level_editor()
 {
 	if (pause)
 	{
+		if (scr_ability_editor_options()) return;
 		var get_window_height = display_get_gui_height();
 		var get_window_width = display_get_gui_width();
 		var button_info = "";
@@ -91,6 +92,7 @@ function scr_option_level_editor()
 		|| (menu == "can_save_length_variable")
 		|| (menu == "select_level_editing_music")
 		|| (menu == "delete_all_objects")
+		|| (menu == "starting_upgrades_button")
 		{
 			if (level_editor_option_back_to_menu == "delete_all_objects_button")
 			{
@@ -157,7 +159,7 @@ function scr_option_level_editor()
 				&& (menu_delay == 0 && menu_joystick_delay == 0)
 				&& (!open_dropdown)
 				{
-					menu = "delete_all_objects";
+					menu = "starting_upgrades_button";
 					menu_delay = 3;
 				}
 				else
@@ -569,9 +571,15 @@ function scr_option_level_editor()
 				&& (menu_delay == 0 && menu_joystick_delay == 0)
 				&& (!open_dropdown)
 				{
-					menu = "back_level_editor_options";
+					menu = "starting_upgrades_button";
 					menu_delay = 3;
 				}
+			}
+			else if (menu == "starting_upgrades_button" && menu_delay == 0 && menu_joystick_delay == 0)
+			{
+				if (key_accept_pressed) { menu = "starting_upgrades"; menu_delay = 8; }
+				else if (key_up) { menu = "delete_all_objects"; menu_delay = 3; }
+				else if (key_down) { menu = "back_level_editor_options"; menu_delay = 3; }
 			}
 			#endregion /* Menu Navigation END */
 
@@ -655,6 +663,8 @@ function scr_option_level_editor()
 			}
 			
 			draw_sprite_ext(spr_icon_delete, 0, level_editor_option_x + 16, delete_all_objects_y + 21, 1, 1, 0, c_white, 1);
+			draw_menu_button(level_editor_option_x,delete_all_objects_y+58,l10n_text("Starting Upgrades"),"starting_upgrades_button","starting_upgrades");
+			if (menu == "starting_upgrades_button") menu_cursor_y_position = delete_all_objects_y+58-menu_y_offset;
 			scr_set_default_dropdown_description("select_level_editing_music", l10n_text("Random"), 1);
 			draw_menu_dropdown(level_editor_option_x - 32, selected_level_editing_music_y, l10n_text("Level Editing Music"), "select_level_editing_music", global.selected_level_editing_music, l10n_text("None"), l10n_text("Random"), l10n_text("Music 1"), l10n_text("Music 2"), l10n_text("Music 3"), l10n_text("Music 4"), "", "", "", "", "", false, 1);
 			

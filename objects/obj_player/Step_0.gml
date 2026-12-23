@@ -1,4 +1,16 @@
 /* Platformer Player Part 1 */
+ability_jumped_this_step = false;
+
+/* Honor confirmed pause-menu transitions before locking gameplay input. */
+if (scr_ability_notice_blocks_players() && (global.restart_level || global.quit_level))
+{
+	if (global.restart_level) scr_player_move_restart();
+	else scr_player_move_quit();
+	exit;
+}
+
+/* Clear stale actions before any simulation reads last frame's controls. */
+scr_player_notice_block_controls();
 
 scr_player_voice_update(); /* Stop active voices before scripted reactions when water has moved */
 
@@ -6,7 +18,7 @@ scr_player_voice_update(); /* Stop active voices before scripted reactions when 
 audio_listener_position(x, y, 0);
 audio_listener_velocity(hspeed, vspeed, 0);
 
-scr_player_move_save_whole_level_as_screenshot();
+if (!scr_ability_notice_blocks_players()) scr_player_move_save_whole_level_as_screenshot();
 scr_start_intro_animations();
 scr_player_move_restart();
 scr_player_move_quit();
@@ -208,6 +220,7 @@ if (global.playtest_invincibility
 #endregion /* Playtest Invincibility END */
 
 scr_player_move_customizable_controls(); /* Sets up what the buttons do */
+scr_ability_player_update();
 
 #region /* Save to variable when on ground */
 if (place_meeting(x, y + 1, obj_wall)) /* If there is wall underneath */
@@ -253,9 +266,9 @@ if (gamepad_is_connected(global.player_slot[player]))
 }
 
 #region /* If player is allowed to move */
+if (can_move || scr_ability_notice_blocks_players()) scr_player_move_pause();
 if (can_move)
 {
-	scr_player_move_pause();
 	scr_player_move_go_left();
 	scr_player_move_go_right();
 }
@@ -325,7 +338,7 @@ scr_player_move_triple_jump();
 scr_player_move_mid_air_jump();
 
 #region /* Do a small jump when releasing the jump button */
-if (key_jump_released && !spring)
+if (key_jump_released && !spring && (!ability_last_jump_was_double || double_jump_uses_jump_key || !ability_air_spent))
 {
 	if (vspeed < 0) /* When still traveling up */
 	{
@@ -551,7 +564,7 @@ if (taken_damage > 0)
 }
 
 #region /* Make the player die if you have 0 HP */
-if (hp <= 0 && !global.goal_active)
+if (hp <= 0 && !global.goal_active && !scr_ability_notice_blocks_players())
 {
 	die = true;
 }
@@ -667,6 +680,7 @@ if (!goal)
 	&& (global.enable_time_countdown)
 	&& (!global.player_has_entered_goal)
 	&& (!global.goal_active)
+	&& (!scr_ability_notice_blocks_players())
 	{
 		die = true;
 	}
@@ -864,6 +878,7 @@ if (place_meeting(x, y, obj_vine))
 		can_dive = true;
 		stomp_spin = false;
 		midair_jumps_left = number_of_jumps;
+		ability_air_spent = false;
 		spring = false;
 		chain_reaction = 0;
 

@@ -3,7 +3,7 @@ function scr_player_move_restart()
 
 	#region /* Restart Level */
 	var quick_restart = false;
-	if (controller_connected)
+	if (controller_connected && !scr_ability_notice_blocks_players())
 	{
 		if (gamepad_button_check(global.player_slot[player], gp_shoulderlb))
 		&& (gamepad_button_check(global.player_slot[player], gp_shoulderrb))
@@ -17,6 +17,7 @@ function scr_player_move_restart()
 		if (quick_restart)
 		{
 			scr_big_collectible_tiers_reset_run();
+			scr_ability_reset_attempt();
 			var ini_path = scr_level_progress_path();
 			
 			if (!global.big_collectible_test_override && !global.doing_clear_check_level && !global.doing_clear_check_character)

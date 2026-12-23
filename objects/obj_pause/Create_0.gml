@@ -1,4 +1,6 @@
 selected_skin = 0;
+pickup_model = undefined;
+pickup_model_time = 0;
 quit_nevermind_y = 0;
 
 #region /* Set variables for character select in pause menu */
@@ -26,7 +28,7 @@ for(var p = 1; p <= global.max_players; p += 1)
 	scr_set_character_folder(p);
 	ini_open(character_folder + "/data/character_config.ini"); /* First open the character folder ini before initializing custom character abilities */
 	allow_player_tongue[p] = scr_initialize_character_abilities(p - 1, "allow_tongue", false);
-	allow_player_double_jump[p] = scr_initialize_character_abilities(p - 1, "number_of_jumps", 1, "values");
+	allow_player_double_jump[p] = 2; /* The upgrade action can be configured before acquisition. */
 	allow_player_dive[p] = scr_initialize_character_abilities(p - 1, "allow_dive", false);
 	ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 
@@ -164,6 +166,7 @@ if (global.narrator >= 0)
 #endregion /* Narrator Voice variable handeling END */
 
 menu = "continue";
+scr_ability_pause_initialize();
 menu_delay = 3;
 last_key = noone;
 

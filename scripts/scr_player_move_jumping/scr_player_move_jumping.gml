@@ -48,6 +48,8 @@ function scr_player_move_jumping()
 		{
 			if (coyote_jump > 0)
 			{
+				ability_jumped_this_step = true;
+				ability_last_jump_was_double = false;
 				if (abs(hspeed) > (speed_max_run -1))
 				&& (jump == 2)
 				{

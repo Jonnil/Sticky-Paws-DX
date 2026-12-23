@@ -53,8 +53,8 @@ function draw_menu_button_sprite(spr_index, x_position, y_position, x_origin_off
 			
 			if (show_arrows)
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position - 24, y_position + (spr_height * 0.5), 1, 1, 0, c_white, 1);
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position + spr_width + 24, y_position + (spr_height * 0.5), 1, 1, 180, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position - 24, y_position + (spr_height * 0.5), 1, 1, 0, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + spr_width + 24, y_position + (spr_height * 0.5), 1, 1, 180, c_white, 1);
 			}
 		}
 	}

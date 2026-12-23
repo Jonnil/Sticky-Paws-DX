@@ -1,5 +1,6 @@
 function scr_key_initialize(key, hold = 0, what_player = 1, this_player_key = action.jump)
 {
+	if (scr_texture_filtering_blocks_modal()) return false;
 	/* Unified input check for keyboard, mouse, gamepad buttons, and joystick axes */
 	var slot   = global.player_slot[what_player];
 	var key1   = global.player_[inp.key][what_player][1][this_player_key];
@@ -107,7 +108,7 @@ function _gamepad_button(gp_btn, hold, slot)
 
 function _keyboard_button(key_code, hold)
 {
-	if (key_code == noone) return false;
+	if (key_code == noone || scr_texture_filtering_blocks_key(key_code)) return false;
 	static _kb_fns = [keyboard_check, keyboard_check_pressed, keyboard_check_released];
 	return _kb_fns[clamp(hold, 0, 2)](key_code);
 }

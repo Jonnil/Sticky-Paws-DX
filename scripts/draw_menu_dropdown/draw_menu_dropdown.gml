@@ -71,7 +71,7 @@ function draw_menu_dropdown(x_position, y_position, string_text, menu_index, var
 			{
 				menu_cursor_y_position = y_position - menu_y_offset;
 			}
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position + 16, y_position + 24, 1, 1, 0, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + 16, y_position + 24, 1, 1, 0, c_white, 1);
 		}
 
 		var locked_selected_text = "";
@@ -137,14 +137,7 @@ function draw_menu_dropdown(x_position, y_position, string_text, menu_index, var
 			{
 				menu_cursor_y_position = y_position - menu_y_offset;
 			}
-			if (variable_instance_exists(self, "menu_cursor_index"))
-			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position + 16, y_position + 24, 1, 1, 0, c_white, 1);
-			}
-			else
-			{
-				draw_sprite_ext(spr_menu_cursor, 0, x_position + 16, y_position + 24, 1, 1, 0, c_white, 1);
-			}
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + 16, y_position + 24, 1, 1, 0, c_white, 1);
 		}
 		#endregion /* Show a menu cursor when the option is highlighted END */
 
@@ -749,8 +742,8 @@ function draw_menu_debug_visibility_row(x_position, y_position, string_text, men
 
 		if (button_focused)
 		{
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, button_left - 20, button_top + (button_height * 0.5), 1, 1, 0, c_white, 1);
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, button_right + 20, button_top + (button_height * 0.5), 1, 1, 180, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), button_left - 20, button_top + (button_height * 0.5), 1, 1, 0, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), button_right + 20, button_top + (button_height * 0.5), 1, 1, 180, c_white, 1);
 		}
 
 		if (button_mode == definition.default_mode)

@@ -149,5 +149,10 @@ if (enable_transitions
 	|| pause_playtest)
 	{
 		scr_draw_loading(black_screen_gui_alpha);
+		if (!capture_mode_hides_ui && ability_loading_start && !global.pause
+		&& global.pause_room == noone && !pause_playtest && !global.iris_zoom_in
+		&& !global.goal_active && !global.player_has_entered_goal
+		&& !instance_exists(obj_player_lose) && global.play_edited_level)
+			scr_ability_loading_summary_draw(ability_loading_text,black_screen_gui_alpha);
 	}
 }

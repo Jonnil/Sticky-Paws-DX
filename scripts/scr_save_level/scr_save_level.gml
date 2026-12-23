@@ -337,6 +337,8 @@ function scr_save_level()
 	{
 		scr_big_collectible_tiers_reset_run();
 	}
+	if (global.level_clear_rate == "clear" && global.actually_play_edited_level
+	&& !global.doing_clear_check_level && !global.doing_clear_check_character) scr_ability_reset_attempt();
 	global.level_clear_rate = noone;
 	global.debug_mode_activated_once = false;
 	global.level_score = 0;

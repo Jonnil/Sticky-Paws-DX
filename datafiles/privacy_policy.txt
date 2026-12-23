@@ -1,5 +1,4 @@
 Sticky Paws Privacy Information
-Version: sticky-diagnostics-1
 Updated: November 16, 2026
 Language: English. Bundled local copy for this development version.
 

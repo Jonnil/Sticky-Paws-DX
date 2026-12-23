@@ -1,5 +1,6 @@
 function scr_player_move_lose()
 {
+	if (scr_ability_notice_blocks_players()) return;
 	
 	#region /* Lose */
 	if (die)

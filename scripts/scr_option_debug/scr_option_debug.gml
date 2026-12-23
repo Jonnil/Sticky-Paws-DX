@@ -11,6 +11,11 @@ function scr_option_debug(get_window_width, get_window_height, mouse_get_x, mous
 		|| public_capture_mode_page_active)
 		{
 			scr_debug_initialize_visibility_registry();
+			if (string_pos("fps_warning_", string(menu)) == 1 && menu != "fps_warning_menu")
+			{
+				scr_option_fps_warning();
+				return;
+			}
 
 			if (!variable_instance_exists(self, "debug_screen_text_search_query"))
 			{
@@ -52,12 +57,13 @@ function scr_option_debug(get_window_width, get_window_height, mouse_get_x, mous
 				var open_debug_dump_folder_visible = global.enable_open_custom_folder;
 				var debug_screen_y = 64;
 				var debug_screen_text_menu_y = 64 + 48;
-				var capture_mode_menu_y = 64 + (48 * 2);
-				var level_load_diagnostics_menu_y = 64 + (48 * 3);
-				var latest_load_check_y = 64 + (48 * 4);
-				var latest_error_log_y = 64 + (48 * 5);
+				var fps_warning_menu_y = 64 + (48 * 2);
+				var capture_mode_menu_y = 64 + (48 * 3);
+				var level_load_diagnostics_menu_y = 64 + (48 * 4);
+				var latest_load_check_y = 64 + (48 * 5);
+				var latest_error_log_y = 64 + (48 * 6);
 				var save_debug_dump_y = latest_level_load_error_visible
-					? 64 + (48 * 6)
+					? 64 + (48 * 7)
 					: latest_error_log_y;
 				var open_debug_dump_folder_y = save_debug_dump_y + 48;
 				var debug_detailed_mode_y = open_debug_dump_folder_visible
@@ -92,6 +98,17 @@ function scr_option_debug(get_window_width, get_window_height, mouse_get_x, mous
 					menu_y_offset = 0;
 					menu_y_offset_real = 0;
 					menu_delay = 3;
+				}
+
+				if (draw_menu_button(420, fps_warning_menu_y, "FPS Warning", "fps_warning_menu", ""))
+				{
+					menu = "fps_warning_back"; menu_y_offset = 0; menu_y_offset_real = 0; menu_delay = 3;
+				}
+				if (menu == "fps_warning_menu")
+				{
+					global.option_default = -1;
+					global.option_description = "Choose when a local FPS warning appears, including in screenshots.";
+					menu_cursor_y_position = fps_warning_menu_y;
 				}
 
 				var capture_mode_label = l10n_text("Capture Mode") + ": " + scr_capture_mode_get_name();
@@ -367,8 +384,8 @@ function scr_option_debug(get_window_width, get_window_height, mouse_get_x, mous
 				if (search_field_selected
 				|| debug_text_search_modal_active)
 				{
-					draw_sprite_ext(spr_menu_cursor, menu_cursor_index, search_field_left - 24, search_field_top + (search_field_height * 0.5), 1, 1, 0, c_white, 1);
-					draw_sprite_ext(spr_menu_cursor, menu_cursor_index, search_field_right + 24, search_field_top + (search_field_height * 0.5), 1, 1, 180, c_white, 1);
+					draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), search_field_left - 24, search_field_top + (search_field_height * 0.5), 1, 1, 0, c_white, 1);
+					draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), search_field_right + 24, search_field_top + (search_field_height * 0.5), 1, 1, 180, c_white, 1);
 				}
 
 				draw_set_halign(fa_left);

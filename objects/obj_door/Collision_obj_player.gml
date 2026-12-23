@@ -1,3 +1,5 @@
+if (scr_ability_notice_blocks_players()) exit;
+
 if (!open_door)
 && (door_xscale >= 0.9)
 {

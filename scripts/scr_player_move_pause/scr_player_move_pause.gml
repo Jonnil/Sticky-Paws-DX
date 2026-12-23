@@ -20,6 +20,8 @@ function scr_player_move_pause()
 
 	if (pause_condition)
 	{
+		/* Resume the live card with a fresh acknowledgement after manual pause. */
+		scr_ability_notice_suspend();
 
 		/* Show HUD elements */
 		obj_camera.hud_show_lives_timer = global.hud_hide_time * 60;

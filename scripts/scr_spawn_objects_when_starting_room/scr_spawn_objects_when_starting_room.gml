@@ -500,6 +500,22 @@ function scr_spawn_objects_when_starting_room()
 						with(obj){motion_set(90, 10);}
 					}
 					break;
+				case LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP:
+					/* Placement alarms can run before the camera loads this level's ownership. */
+					if (!instance_exists(obj_camera))
+					{
+						visible = false;
+						alarm[1] = 1;
+						return;
+					}
+					if (scr_ability_discovered(ABILITY.double_jump)) break;
+					obj = instance_create_depth(x, y, 0, obj_ability_upgrade);
+					if (instance_exists(obj))
+					{
+						obj.bounce_up = bounce_up;
+						if (bounce_up) with (obj) { motion_set(90, 8); }
+					}
+					break;
 				case LEVEL_OBJECT_ID.ID_INVINCIBILITY_POWERUP:
 					obj = instance_create_depth(x, y, 0, obj_invincibility_powerup);
 					obj.coil_spring = false;

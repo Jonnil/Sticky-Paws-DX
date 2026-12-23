@@ -260,6 +260,7 @@ function scr_prepare_official_level_load(level_ref = "")
 	global.level_folder_name = "";
 	global.level_name = official_level_id;
 	global.level_description = "";
+	global.ability_loading_pending = true;
 
 	return official_level_id;
 }

@@ -76,6 +76,7 @@ if (!in_water) {
 		ground_pound = false;
 		dive = false;
 		midair_jumps_left = number_of_jumps;
+		ability_air_spent = false;
 		draw_xscale = 0.75;
 		draw_yscale = 1.5;
 		if (key_jump_hold) {

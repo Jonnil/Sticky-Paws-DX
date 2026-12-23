@@ -93,7 +93,7 @@ function draw_menu_slider(x_position, y_position, string_text, menu_index, varia
 		{
 			menu_cursor_y_position = y_position - menu_y_offset;
 		}
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position- 16, y_position, 1, 1, 0, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position- 16, y_position, 1, 1, 0, c_white, 1);
 	}
 	#endregion /* Show a menu cursor when the option is highlighted END */
 

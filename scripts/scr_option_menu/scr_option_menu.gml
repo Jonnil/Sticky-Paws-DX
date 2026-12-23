@@ -1,5 +1,6 @@
 function scr_option_menu()
 {
+	debug_warning_bottom = display_get_gui_height() - 16;
 	if (variable_global_exists("telemetry_ui") && global.telemetry_ui.policy_open)
 	{
 		scr_telemetry_policy_draw();
@@ -804,10 +805,13 @@ function scr_option_menu()
 			&& (string_pos("level_load_diagnostics_", string(menu)) == 1)
 			&& (menu != "level_load_diagnostics_menu");
 		var capture_mode_submenu_active = scr_option_capture_mode_is_page();
+		var fps_warning_submenu_active = global.settings_sidebar_menu == "debug_settings"
+			&& string_pos("fps_warning_", string(menu)) == 1 && menu != "fps_warning_menu";
 		var bool_globals_submenu_active = (global.settings_sidebar_menu == "debug_settings")
 			&& (string_pos("bool_globals_", string(menu)) == 1)
 			&& (menu != "bool_globals_menu");
 		var debug_submenu_active = debug_text_submenu_active
+			|| fps_warning_submenu_active
 			|| level_load_diagnostics_submenu_active
 			|| capture_mode_submenu_active
 			|| bool_globals_submenu_active;
@@ -831,6 +835,11 @@ function scr_option_menu()
 			else
 			if (debug_submenu_active)
 			{
+				if (fps_warning_submenu_active)
+				{
+					menu = "fps_warning_menu";
+				}
+				else
 				if (debug_text_submenu_active)
 				{
 					menu = "debug_screen_text_menu";
@@ -897,7 +906,7 @@ function scr_option_menu()
 					scr_set_character_folder(i);
 					ini_open(character_folder + "/data/character_config.ini"); /* First open the character folder ini before initializing custom character abilities */
 					allow_player_tongue[i] = scr_initialize_character_abilities(i - 1, "allow_tongue", false);
-					allow_player_double_jump[i] = scr_initialize_character_abilities(i - 1, "number_of_jumps", 1, "values");
+					allow_player_double_jump[i] = 2; /* The upgrade action can be configured before acquisition. */
 					allow_player_dive[i] = scr_initialize_character_abilities(i - 1, "allow_dive", false);
 					ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 				}
@@ -1150,7 +1159,7 @@ function scr_option_menu()
 				scr_set_character_folder(i);
 				ini_open(character_folder + "/data/character_config.ini"); /* First open the character folder ini before initializing custom character abilities */
 				allow_player_tongue[i] = scr_initialize_character_abilities(i - 1, "allow_tongue", false);
-				allow_player_double_jump[i] = scr_initialize_character_abilities(i - 1, "number_of_jumps", 1, "values");
+				allow_player_double_jump[i] = 2; /* The upgrade action can be configured before acquisition. */
 				allow_player_dive[i] = scr_initialize_character_abilities(i - 1, "allow_dive", false);
 				ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 			}
@@ -1197,7 +1206,7 @@ function scr_option_menu()
 					scr_set_character_folder(i);
 					ini_open(character_folder + "/data/character_config.ini"); /* First open the character folder ini before initializing custom character abilities */
 					allow_player_tongue[i] = scr_initialize_character_abilities(i - 1, "allow_tongue", false);
-					allow_player_double_jump[i] = scr_initialize_character_abilities(i - 1, "number_of_jumps", 1, "values");
+					allow_player_double_jump[i] = 2; /* The upgrade action can be configured before acquisition. */
 					allow_player_dive[i] = scr_initialize_character_abilities(i - 1, "allow_dive", false);
 					ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 				}
@@ -3058,7 +3067,16 @@ function scr_option_menu()
 				&& (menu_delay == 0 && menu_joystick_delay == 0)
 				{
 					menu_delay = 3;
-					menu = "capture_mode_menu";
+					menu = "fps_warning_menu";
+				}
+			}
+			else
+			if (menu == "fps_warning_menu")
+			{
+				if (!open_dropdown && menu_delay == 0 && menu_joystick_delay == 0 && (key_up || key_down))
+				{
+					menu = key_down ? "capture_mode_menu" : "debug_screen_text_menu";
+					menu_delay = 3;
 				}
 			}
 			else
@@ -3069,7 +3087,7 @@ function scr_option_menu()
 				&& (menu_delay == 0 && menu_joystick_delay == 0)
 				{
 					menu_delay = 3;
-					menu = "debug_screen_text_menu";
+					menu = "fps_warning_menu";
 				}
 				else
 				if (key_down)

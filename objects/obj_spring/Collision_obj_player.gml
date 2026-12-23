@@ -27,6 +27,7 @@ if (can_bounce == 0)
 			jump_transition_to_fall_animation = 0;
 			ledge_grab_jump = false;
 			midair_jumps_left = number_of_jumps;
+			ability_air_spent = false;
 			move_towards_point(nearest_spring.second_x, nearest_spring.second_y, nearest_spring.bounce_height);
 			move_towards_spring_endpoint = true;
 			scr_audio_play(voice_jump_spring, volume_source.voice);

@@ -223,6 +223,11 @@ else
 #endregion /* Checkpoint END */
 
 scr_initialize_level_information_ini();
+scr_ability_begin_level();
+/* Snapshot the moves available on entry. Pickup teaching has its own live overlay. */
+ability_loading_start = global.ability_loading_pending;
+ability_loading_text = scr_ability_starting_text();
+global.ability_loading_pending = false;
 
 #region /* Spawn Players */
 if (can_spawn_players)
@@ -467,3 +472,6 @@ if (load_monitor.validation_pending)
 {
 	alarm[10] = load_monitor.validation_delay_frames;
 }
+
+pickup_model = undefined;
+pickup_model_time = 0;

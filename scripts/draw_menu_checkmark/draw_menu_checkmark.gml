@@ -46,7 +46,7 @@ function draw_menu_checkmark(x_position, y_position, string_text, menu_index, va
 		{
 			menu_cursor_y_position = y_position - menu_y_offset;
 		}
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, x_position + 16, y_position + button_height * 0.5, 1, 1, 0, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + 16, y_position + button_height * 0.5, 1, 1, 0, c_white, 1);
 		global.option_default = option_default;
 		if (option_description != "")
 		{

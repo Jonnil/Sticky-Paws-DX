@@ -15,6 +15,7 @@ function scr_player_move_tongue()
 			#region /* If you are allowed to use tongue, then you are able to use your tongue END */
 			if (allow_tongue)
 			&& (can_tongue)
+			&& (!scr_ability_notice_blocks_players())
 			&& (!climb)
 			&& (!horizontal_rope_climb)
 			{
@@ -517,9 +518,8 @@ function scr_player_move_tongue()
 
 			#region /* Fly toward wall when clicking tongue button again */
 			if (rope_swing)
-			&& (mouse_check_button_pressed(mb_left))
-			|| (rope_swing)
-			&& (key_tongue_pressed)
+			&& (!scr_ability_notice_blocks_players())
+			&& (mouse_check_button_pressed(mb_left) || key_tongue_pressed)
 			{
 				tongue_move_player_toward_wall = true;
 			}

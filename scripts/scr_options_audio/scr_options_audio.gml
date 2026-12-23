@@ -106,7 +106,7 @@ function scr_options_audio()
 
 		if (menu == "select_narrator")
 		{
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, 390, narrator_y, 1, 1, 0, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), 390, narrator_y, 1, 1, 0, c_white, 1);
 		}
 
 		if (global.narrator_selection <= -2)

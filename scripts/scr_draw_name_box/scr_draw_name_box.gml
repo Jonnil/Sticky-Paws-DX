@@ -12,8 +12,8 @@ function scr_draw_name_box(what_string, box_color, white_rectangle_alpha, xx, yy
 	{
 		draw_set_alpha(0.5);
 		draw_rectangle_color(xx - 150, yy - 16, xx + 150, yy + 16, c_white, c_white, c_white, c_white, false); /* White transparent rectangle highlight when hovering mouse over box */
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, xx - 150 - 16, yy, 1, 1, 0, c_white, 1);
-		draw_sprite_ext(spr_menu_cursor, menu_cursor_index, xx + 150 + 16, yy, 1, 1, 180, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), xx - 150 - 16, yy, 1, 1, 0, c_white, 1);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), xx + 150 + 16, yy, 1, 1, 180, c_white, 1);
 		if (box_menu != "not_box_menu")
 		{
 			menu = box_menu;

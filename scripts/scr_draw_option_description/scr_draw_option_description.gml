@@ -212,6 +212,7 @@ function scr_get_option_description_layout(gui_width = display_get_gui_width(), 
 function scr_draw_option_description()
 {
 	var layout = scr_get_option_description_layout();
+	debug_warning_bottom = layout.visible ? layout.rect_top - 12 : display_get_gui_height() - 16;
 	if (layout.visible)
 	{
 		var old_halign = draw_get_halign();

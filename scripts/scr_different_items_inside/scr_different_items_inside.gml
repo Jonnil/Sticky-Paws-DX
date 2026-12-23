@@ -4,6 +4,15 @@ function scr_different_items_inside(create_from_y = bbox_top)
 	#region /* Different Items Inside */
 	if (variable_instance_exists(self, "item_inside"))
 	{
+		/* Spent upgrade rewards stay empty, rather than producing a duplicate pickup. */
+		if ((item_inside == LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP
+		|| item_inside == string(LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP))
+		&& global.play_edited_level && instance_exists(obj_camera)
+		&& scr_ability_discovered(ABILITY.double_jump))
+		{
+			empty = true;
+			return;
+		}
 
 		#region /* No Items Inside (1 Basic Collectible if it's a question block) */
 		if (item_inside == "none")

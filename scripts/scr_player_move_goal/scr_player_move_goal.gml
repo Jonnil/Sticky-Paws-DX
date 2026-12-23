@@ -1,5 +1,6 @@
 function scr_player_move_goal()
 {
+	if (scr_ability_notice_blocks_players() && !goal) return;
 
 	#region /* Goal */
 	if (instance_exists(obj_goal))

@@ -29,6 +29,7 @@ function scr_player_move_swimming_in_water()
 		}
 		jump = 0;
 		midair_jumps_left = number_of_jumps;
+		ability_air_spent = false;
 		speed_max = 4;
 		allow_roll = false;
 		can_ground_pound = false;

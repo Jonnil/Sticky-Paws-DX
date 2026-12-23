@@ -14,6 +14,8 @@ function scr_player_move_customizable_controls()
 	wall_jump_setting           = global.player_wall_jump_setting[player];
 	drop_from_rope              = global.player_drop_from_rope[player];
 
+	if (scr_player_notice_block_controls()) return;
+
 	key_crouch_toggle = state(action.crouch_toggle, 1);
 	if (key_crouch_toggle) global.player_crouch_toggle[player] = !global.player_crouch_toggle[player];
 
@@ -60,4 +62,34 @@ function scr_player_move_customizable_controls()
 	key_run          = run_hold || global.player_run_toggle[player];
 	key_run_pressed  = state(action.run, 1);
 	key_run_released = state(action.run, 2);
+}
+
+/* Block player actions while keeping physics, collisions and animation running. */
+function scr_player_notice_block_controls()
+{
+	if (!scr_ability_notice_blocks_players()) return false;
+	key_left_hold = false;
+	key_left_pressed = false;
+	key_right_hold = false;
+	key_right_pressed = false;
+	key_up = false;
+	key_up_pressed = false;
+	key_down = false;
+	key_jump = false;
+	key_jump_hold = false;
+	key_jump_released = false;
+	key_double_jump = false;
+	key_crouch_hold = false;
+	key_crouch_pressed = false;
+	key_crouch_toggle = false;
+	key_run = false;
+	key_run_pressed = false;
+	key_run_released = false;
+	key_dive_hold = false;
+	key_dive_pressed = false;
+	key_tongue = false;
+	key_tongue_pressed = false;
+	key_tongue_released = false;
+	buffer_jump = 0;
+	return true;
 }

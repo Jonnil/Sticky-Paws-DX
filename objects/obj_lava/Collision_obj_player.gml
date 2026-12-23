@@ -1,3 +1,5 @@
+if (scr_ability_notice_blocks_players()) exit;
+
 #region /* Burnt */
 with(other)
 {

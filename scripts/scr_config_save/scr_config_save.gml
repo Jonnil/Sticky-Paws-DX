@@ -91,12 +91,13 @@ function scr_config_save()
 	scr_debug_sync_legacy_public_toggles();
 
 	ini_write_real("config", "fullscreen_mode", scr_capture_mode_get_persistent_value("fullscreen_mode", window_get_fullscreen()));
-	ini_write_real("config", "interpolate", global.interpolate);
+	global.texture_filtering.write_open_ini("config");
 	ini_write_real("config", "show_fps", global.show_fps);
 	ini_write_real("config", "show_instance_count", global.show_instance_count);
 	ini_write_real("config", "debug_detailed_mode", global.debug_detailed_mode);
 	ini_write_real("config", "debug_menu_auto_unlock_runner", global.debug_menu_auto_unlock_runner);
 	scr_debug_write_visibility_modes_to_ini();
+	scr_fps_warning_write_open_ini();
 	ini_write_real("config", "show_collision_mask", scr_capture_mode_get_persistent_value("show_collision_mask", global.show_collision_mask));
 	ini_write_real("config", "volume_main", scr_capture_mode_get_persistent_value("volume_main", global.volume_main) * 10000);
 	ini_write_real("config", "volume_music", scr_capture_mode_get_persistent_value("volume_music", global.volume_music) * 10000);

@@ -34,6 +34,7 @@ function scr_deactivate_objects_outside_view()
 			{
 				var exclude_list = [
 					obj_player,
+					obj_ability_notice,
 					obj_player_lose,
 					obj_foreground1,
 					obj_foreground1_5,

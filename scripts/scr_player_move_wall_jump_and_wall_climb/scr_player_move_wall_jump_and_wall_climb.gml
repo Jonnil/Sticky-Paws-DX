@@ -35,6 +35,7 @@ function scr_player_move_wall_jump_and_wall_climb()
 					stomp_spin = false;
 					stick_to_wall = true;
 					midair_jumps_left = number_of_jumps;
+					ability_air_spent = false;
 					chain_reaction = 0;
 					wall_jump = 0;
 					ground_pound = false;
@@ -59,6 +60,7 @@ function scr_player_move_wall_jump_and_wall_climb()
 					stomp_spin = false;
 					stick_to_wall = true;
 					midair_jumps_left = number_of_jumps;
+					ability_air_spent = false;
 					chain_reaction = 0;
 					wall_jump = 0;
 					ground_pound = false;
@@ -229,6 +231,7 @@ function scr_player_move_wall_jump_and_wall_climb()
 					last_standing_y = y;
 					ledge_grab_jump = false;
 					midair_jumps_left = number_of_jumps - 1;
+					ability_air_spent = false;
 					speed_max = 8;
 					spring = false;
 					stick_to_wall = false;

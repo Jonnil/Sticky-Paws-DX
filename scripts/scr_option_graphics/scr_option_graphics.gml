@@ -768,7 +768,7 @@ function scr_option_graphics()
 		draw_set_valign(fa_middle);
 
 		draw_menu_button(420, advanced_video_option_back_y + menu_y_offset, l10n_text("Back"), "advanced_video_option_back", "advanced_video_options");
-		draw_menu_checkmark(386, interpolate_y + menu_y_offset, l10n_text("Interpolation"), "interpolate", global.interpolate, true);
+		draw_menu_checkmark(386, interpolate_y + menu_y_offset, l10n_text("Interpolation"), "interpolate", global.interpolate, true, global.texture_filtering.binding_label() + " toggles interpolation.");
 		var show_fps_description = l10n_text("Controls whether FPS is hidden, shown in the debug overlay, or always visible");
 		if (os_type == os_switch
 		&& !global.debug_menu_unlocked)
@@ -1174,7 +1174,7 @@ function scr_option_graphics()
 		{
 			if (menu == "advanced_video_option_back"){menu = "advanced_video_options";menu_y_offset = 0;
 			}
-			if (menu == "interpolate"){global.interpolate = !global.interpolate;gpu_set_texfilter(global.interpolate);
+			if (menu == "interpolate"){global.texture_filtering.apply(!global.interpolate);
 			}
 			if (menu == "show_collision_mask"){global.show_collision_mask = !global.show_collision_mask;
 			}

@@ -219,7 +219,7 @@ if (!global.actually_play_edited_level)
 			&& (point_in_rectangle(cursor_x, cursor_y, icon_object_category_terrain_x - 32 + 1, icon_at_top_y, icon_object_category_terrain_x + 32, + 64 + icon_at_top_y))
 			|| (level_editor_menu == "terrain")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_object_category_terrain_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_object_category_terrain_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 				draw_set_alpha(0.5);
 				draw_rectangle_color(icon_object_category_terrain_x - 32, icon_at_top_y, icon_object_category_terrain_x + 32, 64 + icon_at_top_y, c_white, c_white, c_white, c_white, false);
 				draw_set_alpha(1);
@@ -239,7 +239,7 @@ if (!global.actually_play_edited_level)
 			&& (point_in_rectangle(cursor_x, cursor_y, icon_object_category_decoration_x - 32 + 1, icon_at_top_y, icon_object_category_decoration_x + 32, + 64 + icon_at_top_y))
 			|| (level_editor_menu == "decoration")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_object_category_decoration_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_object_category_decoration_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 				draw_set_alpha(0.5);
 				draw_rectangle_color(icon_object_category_decoration_x - 32, icon_at_top_y, icon_object_category_decoration_x + 32, 64 + icon_at_top_y, c_white, c_white, c_white, c_white, false);
 				draw_set_alpha(1);
@@ -259,7 +259,7 @@ if (!global.actually_play_edited_level)
 			&& (point_in_rectangle(cursor_x, cursor_y, icon_object_category_item_x - 32 + 1, icon_at_top_y, icon_object_category_item_x + 32, + 64 + icon_at_top_y))
 			|| (level_editor_menu == "item")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_object_category_item_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_object_category_item_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 				draw_set_alpha(0.5);
 				draw_rectangle_color(icon_object_category_item_x - 32, icon_at_top_y, icon_object_category_item_x + 32, 64 + icon_at_top_y, c_white, c_white, c_white, c_white, false);
 				draw_set_alpha(1);
@@ -279,7 +279,7 @@ if (!global.actually_play_edited_level)
 			&& (point_in_rectangle(cursor_x, cursor_y, icon_object_category_enemy_x - 32 + 1, icon_at_top_y, icon_object_category_enemy_x + 32, + 64 + icon_at_top_y))
 			|| (level_editor_menu == "enemy")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_object_category_enemy_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_object_category_enemy_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 				draw_set_alpha(0.5);
 				draw_rectangle_color(icon_object_category_enemy_x - 32, icon_at_top_y, icon_object_category_enemy_x + 32, 64 + icon_at_top_y, c_white, c_white, c_white, c_white, false);
 				draw_set_alpha(1);
@@ -299,7 +299,7 @@ if (!global.actually_play_edited_level)
 			&& (point_in_rectangle(cursor_x, cursor_y, icon_object_category_gizmo_x - 32 + 1, icon_at_top_y, icon_object_category_gizmo_x + 32, + 64 + icon_at_top_y))
 			|| (level_editor_menu == "gizmo")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_object_category_gizmo_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_object_category_gizmo_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 				draw_set_alpha(0.5);
 				draw_rectangle_color(icon_object_category_gizmo_x - 32, icon_at_top_y, icon_object_category_gizmo_x + 32, 64 + icon_at_top_y, c_white, c_white, c_white, c_white, false);
 				draw_set_alpha(1);
@@ -322,7 +322,7 @@ if (!global.actually_play_edited_level)
 			&& (point_in_rectangle(cursor_x, cursor_y, icon_object_category_daily_build_standard_x - 32 + 1, icon_at_top_y, icon_object_category_daily_build_standard_x + 32, + 64 + icon_at_top_y))
 			|| (level_editor_menu == "daily_build_standard")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_object_category_daily_build_standard_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_object_category_daily_build_standard_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 				draw_set_alpha(0.5);
 				draw_rectangle_color(icon_object_category_daily_build_standard_x - 32, icon_at_top_y, icon_object_category_daily_build_standard_x + 32, 64 + icon_at_top_y, c_white, c_white, c_white, c_white, false);
 				draw_set_alpha(1);
@@ -342,7 +342,7 @@ if (!global.actually_play_edited_level)
 			&& (point_in_rectangle(cursor_x, cursor_y, icon_object_category_daily_build_featured_x - 32 + 1, icon_at_top_y, icon_object_category_daily_build_featured_x + 32, + 64 + icon_at_top_y))
 			|| (level_editor_menu == "daily_build_featured")
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, icon_object_category_daily_build_featured_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), icon_object_category_daily_build_featured_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 				draw_set_alpha(0.5);
 				draw_rectangle_color(icon_object_category_daily_build_featured_x - 32, icon_at_top_y, icon_object_category_daily_build_featured_x + 32, 64 + icon_at_top_y, c_white, c_white, c_white, c_white, false);
 				draw_set_alpha(1);
@@ -373,7 +373,7 @@ if (!global.actually_play_edited_level)
 			tooltip = "Toggle Grid";
 			show_tooltip += 2;
 
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, grid_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), grid_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(grid_button_x - 32, - 64, grid_button_x + 32, + 64, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);
@@ -434,7 +434,7 @@ if (!global.actually_play_edited_level)
 			tooltip = "Zoom Out";
 			show_tooltip += 2;
 
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, zoom_out_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), zoom_out_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(zoom_out_button_x - 32, - 64, zoom_out_button_x + 32, + 64, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);
@@ -479,7 +479,7 @@ if (!global.actually_play_edited_level)
 			tooltip = "Reset Zoom";
 			show_tooltip += 2;
 
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, zoom_reset_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), zoom_reset_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(zoom_reset_button_x - 32, - 64, zoom_reset_button_x + 32, + 64, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);
@@ -552,7 +552,7 @@ if (!global.actually_play_edited_level)
 			tooltip = "Zoom In";
 			show_tooltip += 2;
 
-			draw_sprite_ext(spr_menu_cursor, menu_cursor_index, zoom_in_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), zoom_in_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 			draw_set_alpha(0.5);
 			draw_rectangle_color(zoom_in_button_x - 32, - 64, zoom_in_button_x + 32, + 64, c_white, c_white, c_white, c_white, false);
 			draw_set_alpha(1);
@@ -622,7 +622,7 @@ if (!global.actually_play_edited_level)
 
 			if (welcome_to_level_editor == 0)
 			{
-				draw_sprite_ext(spr_menu_cursor, menu_cursor_index, help_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
+				draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), help_button_x, icon_at_top_y + 80, 1, 1, 90, c_white, 1);
 			}
 			draw_set_alpha(0.5);
 			draw_rectangle_color(help_button_x - 32, - 64, help_button_x + 32, + 64, c_white, c_white, c_white, c_white, false);

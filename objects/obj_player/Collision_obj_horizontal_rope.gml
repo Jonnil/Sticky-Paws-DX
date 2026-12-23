@@ -14,6 +14,7 @@ if (!horizontal_rope_climb)
 			#region /* Set a bunch of variables only once to specific values when you are climbing on horizontal ropes */
 			angle = 0;
 			midair_jumps_left = number_of_jumps;
+			ability_air_spent = false;
 			can_ground_pound = false;
 			can_dive = true;
 			chain_reaction = 0;

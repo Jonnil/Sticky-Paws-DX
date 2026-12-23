@@ -1,5 +1,6 @@
 function scr_player_move_drowning()
 {
+	if (scr_ability_notice_blocks_players()) return;
 
 	#region /* Drowning */
 	if (allow_drowning)

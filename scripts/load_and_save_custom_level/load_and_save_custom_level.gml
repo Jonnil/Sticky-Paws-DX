@@ -2,6 +2,7 @@
 function scr_load_object_placement_json()
 {
 	global.big_collectible_tier_format_unsupported = false;
+	global.ability_format_supported = true;
 	/* For actual folder name, replace illegal characters with underscore only for naming folder */
 	var folder_name = scr_get_custom_level_folder_name();
 	scr_debug_reset_level_load_snapshot();
@@ -84,11 +85,13 @@ function scr_load_object_placement_json()
 		{
 			ini_open(tier_information_path);
 			global.big_collectible_tier_format_unsupported = ini_read_real("info", "tier_format_version", 0) > 1;
+			scr_ability_metadata_open();
 			ini_close();
 		}
-		if (global.big_collectible_tier_format_unsupported)
+		if (global.big_collectible_tier_format_unsupported || !global.ability_format_supported)
 		{
-			show_debug_message("[Collectible tiers] Unsupported tier format. Loading was stopped to protect this level.");
+			show_debug_message("[Level format] Unsupported required format. Loading was stopped to protect this level.");
+			show_message_async(l10n_text("This level needs a newer version of Sticky Paws."));
 			ds_list_destroy(placed_objects_list);
 			return;
 		}
@@ -214,7 +217,7 @@ function scr_load_object_placement_json()
 #region /* THIS IS SAVING .JSON FILE */
 function scr_save_custom_level_json()
 {
-	if (variable_global_exists("big_collectible_tier_format_unsupported") && global.big_collectible_tier_format_unsupported) return;
+	if (!global.ability_format_supported || (variable_global_exists("big_collectible_tier_format_unsupported") && global.big_collectible_tier_format_unsupported)) return;
 	/* For actual folder name, replace illegal characters with underscore only for naming folder */
 	var folder_name = scr_get_custom_level_folder_name();
 	
@@ -355,6 +358,10 @@ function scr_save_custom_level_json()
 		#endregion /* Write all objects to file END */
 
 		var json_string = json_stringify(online_content_metadata);
+		global.ability_authoring_signature = sha1_string_utf8(json_string + "|" + string(global.ability_starting));
+		global.ability_authored_items = false;
+		with (obj_leveleditor_placed_object)
+			if (object == LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP || item_inside == LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP) global.ability_authored_items = true;
 		var signature_start_x = instance_exists(obj_level_player1_start) ? obj_level_player1_start.x : 0;
 		var signature_start_y = instance_exists(obj_level_player1_start) ? obj_level_player1_start.y : 0;
 		global.big_collectible_authoring_signature = sha1_string_utf8(json_string + "|"
@@ -375,7 +382,7 @@ function scr_save_custom_level_json()
 #region /* THIS IS SAVING ADDITIONAL LEVEL INFORMATION IN A .INI FILE */
 function scr_save_level_information()
 {
-	if (variable_global_exists("big_collectible_tier_format_unsupported") && global.big_collectible_tier_format_unsupported) return;
+	if (!global.ability_format_supported || (variable_global_exists("big_collectible_tier_format_unsupported") && global.big_collectible_tier_format_unsupported)) return;
 	/* For actual folder name, replace illegal characters with underscore only for naming folder */
 	var folder_name = scr_get_custom_level_folder_name();
 	
@@ -385,6 +392,21 @@ function scr_save_level_information()
 	{
 		show_debug_message("SAVE LEVEL INFORMATION");
 		ini_open(game_save_id + "custom_levels/" + string(folder_name) + "/data/level_information.ini");
+
+		var needs_abilities = global.ability_starting[ABILITY.double_jump]
+			|| (variable_global_exists("ability_authored_items") && global.ability_authored_items);
+		ini_write_real("info","ability_format_version",needs_abilities ? 1 : 0);
+		ini_write_string("info","ability_minimum_client",needs_abilities ? "Ability Upgrades 1" : "");
+		ini_write_real("Starting Upgrades","double_jump",global.ability_starting[ABILITY.double_jump]);
+		if (variable_global_exists("ability_authoring_signature"))
+		{
+			if (ini_read_string("info","ability_authoring_signature","") != global.ability_authoring_signature)
+			{
+				ini_write_real("info","clear_check",false);
+				if_clear_checked = false;
+			}
+			ini_write_string("info","ability_authoring_signature",global.ability_authoring_signature);
+		}
 
 		/* Every authored local level can keep its player identity across a rename. */
 		var authored_uid = ini_read_string("info", "big_collectible_level_id", "");
