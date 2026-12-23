@@ -6,6 +6,18 @@ if (current_file != global.file)
 	room_persistent = false; /* Turn OFF Room Persistency */
 	room_restart();
 }
+else
+{
+	/* A persistent world can resume from Pause on a different difficulty. */
+	var map_context = game_save_id + "|" + string(global.file) + "|" + string(global.difficulty);
+	if (big_collectible_map_context != map_context)
+	{
+		ini_open(game_save_id + "save_file/file" + string(global.file) + ".ini");
+		big_collectible_map_models = scr_big_collectible_map_models_open();
+		ini_close();
+		big_collectible_map_context = map_context;
+	}
+}
 #endregion /* When changing file, you should restart the room so the right save data can load END */
 
 #region /* Reload character if it doesn't match the saved character variables */

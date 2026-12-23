@@ -101,10 +101,10 @@ if (instance_exists(nearest_level)) distance_to_level = point_distance(x, y, nea
 /* One current target supplies both the card and its collectible rows. */
 if (big_collectible_info_can_show(nearest_level))
 {
-	var tier_official_id = scr_normalize_official_level_id(string(ds_list_find_value(global.all_loaded_main_levels, nearest_level.level)));
-	scr_big_collectible_entry_cache_refresh(big_collectible_entry_cache,
-		scr_get_official_level_file_path(tier_official_id, "data", "level_information.ini"),
-		scr_get_official_level_file_path(tier_official_id, "data", "object_placement_all.json"), true, tier_official_id);
+	var map_index = nearest_level.level;
+	big_collectible_entry_cache.source_key = big_collectible_map_context + "|" + string(map_index);
+	big_collectible_entry_cache.model = map_index >= 0 && map_index < array_length(big_collectible_map_models)
+		? big_collectible_map_models[map_index] : undefined;
 	big_collectible_entry_visible = scr_big_collectible_entry_has_rows(big_collectible_entry_cache.model);
 	var tier_has_best_time = nearest_level.timeattack_realmillisecond < 999999999 && nearest_level.timeattack_realmillisecond > 0;
 	var tier_has_defeats = global.show_defeats_counter && nearest_level.number_of_defeats > 0;
@@ -115,7 +115,7 @@ if (big_collectible_info_can_show(nearest_level))
 	{
 		big_collectible_info_target = nearest_level;
 		big_collectible_info_source_key = big_collectible_entry_cache.source_key;
-		big_collectible_info_context_key = game_save_id + "|" + string(global.file) + "|" + string(global.difficulty) + "|" + string(nearest_level.level);
+		big_collectible_info_context_key = big_collectible_entry_cache.source_key;
 		if (tier_has_best_time)
 		{
 			var time_minute = nearest_level.timeattack_minute;

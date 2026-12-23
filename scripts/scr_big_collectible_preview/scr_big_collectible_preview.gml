@@ -26,8 +26,77 @@ function scr_big_collectible_preview_choose(model, tier)
 	return true;
 }
 
+/* Keep only Fish sources. Difficulty and ownership can change after the splash screen. */
+function scr_big_collectible_preview_read(info_path, objects_path, folder_name = "")
+{
+	var data = {info_path:info_path, ready:false, error:"", entries:[]};
+	if (!file_exists(info_path) || !file_exists(objects_path)) return data;
+	ini_open(info_path);
+	var supported = ini_read_real("info", "tier_format_version", 0) <= 1;
+	data.authored_uid = ini_read_string("info", "big_collectible_level_id", "");
+	data.online_id = string_upper(ini_read_string("info", "level_id", ""));
+	data.enabled = ini_read_real("info", "big_collectible_tiers", false);
+	data.fresh_identity = ini_read_real("info", "progress_identity_fresh", false);
+	data.legacy_name = ini_read_string("info", "level_name", folder_name);
+	data.start_x = ini_read_real("info", "level_player1_start_x", 0);
+	data.start_y = ini_read_real("info", "level_player1_start_y", 0);
+	ini_close();
+	if (!supported) { data.error = "Unsupported tier format"; return data; }
+	var text = "";
+	var file = file_text_open_read(objects_path);
+	if (file < 0) return data;
+	while (!file_text_eof(file)) { text += file_text_read_string(file); file_text_readln(file); }
+	file_text_close(file);
+	try
+	{
+		var authored = json_parse(text);
+		if (!is_array(authored)) { data.error = "Invalid level placements"; return data; }
+		for (var index = 0; index < array_length(authored); index++)
+		{
+			var entry = authored[index];
+			if (!is_struct(entry) || !variable_struct_exists(entry, "O")) continue;
+			var inside_id = variable_struct_exists(entry, "I") ? entry.I : 0;
+			if (scr_big_collectible_is_source(real(entry.O), inside_id)) array_push(data.entries, entry);
+		}
+		data.ready = true;
+	}
+	catch (exception)
+	{
+		data.error = "Invalid level placements";
+	}
+	return data;
+}
+
+function scr_big_collectible_map_index(official_id)
+{
+	var data = scr_big_collectible_preview_read(
+		scr_get_official_level_file_path(official_id, "data", "level_information.ini"),
+		scr_get_official_level_file_path(official_id, "data", "object_placement_all.json"));
+	data.official_id = official_id;
+	return data;
+}
+
+/* The map already has the active save open. Never open another INI inside this pass. */
+function scr_big_collectible_map_models_open()
+{
+	var models = [];
+	for (var index = 0; index < array_length(global.big_collectible_map_sources); index++)
+	{
+		var data = global.big_collectible_map_sources[index];
+		array_push(models, scr_big_collectible_preview_build(data, true, data.official_id, "", "", true));
+	}
+	return models;
+}
+
 function scr_big_collectible_preview_load(info_path, objects_path, is_official = false, official_id = "", folder_name = "", fallback_name = "")
 {
+	var data = scr_big_collectible_preview_read(info_path, objects_path, folder_name);
+	return scr_big_collectible_preview_build(data, is_official, official_id, folder_name, fallback_name);
+}
+
+function scr_big_collectible_preview_build(data, is_official, official_id, folder_name, fallback_name, map_save_open = false)
+{
+	var info_path = data.info_path;
 	if (is_official) official_id = scr_normalize_official_level_id(official_id);
 	var save_path = is_official ? game_save_id + "save_file/file" + string(global.file) + ".ini"
 		: game_save_id + "save_file/custom_level_save.ini";
@@ -35,46 +104,22 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 		counts:[0, 0, 0], owned_counts:[0, 0, 0], items:[[], [], []], unlocked:[false, false, false],
 		valid:[false, false, false], selected_tier:-1, active_tier:-1, is_runtime:false,
 		run_owned:[], run_collected:[], ready:false, error:"", level_key:""};
-	if (!file_exists(info_path) || !file_exists(objects_path)) return model;
-	var authored_uid = "";
-	var online_id = "";
-	var enabled = false;
-	var legacy_name = fallback_name;
-	var fresh_identity = false;
-	var start_x = 0;
-	var start_y = 0;
-	ini_open(info_path);
-	var supported = ini_read_real("info", "tier_format_version", 0) <= 1;
-	authored_uid = ini_read_string("info", "big_collectible_level_id", "");
-	online_id = string_upper(ini_read_string("info", "level_id", ""));
-	enabled = ini_read_real("info", "big_collectible_tiers", false);
-	fresh_identity = ini_read_real("info", "progress_identity_fresh", false);
-	if (legacy_name == "") legacy_name = ini_read_string("info", "level_name", folder_name);
-	start_x = ini_read_real("info", "level_player1_start_x", 0);
-	start_y = ini_read_real("info", "level_player1_start_y", 0);
-	ini_close();
-	if (!supported) { model.error = "Unsupported tier format"; return model; }
+	if (!data.ready) { model.error = data.error; return model; }
+	var enabled = data.enabled;
+	var legacy_name = fallback_name == "" ? data.legacy_name : fallback_name;
+	var start_x = data.start_x;
+	var start_y = data.start_y;
 	if (is_official) legacy_name = official_id;
-	var text = "";
-	var file = file_text_open_read(objects_path);
-	while (!file_text_eof(file)) { text += file_text_read_string(file); file_text_readln(file); }
-	file_text_close(file);
 	var sources = [];
+	var flag = global.difficulty <= 0 ? "E" : (global.difficulty == 1 ? "N" : "H");
 	try
 	{
-		var authored = json_parse(text);
-		if (!is_array(authored)) { model.error = "Invalid level placements"; return model; }
-		for (var index = 0; index < array_length(authored); index++)
+		for (var index = 0; index < array_length(data.entries); index++)
 		{
-			var entry = authored[index];
-			if (!is_struct(entry) || !variable_struct_exists(entry, "O")) continue;
-			var object_id = real(entry.O);
-			var inside_id = variable_struct_exists(entry, "I") ? entry.I : 0;
-			if (!scr_big_collectible_is_source(object_id, inside_id)) continue;
+			var entry = data.entries[index];
 			var tier = variable_struct_exists(entry, "T") ? clamp(floor(real(entry.T)), 0, 2) : 0;
 			var identity = variable_struct_exists(entry, "C") ? string(entry.C) : "";
 			if (tier > 0 || identity != "") enabled = true;
-			var flag = global.difficulty <= 0 ? "E" : (global.difficulty == 1 ? "N" : "H");
 			if (variable_struct_exists(entry, flag) && !real(variable_struct_get(entry, flag))) continue;
 			var repeat_count = variable_struct_exists(entry, "L") ? max(0, floor(real(entry.L)) + 1) : 1;
 			for (var repeat_index = 0; repeat_index < repeat_count; repeat_index++)
@@ -95,14 +140,14 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 		model.error = "Invalid level placements";
 		return model;
 	}
-	var context = scr_level_progress_context(is_official, official_id, online_id, authored_uid, folder_name, legacy_name, fresh_identity);
+	var context = scr_level_progress_context(is_official, official_id, data.online_id, data.authored_uid, folder_name, legacy_name, data.fresh_identity);
 	save_path = context.path;
 	legacy_name = context.section;
 	model.level_key = context.key;
 	model.selection_key = scr_big_collectible_selection_key(context.key, save_path, global.difficulty);
 	model.key = info_path + "|" + save_path + "|" + string(global.difficulty) + "|" + context.key;
 	model.legacy_unresolved = !is_official && scr_level_progress_unresolved(context);
-	model.online_status = online_id != "" ? scr_level_progress_online_badge(online_id) : 0;
+	model.online_status = !map_save_open && data.online_id != "" ? scr_level_progress_online_badge(data.online_id) : 0;
 	var section = context.collectible_section;
 	var ordered = [ds_priority_create(), ds_priority_create(), ds_priority_create()];
 	var seen = [{}, {}, {}];
@@ -117,8 +162,8 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 		if (identity != "") variable_struct_set(seen[tier], identity, true);
 		ds_priority_add(ordered[tier], identity, source.distance);
 	}
-	var has_save = file_exists(save_path);
-	if (has_save) ini_open(save_path);
+	var has_save = map_save_open || file_exists(save_path);
+	if (has_save && !map_save_open) ini_open(save_path);
 	for (var tier = 0; tier <= 2; tier++)
 	{
 		var slot = 0;
@@ -147,7 +192,7 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 		ds_priority_destroy(ordered[tier]);
 		model.valid[tier] = model.valid[tier] && model.counts[tier] > 0;
 	}
-	if (has_save) ini_close();
+	if (has_save && !map_save_open) ini_close();
 	var prerequisites_complete = true;
 	for (var tier = 0; tier <= 2; tier++)
 	{
