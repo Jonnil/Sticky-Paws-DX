@@ -2,7 +2,7 @@ if (sprite_index = spr_sign_run)
 && (!run_button_alternative)
 {
 	#region /* Set correct variables for players */
-	var gamepad_player_is_connected = gamepad_is_connected(what_player - 1);
+	var gamepad_player_is_connected = gamepad_is_connected(scr_controller_player_port(what_player));
 
 	var gp_button2_run = global.player_[inp.gp][what_player][2][action.run];
 	var player_key2_run = global.player_[inp.key][what_player][2][action.run];

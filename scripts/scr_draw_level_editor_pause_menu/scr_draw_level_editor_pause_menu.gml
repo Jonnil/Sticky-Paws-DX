@@ -40,7 +40,7 @@ function scr_draw_level_editor_pause_menu()
 			|| (gamepad_button_check_pressed(global.player_slot[2], gp_start))
 			|| (gamepad_button_check_pressed(global.player_slot[3], gp_start))
 			|| (gamepad_button_check_pressed(global.player_slot[4], gp_start))
-			|| (gamepad_button_check_pressed(4, gp_start))
+			|| ((os_type != os_windows || global.max_players != 4) && gamepad_button_check_pressed(4, gp_start))
 			|| (key_back_pressed)
 			{
 				if (!input_key)

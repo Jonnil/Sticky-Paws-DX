@@ -27,7 +27,7 @@ scr_delete_sprite_properly(global.custom_foreground_secret);
 
 for(var i = 1; i <= global.max_players + 1; i += 1)
 {
-	gamepad_set_vibration(i - 1, 0, 0);
+	gamepad_set_vibration(scr_controller_player_port(i), 0, 0);
 }
 
 mouse_x_position = device_mouse_x_to_gui(0);

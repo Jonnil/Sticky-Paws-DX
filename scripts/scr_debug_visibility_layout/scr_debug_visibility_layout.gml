@@ -375,7 +375,7 @@ function scr_debug_get_registry_line_specs(item_key)
 			menu_target = scr_debug_get_menu_debug_target();
 			if (menu_target != noone
 			&& variable_instance_exists(menu_target, "menu_joystick_delay")
-			&& gamepad_is_connected(0))
+			&& gamepad_is_connected(scr_controller_player_port(1)))
 			{
 				array_push(line_specs, scr_debug_make_line_spec(item_key, "menu_joystick_delay", menu_target.menu_joystick_delay, "Menu Joystick Delay", c_white, c_red, menu_target.menu_joystick_delay > 0));
 			}
@@ -540,7 +540,8 @@ function scr_debug_get_registry_line_specs(item_key)
 			break;
 
 		case "gamepad_descriptions":
-			for (var gamepad_index = 0; gamepad_index < 5; gamepad_index++)
+			var _description_slots = (os_type == os_windows && global.max_players == 4) ? 12 : 5;
+			for (var gamepad_index = 0; gamepad_index < _description_slots; gamepad_index++)
 			{
 				var gamepad_description = gamepad_get_description(gamepad_index);
 				if (gamepad_description != "")

@@ -11,7 +11,7 @@ function scr_cant_use_controller_notification()
 
 	for (var i = 1; i <= global.max_players; i++)
 	{
-		if (gamepad_is_connected(i - 1))
+		if (gamepad_is_connected(scr_controller_player_port(i)))
 		{
 
 			#region /* Detect when a player is trying to use the controller when they can't */

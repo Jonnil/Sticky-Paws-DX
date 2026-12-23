@@ -40,13 +40,13 @@ function scr_player_move_tongue()
 				else
 
 				#region /* Use tongue with right stick */
-				if (gamepad_axis_value(player - 1, gp_axisrh) != 0)
-				|| (gamepad_axis_value(player - 1, gp_axisrv) != 0)
+				if (gamepad_axis_value(scr_controller_player_port(player), gp_axisrh) != 0)
+				|| (gamepad_axis_value(scr_controller_player_port(player), gp_axisrv) != 0)
 				{
 					can_tongue = false;
 					with(instance_create_depth(x, y, 0, obj_tongue))
 					{
-						direction = point_direction(0, 0, gamepad_axis_value(instance_nearest(x, y, obj_player).player - 1, gp_axisrh), gamepad_axis_value(instance_nearest(x, y, obj_player).player - 1, gp_axisrv));
+						direction = point_direction(0, 0, gamepad_axis_value(scr_controller_player_port(instance_nearest(x, y, obj_player).player), gp_axisrh), gamepad_axis_value(scr_controller_player_port(instance_nearest(x, y, obj_player).player), gp_axisrv));
 					}
 				}
 				#endregion /* Use tongue with right stick END */
@@ -54,15 +54,15 @@ function scr_player_move_tongue()
 				else
 
 				#region /* Key tongue pressed moving left stick */
-				if (gamepad_axis_value(player - 1, gp_axislh) != 0)
-				|| (gamepad_axis_value(player - 1, gp_axislv) != 0)
+				if (gamepad_axis_value(scr_controller_player_port(player), gp_axislh) != 0)
+				|| (gamepad_axis_value(scr_controller_player_port(player), gp_axislv) != 0)
 				{
 					if (key_tongue_pressed)
 					{
 						can_tongue = false;
 						with(instance_create_depth(x, y, 0, obj_tongue))
 						{
-							direction = point_direction(0, 0, gamepad_axis_value(instance_nearest(x, y, obj_player).player - 1, gp_axislh), gamepad_axis_value(instance_nearest(x, y, obj_player).player - 1, gp_axislv));
+							direction = point_direction(0, 0, gamepad_axis_value(scr_controller_player_port(instance_nearest(x, y, obj_player).player), gp_axislh), gamepad_axis_value(scr_controller_player_port(instance_nearest(x, y, obj_player).player), gp_axislv));
 						}
 					}
 

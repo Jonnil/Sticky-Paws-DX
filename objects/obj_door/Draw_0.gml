@@ -53,7 +53,7 @@ if (!scr_capture_mode_is_active()
 	if (door_xscale > 0)
 	{
 		if (instance_exists(obj_player))
-		&& (gamepad_is_connected(instance_nearest(x, y, obj_player).player - 1))
+		&& (gamepad_is_connected(scr_controller_player_port(instance_nearest(x, y, obj_player).player)))
 		&& (global.controls_used_for_navigation == "gamepad")
 		&& (player_gamepad_button_up > noone)
 		|| (global.always_show_gamepad_buttons)
@@ -62,7 +62,7 @@ if (!scr_capture_mode_is_active()
 		}
 		else
 		if (instance_exists(obj_player))
-		&& (gamepad_is_connected(instance_nearest(x, y, obj_player).player - 1))
+		&& (gamepad_is_connected(scr_controller_player_port(instance_nearest(x, y, obj_player).player)))
 		&& (global.controls_used_for_navigation == "gamepad")
 		&& (player_gamepad_button2_up > noone)
 		|| (global.always_show_gamepad_buttons)
