@@ -326,7 +326,18 @@ if (!can_navigate)
 
 }
 
-if (load_ok >= 4)
+/* Index one official level per loading step, alongside the existing asset lists.
+   Keep the same indices even for empty, missing or unsupported levels. */
+var map_level_count = ds_list_size(global.all_loaded_main_levels);
+if (global.demo_enable) map_level_count = min(map_level_count, global.demo_number_of_levels + 1);
+var map_level_index = array_length(global.big_collectible_map_sources);
+if (map_level_index < map_level_count)
+{
+	var map_level_id = string(ds_list_find_value(global.all_loaded_main_levels, map_level_index));
+	array_push(global.big_collectible_map_sources, scr_big_collectible_map_index(map_level_id));
+}
+
+if (load_ok >= 4 && array_length(global.big_collectible_map_sources) >= map_level_count)
 {
 
 	#region /* Set so custom assets can't go above what it finds */

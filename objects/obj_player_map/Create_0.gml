@@ -220,6 +220,9 @@ if (ini_read_real("Player", "number_of_levels_cleared", 1) < 1)
 {
 	ini_write_real("Player", "number_of_levels_cleared", 1)
 }
+/* Use the open save once for all map cards, including levels we haven't entered. */
+big_collectible_map_models = scr_big_collectible_map_models_open();
+big_collectible_map_context = game_save_id + "|" + string(global.file) + "|" + string(global.difficulty);
 ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 
 #region /* Reset level zoom */
