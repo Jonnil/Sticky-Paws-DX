@@ -2028,12 +2028,13 @@ if (!global.actually_play_edited_level)
 	&& (!pause)
 	&& (menu_delay == 0 && menu_joystick_delay == 0)
 	{
-		if (keyboard_check_pressed(vk_escape))
-		|| (gamepad_button_check_pressed(global.player_slot[1], gp_start))
-		|| (gamepad_button_check_pressed(global.player_slot[2], gp_start))
-		|| (gamepad_button_check_pressed(global.player_slot[3], gp_start))
-		|| (gamepad_button_check_pressed(global.player_slot[4], gp_start))
-		|| ((os_type != os_windows || global.max_players != 4) && gamepad_button_check_pressed(4, gp_start))
+		var editor_pause_pressed = keyboard_check_pressed(vk_escape);
+		for (var input_player = 1; input_player <= global.max_players; input_player++)
+		{
+			var input_port = global.player_slot[input_player];
+			if (input_port >= 0 && gamepad_button_check_pressed(input_port, gp_start)) editor_pause_pressed = true;
+		}
+		if (editor_pause_pressed)
 		|| (mouse_check_button_released(mb_left))
 		&& (menu == "pause")
 		&& (point_in_rectangle(mouse_get_x, mouse_get_y, display_get_gui_width() - 185, pause_button_y, display_get_gui_width(), pause_button_y + 42))

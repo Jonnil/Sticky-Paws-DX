@@ -1,6 +1,10 @@
 /// @description Route the local filtering action before gameplay, editor and menu input
 /* Choose ports before menu, gameplay and remapping consume this frame. */
-if (os_type == os_windows && global.max_players == 4) scr_windows_route_controller_slots();
+if (os_type == os_windows && global.local_players_experiment)
+{
+	scr_windows_route_experimental_slots();
+}
+else if (os_type == os_windows && global.max_players == 4) scr_windows_route_controller_slots();
 
 var blocked = scr_is_network_request_modal_active();
 var targets = [obj_title, obj_pause, obj_leveleditor];

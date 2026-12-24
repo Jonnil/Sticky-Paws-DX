@@ -2,7 +2,20 @@
 scr_crash_error_handling();
 
 #region /* Things you could change */
-global.max_players = 4; /* How many players you want to be able to play */
+/* Windows-only opt-in for local controller experiments. Normal launches stay at four.
+   This must run before any player arrays are initialized. */
+global.local_players_experiment = false;
+if (os_type == os_windows && os_browser == browser_not_a_browser)
+{
+	for (var argument_index = 1; argument_index <= parameter_count(); argument_index++)
+	{
+		if (string_lower(string_trim(parameter_string(argument_index))) == "-local-players=8")
+		{
+			global.local_players_experiment = true;
+		}
+	}
+}
+global.max_players = global.local_players_experiment ? 8 : 4;
 global.company_name = "Jonnil"; /* String of what the company is called */
 global.game_name = "Sticky Paws"; /* String of what the game is called */
 global.game_name_appdata = "Sticky_Paws_DX"; /* String of what the game is called at appdata folder */
@@ -403,7 +416,7 @@ global.default_clear_melody = "";
 
 global.upload_rules_do_not_show_level = false;
 global.upload_rules_do_not_show_character = false;
-var _initial_port_count = (os_type == os_windows && global.max_players == 4) ? 12 : gamepad_get_device_count();
+var _initial_port_count = (os_type == os_windows && (global.max_players == 4 || global.local_players_experiment)) ? 12 : gamepad_get_device_count();
 global.initial_gamepad_status = array_create(max(global.max_players, _initial_port_count) + 1, false); /* Create an array to store initial status for all gamepads */
 global.can_load_custom_level_assets = true; /* Should be able to turn off loading custom assets */
 global.playtest_invincibility = false;
@@ -507,7 +520,7 @@ for(var i = 1; i <= global.max_players; i += 1)
 	global.player_cancel_dive_by_opposite_direction[i] = false;
 	global.player_down_and_jump_to_groundpound[i] = false;
 	global.player_name[i] = "";
-	global.player_slot[i] = i - 1; /* Controller ports */
+	global.player_slot[i] = global.local_players_experiment ? -1 : i - 1; /* Controller ports */
 	global.player_profile[i] = 0; /* Remap Profiles */
 	global.chosen_controller_used[i] = 0; /* What controller buttons to use for button prompts. 0 = autodetect, 1 = xboxone, 2 = xboxseriesxs, 3 = nintendoswitch, 4 = playstation4, 5 = playstation5 */
 	global.character_for_player[i] = string(character_for_unassigned_player_default); /* Player Select Character */

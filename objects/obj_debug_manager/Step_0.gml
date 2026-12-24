@@ -27,6 +27,27 @@ scr_debug_handle_controller_ports();
 /* Detect when controllers are connected/disconnected */
 scr_debug_detect_controller_disconnections();
 
+if (global.local_players_experiment)
+{
+	if (keyboard_check_pressed(vk_f8)) local_player_overlay = !local_player_overlay;
+	if (local_player_overlay && window_has_focus())
+	{
+		var buttons = [gp_face1, gp_face2, gp_face3, gp_face4, gp_start, gp_select,
+			gp_shoulderl, gp_shoulderr, gp_shoulderlb, gp_shoulderrb, gp_padu, gp_padd, gp_padl, gp_padr];
+		var button_names = ["face1", "face2", "face3", "face4", "Start", "Select",
+			"LB", "RB", "LT", "RT", "Up", "Down", "Left", "Right"];
+		for (var port = 4; port < 12; port++)
+		{
+			if (!gamepad_is_connected(port)) continue;
+			for (var button = 0; button < array_length(buttons); button++)
+			{
+				if (gamepad_button_check_pressed(port, buttons[button]))
+					local_player_last_button[port] = button_names[button];
+			}
+		}
+	}
+}
+
 scr_screenshot_step();
 
 /* Loop through the list to find the first available instance */
