@@ -269,8 +269,6 @@ function scr_draw_grouped_controls(_pause)
 	draw_set_halign(fa_left);
 	draw_set_valign(fa_middle);
 	var _left = (_pause && global.character_select_in_this_menu == "level_editor" && global.search_id != "") ? 202 : 32;
-	var _x = _left;
-	var _y = display_get_gui_height() - 22;
 	var _right = display_get_gui_width() - 16;
 	var _legend_players = [];
 	var _legend_alphas = [];
@@ -293,62 +291,137 @@ function scr_draw_grouped_controls(_pause)
 			_legend_alpha = max(_legend_alpha, _player_alpha);
 		}
 	}
-	/* One legend identifies the full group. Only differing subsets need a cue. */
+
+	var _scale = global.default_text_size;
+	var _cue_scale = _scale * 0.7;
+	var _legend_width = 0;
 	if (array_length(_legend_players) > 1)
 	{
-		var _legend_scale = global.default_text_size * 0.7;
-		scr_draw_text_outlined(_x, _y, "P", _legend_scale, c_black, c_white, _legend_alpha);
+		_legend_width = string_width("P:") * _cue_scale + 24;
+		for (var _n = 0; _n < array_length(_legend_players); _n++)
+			_legend_width += string_width(string(_legend_players[_n])) * _cue_scale;
+	}
+
+	/* Keep all variants of an action in one column, ordered by the first player in each group. */
+	var _columns = [];
+	for (var _a = 0; _a < array_length(_actions); _a++)
+	{
+		var _action_groups = [];
+		var _column_width = 0;
+		for (var _g = 0; _g < array_length(_groups); _g++)
+		{
+			var _group = _groups[_g];
+			if (_group.action_index != _a) continue;
+			array_push(_action_groups, _group);
+			var _text = l10n_text(_labels[_a]);
+			var _width = 22 + string_width(_text) * _scale + 34;
+			if (array_length(_legend_players) > 1 && array_length(_group.players) < array_length(_legend_players))
+			{
+				var _cue = "P";
+				for (var _n = 0; _n < array_length(_group.players); _n++) _cue += string(_group.players[_n]);
+				_width += string_width(_cue) * _cue_scale + 4;
+			}
+			_column_width = max(_column_width, _width);
+		}
+		if (array_length(_action_groups) > 0)
+			array_push(_columns, { action_index: _a, groups: _action_groups, width: _column_width });
+	}
+
+	var _available_width = max(1, _right - _left);
+	var _legend_separate = array_length(_columns) > 0 && _legend_width + _columns[0].width > _available_width;
+	var _bands = [];
+	var _band = undefined;
+	var _x = _left;
+	for (var _c = 0; _c < array_length(_columns); _c++)
+	{
+		var _column = _columns[_c];
+		_column.scale = min(1, _available_width / _column.width);
+		var _placed_width = _column.width * _column.scale;
+		if (is_undefined(_band) || (_x + _placed_width > _right && array_length(_band.columns) > 0))
+		{
+			_band = { columns: [], max_rows: 0, top: 0 };
+			array_push(_bands, _band);
+			_x = _left;
+			if (array_length(_bands) == 1 && !_legend_separate) _x += _legend_width;
+		}
+		_column.x = _x;
+		array_push(_band.columns, _column);
+		_band.max_rows = max(_band.max_rows, array_length(_column.groups));
+		_x += _placed_width;
+	}
+
+	/* The first group in every column shares the top row. Subsequent players go below it. */
+	var _row_height = 42;
+	var _bottom = display_get_gui_height() - 22;
+	var _total_rows = 0;
+	for (var _b = 0; _b < array_length(_bands); _b++) _total_rows += _bands[_b].max_rows;
+	var _controls_top = _bottom - max(0, _total_rows - 1) * _row_height;
+	var _band_top = _controls_top;
+	for (var _b = 0; _b < array_length(_bands); _b++)
+	{
+		_band = _bands[_b];
+		_band.top = _band_top;
+		_band_top += _band.max_rows * _row_height;
+	}
+	var _legend_y = _controls_top;
+	if (_legend_separate && _legend_width > 0)
+	{
+		_legend_y = _controls_top - _row_height;
+		_controls_top = _legend_y;
+	}
+	if (_legend_width > 0)
+	{
+		var _legend_scale = _cue_scale * min(1, _available_width / _legend_width);
+		_x = _left;
+		scr_draw_text_outlined(_x, _legend_y, "P", _legend_scale, c_black, c_white, _legend_alpha);
 		_x += string_width("P") * _legend_scale;
 		for (var _n = 0; _n < array_length(_legend_players); _n++)
 		{
 			var _number = string(_legend_players[_n]);
-			scr_draw_text_outlined(_x, _y, _number, _legend_scale, c_black,
+			scr_draw_text_outlined(_x, _legend_y, _number, _legend_scale, c_black,
 				global.player_color[_legend_players[_n]], _legend_alphas[_n]);
 			_x += string_width(_number) * _legend_scale;
 		}
-		scr_draw_text_outlined(_x, _y, ":", _legend_scale, c_black, c_white, _legend_alpha);
-		_x += string_width(":") * _legend_scale + 24;
+		scr_draw_text_outlined(_x, _legend_y, ":", _legend_scale, c_black, c_white, _legend_alpha);
 	}
-	for (var _g = 0; _g < array_length(_groups); _g++)
+	for (var _b = 0; _b < array_length(_bands); _b++)
 	{
-		var _group = _groups[_g];
-		var _text = l10n_text(_labels[_group.action_index]);
-		var _scale = global.default_text_size;
-		var _cue_scale = _scale * 0.7;
-		var _cue = "P";
-		for (var _n = 0; _n < array_length(_group.players); _n++) _cue += string(_group.players[_n]);
-		var _width = 22 + string_width(_text) * _scale + 34;
-		var _show_cue = array_length(_legend_players) > 1 && array_length(_group.players) < array_length(_legend_players);
-		if (_show_cue) _width += string_width(_cue) * _cue_scale + 4;
-		if (_x > _left && _x + _width > _right)
+		_band = _bands[_b];
+		for (var _c = 0; _c < array_length(_band.columns); _c++)
 		{
-			_x = _left;
-			_y -= 42;
-		}
-		if (_group.kind == inp.gp)
-		{
-			scr_draw_gamepad_buttons(_group.key, _x, _y, 0.5, c_white, _group.alpha, 1, 1, _group.players[0]);
-		}
-		else
-		{
-			draw_sprite_ext(spr_keyboard_keys, _group.key, _x, _y, 0.5, 0.5, 0, c_white, _group.alpha);
-		}
-		var _text_x = _x + 22;
-		scr_draw_control_prompt_text(_text_x, _y, _text, _scale, _group.players, _group.alpha);
-		if (_show_cue)
-		{
-			var _cue_x = _text_x + string_width(_text) * _scale + 4;
-			scr_draw_text_outlined(_cue_x, _y, "P", _cue_scale, c_black, c_white, _group.alpha);
-			_cue_x += string_width("P") * _cue_scale;
-			for (var _n = 0; _n < array_length(_group.players); _n++)
+			var _column = _band.columns[_c];
+			var _text = l10n_text(_labels[_column.action_index]);
+			var _text_scale = _scale * _column.scale;
+			var _small_scale = _cue_scale * _column.scale;
+			for (var _g = 0; _g < array_length(_column.groups); _g++)
 			{
-				var _number = string(_group.players[_n]);
-				scr_draw_text_outlined(_cue_x, _y, _number, _cue_scale, c_black,
-					global.player_color[_group.players[_n]], _group.alphas[_n]);
-				_cue_x += string_width(_number) * _cue_scale;
+				var _group = _column.groups[_g];
+				var _y = _band.top + _g * _row_height;
+				if (_group.kind == inp.gp)
+				{
+					scr_draw_gamepad_buttons(_group.key, _column.x, _y, 0.5 * _column.scale, c_white, _group.alpha, 1, 1, _group.players[0]);
+				}
+				else
+				{
+					draw_sprite_ext(spr_keyboard_keys, _group.key, _column.x, _y, 0.5 * _column.scale, 0.5 * _column.scale, 0, c_white, _group.alpha);
+				}
+				var _text_x = _column.x + 22 * _column.scale;
+				scr_draw_control_prompt_text(_text_x, _y, _text, _text_scale, _group.players, _group.alpha);
+				if (array_length(_legend_players) > 1 && array_length(_group.players) < array_length(_legend_players))
+				{
+					var _cue_x = _text_x + string_width(_text) * _text_scale + 4 * _column.scale;
+					scr_draw_text_outlined(_cue_x, _y, "P", _small_scale, c_black, c_white, _group.alpha);
+					_cue_x += string_width("P") * _small_scale;
+					for (var _n = 0; _n < array_length(_group.players); _n++)
+					{
+						var _number = string(_group.players[_n]);
+						scr_draw_text_outlined(_cue_x, _y, _number, _small_scale, c_black,
+							global.player_color[_group.players[_n]], _group.alphas[_n]);
+						_cue_x += string_width(_number) * _small_scale;
+					}
+				}
 			}
 		}
-		_x += _width;
 	}
-	return _y;
+	return _controls_top;
 }
