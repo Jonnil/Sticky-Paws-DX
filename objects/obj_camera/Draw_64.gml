@@ -34,15 +34,7 @@ if (!capture_mode_hides_ui)
 	/* Show Controls */
 	if (os_type != os_ios && os_type != os_android && !global.goal_active)
 	{
-		for (var i = 1; i <= global.max_players; i++)
-		{
-			if (global.player_can_play[i]
-			&& global.player_show_controls[i] != 0
-			&& player_show_controls_alpha[i] != 0)
-			{
-				scr_draw_show_controls(i);
-			}
-		}
+		scr_draw_grouped_controls(false);
 	}
 
 	/* Show input change prompts */

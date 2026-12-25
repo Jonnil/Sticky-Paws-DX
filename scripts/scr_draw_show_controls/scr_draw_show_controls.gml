@@ -157,3 +157,198 @@ function scr_draw_show_controls(what_player = 1, yy = show_player_controls_y[wha
 	#endregion /* Show Controls for Player END */
 
 }
+
+/* Resolve the same primary, secondary and toggle bindings used by the single-player prompt. */
+function scr_control_prompt_binding(_player, _action)
+{
+	var _gp = global.player_[inp.gp][_player][1][_action];
+	var _gp2 = global.player_[inp.gp][_player][2][_action];
+	var _key = global.player_[inp.key][_player][1][_action];
+	var _key2 = global.player_[inp.key][_player][2][_action];
+	var _toggle = noone;
+	if (_action == action.crouch) _toggle = action.crouch_toggle;
+	if (_action == action.run) _toggle = action.run_toggle;
+	if (_toggle != noone)
+	{
+		if (_gp == noone) _gp = global.player_[inp.gp][_player][1][_toggle];
+		if (_gp2 == noone) _gp2 = global.player_[inp.gp][_player][2][_toggle];
+		if (_key == noone) _key = global.player_[inp.key][_player][1][_toggle];
+		if (_key2 == noone) _key2 = global.player_[inp.key][_player][2][_toggle];
+	}
+	var _button = _gp != noone ? _gp : _gp2;
+	var _keyboard = _key != noone ? _key : _key2;
+	var _port = scr_controller_player_port(_player);
+	var _connected = _port >= 0 && gamepad_is_connected(_port);
+	if (_button != noone && ((global.controls_used_for_navigation == "gamepad" && _connected) || global.always_show_gamepad_buttons))
+	{
+		return { kind: inp.gp, key: _button, sprite: global.what_controller_sprites_to_use[_player] };
+	}
+	if (_keyboard != noone) return { kind: inp.key, key: _keyboard, sprite: spr_keyboard_keys };
+	return undefined;
+}
+
+/* Use each player's colors throughout the text and show their player numbers separately. */
+function scr_draw_control_prompt_text(_x, _y, _text, _scale, _players, _alpha)
+{
+	var _count = array_length(_players);
+	if (_count == 1)
+	{
+		scr_draw_text_outlined(_x, _y, _text, _scale, c_black, global.player_color[_players[0]], _alpha);
+		return;
+	}
+	if (global.draw_text_outline)
+	{
+		var _offset = max(1, round(_scale));
+		draw_text_transformed_color(_x - _offset, _y, _text, _scale, _scale, 0, c_black, c_black, c_black, c_black, _alpha);
+		draw_text_transformed_color(_x + _offset, _y, _text, _scale, _scale, 0, c_black, c_black, c_black, c_black, _alpha);
+		draw_text_transformed_color(_x, _y - _offset, _text, _scale, _scale, 0, c_black, c_black, c_black, c_black, _alpha);
+		draw_text_transformed_color(_x, _y + _offset, _text, _scale, _scale, 0, c_black, c_black, c_black, c_black, _alpha);
+	}
+	var _length = string_length(_text);
+	for (var _letter = 1; _letter <= _length; _letter++)
+	{
+		var _char = string_char_at(_text, _letter);
+		var _char_x = _x + string_width(string_copy(_text, 1, _letter - 1)) * _scale;
+		var _start = (_letter - 1) * 4;
+		var _c1 = global.player_color[_players[min(_count - 1, floor((_start + 0) * _count / (_length * 4)))]];
+		var _c2 = global.player_color[_players[min(_count - 1, floor((_start + 1) * _count / (_length * 4)))]];
+		var _c3 = global.player_color[_players[min(_count - 1, floor((_start + 2) * _count / (_length * 4)))]];
+		var _c4 = global.player_color[_players[min(_count - 1, floor((_start + 3) * _count / (_length * 4)))]];
+		draw_text_transformed_color(_char_x, _y, _char, _scale, _scale, 0, _c1, _c2, _c3, _c4, _alpha);
+	}
+}
+
+/* Merge matching displayed bindings per action, while keeping different keys or glyphs separate. */
+function scr_draw_grouped_controls(_pause)
+{
+	var _actions = [action.dive, action.jump, action.crouch, action.run, action.left, action.right, action.down, action.up, action.accept];
+	var _labels = ["Dive", "Jump", "Crouch", "Run", "Left", "Right", "Down", "Up", "Join Game"];
+	var _groups = [];
+	for (var _a = 0; _a < array_length(_actions); _a++)
+	{
+		for (var _p = 1; _p <= global.max_players; _p++)
+		{
+			if (!global.player_can_play[_p] || (!_pause && global.player_show_controls[_p] == 0)) continue;
+			var _alpha = _pause ? 1 : clamp(player_show_controls_alpha[_p], 0, 1);
+			if (_alpha <= 0.01) continue;
+			var _playing = _pause || player[_p] > 0;
+			if (_a == 8)
+			{
+				if (_playing || global.player_lives == 0 || !can_spawn_player[_p]) continue;
+			}
+			else
+			{
+				if (!_playing || (_actions[_a] == action.run && global.player_run_toggle[_p])) continue;
+			}
+			var _binding = scr_control_prompt_binding(_p, _actions[_a]);
+			if (is_undefined(_binding)) continue;
+			var _group_index = -1;
+			for (var _g = 0; _g < array_length(_groups); _g++)
+			{
+				var _existing = _groups[_g];
+				if (_existing.action_index == _a && _existing.kind == _binding.kind
+				&& _existing.key == _binding.key && _existing.sprite == _binding.sprite)
+				{
+					_group_index = _g;
+					break;
+				}
+			}
+			if (_group_index == -1)
+			{
+				_group_index = array_length(_groups);
+				array_push(_groups, { action_index: _a, kind: _binding.kind, key: _binding.key,
+					sprite: _binding.sprite, players: [], alphas: [], alpha: 0 });
+			}
+			var _group = _groups[_group_index];
+			array_push(_group.players, _p);
+			array_push(_group.alphas, _alpha);
+			_group.alpha = max(_group.alpha, _alpha);
+		}
+	}
+
+	draw_set_halign(fa_left);
+	draw_set_valign(fa_middle);
+	var _left = (_pause && global.character_select_in_this_menu == "level_editor" && global.search_id != "") ? 202 : 32;
+	var _x = _left;
+	var _y = display_get_gui_height() - 22;
+	var _right = display_get_gui_width() - 16;
+	var _legend_players = [];
+	var _legend_alphas = [];
+	var _legend_alpha = 0;
+	for (var _p = 1; _p <= global.max_players; _p++)
+	{
+		var _player_alpha = 0;
+		for (var _g = 0; _g < array_length(_groups); _g++)
+		{
+			var _group = _groups[_g];
+			for (var _n = 0; _n < array_length(_group.players); _n++)
+			{
+				if (_group.players[_n] == _p) _player_alpha = max(_player_alpha, _group.alphas[_n]);
+			}
+		}
+		if (_player_alpha > 0)
+		{
+			array_push(_legend_players, _p);
+			array_push(_legend_alphas, _player_alpha);
+			_legend_alpha = max(_legend_alpha, _player_alpha);
+		}
+	}
+	/* One legend identifies the full group. Only differing subsets need a cue. */
+	if (array_length(_legend_players) > 1)
+	{
+		var _legend_scale = global.default_text_size * 0.7;
+		scr_draw_text_outlined(_x, _y, "P", _legend_scale, c_black, c_white, _legend_alpha);
+		_x += string_width("P") * _legend_scale;
+		for (var _n = 0; _n < array_length(_legend_players); _n++)
+		{
+			var _number = string(_legend_players[_n]);
+			scr_draw_text_outlined(_x, _y, _number, _legend_scale, c_black,
+				global.player_color[_legend_players[_n]], _legend_alphas[_n]);
+			_x += string_width(_number) * _legend_scale;
+		}
+		scr_draw_text_outlined(_x, _y, ":", _legend_scale, c_black, c_white, _legend_alpha);
+		_x += string_width(":") * _legend_scale + 24;
+	}
+	for (var _g = 0; _g < array_length(_groups); _g++)
+	{
+		var _group = _groups[_g];
+		var _text = l10n_text(_labels[_group.action_index]);
+		var _scale = global.default_text_size;
+		var _cue_scale = _scale * 0.7;
+		var _cue = "P";
+		for (var _n = 0; _n < array_length(_group.players); _n++) _cue += string(_group.players[_n]);
+		var _width = 22 + string_width(_text) * _scale + 34;
+		var _show_cue = array_length(_legend_players) > 1 && array_length(_group.players) < array_length(_legend_players);
+		if (_show_cue) _width += string_width(_cue) * _cue_scale + 4;
+		if (_x > _left && _x + _width > _right)
+		{
+			_x = _left;
+			_y -= 42;
+		}
+		if (_group.kind == inp.gp)
+		{
+			scr_draw_gamepad_buttons(_group.key, _x, _y, 0.5, c_white, _group.alpha, 1, 1, _group.players[0]);
+		}
+		else
+		{
+			draw_sprite_ext(spr_keyboard_keys, _group.key, _x, _y, 0.5, 0.5, 0, c_white, _group.alpha);
+		}
+		var _text_x = _x + 22;
+		scr_draw_control_prompt_text(_text_x, _y, _text, _scale, _group.players, _group.alpha);
+		if (_show_cue)
+		{
+			var _cue_x = _text_x + string_width(_text) * _scale + 4;
+			scr_draw_text_outlined(_cue_x, _y, "P", _cue_scale, c_black, c_white, _group.alpha);
+			_cue_x += string_width("P") * _cue_scale;
+			for (var _n = 0; _n < array_length(_group.players); _n++)
+			{
+				var _number = string(_group.players[_n]);
+				scr_draw_text_outlined(_cue_x, _y, _number, _cue_scale, c_black,
+					global.player_color[_group.players[_n]], _group.alphas[_n]);
+				_cue_x += string_width(_number) * _cue_scale;
+			}
+		}
+		_x += _width;
+	}
+	return _y;
+}

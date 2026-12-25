@@ -73,14 +73,10 @@ if (!hide_menu_for_clean_screenshots)
 	{
 		/* Show Controls when pausing the game, so player can always know how to control the game at any point they pause */
 		if (os_type != os_ios && os_type != os_android) {
-			for (var i = 1; i <= global.max_players; i++) {
-				if (global.player_can_play[i]) {
-					scr_draw_show_controls(i,, 1, 1);
-				}
-			}
+			var controls_top = scr_draw_grouped_controls(true);
 		}
 
-		var hide_menu_for_clean_screenshots_y = get_window_height - 32 - show_player_controls_y[1] - 8;
+		var hide_menu_for_clean_screenshots_y = controls_top - 42;
 		if (global.controls_used_for_navigation == "gamepad")
 		|| (global.always_show_gamepad_buttons)
 		{
