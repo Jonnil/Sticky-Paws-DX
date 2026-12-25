@@ -2,7 +2,7 @@
 function scr_big_collectible_preview_snapshot_build(authored, start_x, start_y)
 {
 	if (!is_array(authored)) return undefined;
-	var snapshot = {version:1, enabled:false, counts:[[0, 0, 0], [0, 0, 0], [0, 0, 0]], sources:[]};
+	var snapshot = {enabled:false, counts:[[0, 0, 0], [0, 0, 0], [0, 0, 0]], sources:[]};
 	for (var index = 0; index < array_length(authored); index++)
 	{
 		var entry = authored[index];
@@ -34,8 +34,7 @@ function scr_big_collectible_preview_snapshot_build(authored, start_x, start_y)
 
 function scr_big_collectible_preview_snapshot_valid(snapshot)
 {
-	if (!is_struct(snapshot) || !variable_struct_exists(snapshot, "version") || snapshot.version != 1
-	|| !variable_struct_exists(snapshot, "enabled") || !(is_bool(snapshot.enabled) || is_real(snapshot.enabled))
+	if (!is_struct(snapshot) || !variable_struct_exists(snapshot, "enabled") || !(is_bool(snapshot.enabled) || is_real(snapshot.enabled))
 	|| !variable_struct_exists(snapshot, "sources")
 	|| !is_array(snapshot.sources) || !variable_struct_exists(snapshot, "counts") || !is_array(snapshot.counts)
 	|| array_length(snapshot.counts) != 3) return false;
@@ -62,6 +61,69 @@ function scr_big_collectible_preview_snapshot_valid(snapshot)
 		}
 	}
 	return true;
+}
+
+/* These helpers run with level_information.ini already open. */
+function scr_big_collectible_preview_write(snapshot)
+{
+	var difficulties = ["easy", "normal", "hard"];
+	var tiers = ["original", "purple", "black"];
+	ini_section_delete("Big Collectibles");
+	ini_section_delete("Big Collectible IDs");
+	ini_write_real("Big Collectibles", "tiered", snapshot.enabled);
+	for (var difficulty = 0; difficulty < 3; difficulty++)
+	{
+		for (var tier = 0; tier < 3; tier++)
+		{
+			var key = difficulties[difficulty] + "_" + tiers[tier];
+			ini_write_real("Big Collectibles", key, snapshot.counts[difficulty][tier]);
+			var ordered = ds_priority_create();
+			for (var index = 0; index < array_length(snapshot.sources); index++)
+			{
+				var source = snapshot.sources[index];
+				if (source.tier == tier && source.difficulties[difficulty])
+					ds_priority_add(ordered, source.collectible_id, source.distance);
+			}
+			var slot = 0;
+			while (!ds_priority_empty(ordered))
+			{
+				var identity = ds_priority_delete_min(ordered);
+				slot++;
+				if (identity != "") ini_write_string("Big Collectible IDs", key + "_" + string(slot), identity);
+			}
+			ds_priority_destroy(ordered);
+		}
+	}
+	ini_key_delete("info", "big_collectible_preview_v1");
+}
+
+function scr_big_collectible_preview_read()
+{
+	var difficulties = ["easy", "normal", "hard"];
+	var tiers = ["original", "purple", "black"];
+	if (!ini_key_exists("Big Collectibles", "tiered")) return undefined;
+	var snapshot = {enabled:ini_read_real("Big Collectibles", "tiered", false),
+		counts:[[0, 0, 0], [0, 0, 0], [0, 0, 0]], sources:[]};
+	for (var difficulty = 0; difficulty < 3; difficulty++)
+	{
+		for (var tier = 0; tier < 3; tier++)
+		{
+			var key = difficulties[difficulty] + "_" + tiers[tier];
+			if (!ini_key_exists("Big Collectibles", key)) return undefined;
+			var count = ini_read_real("Big Collectibles", key, -1);
+			if (count < 0 || floor(count) != count || count > 100000) return undefined;
+			snapshot.counts[difficulty][tier] = count;
+			for (var slot = 1; slot <= count; slot++)
+			{
+				var flags = [false, false, false];
+				flags[difficulty] = true;
+				array_push(snapshot.sources, {tier:tier,
+					collectible_id:snapshot.enabled ? ini_read_string("Big Collectible IDs", key + "_" + string(slot), "") : "",
+					distance:slot, difficulties:flags});
+			}
+		}
+	}
+	return snapshot;
 }
 
 /* Menu snapshots read authored files and ownership without creating gameplay objects. */
@@ -110,6 +172,7 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 	var start_x = 0;
 	var start_y = 0;
 	var snapshot_text = "";
+	var snapshot = undefined;
 	ini_open(info_path);
 	var supported = ini_read_real("info", "tier_format_version", 0) <= 1;
 	authored_uid = ini_read_string("info", "big_collectible_level_id", "");
@@ -119,14 +182,19 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 	if (legacy_name == "") legacy_name = ini_read_string("info", "level_name", folder_name);
 	start_x = ini_read_real("info", "level_player1_start_x", 0);
 	start_y = ini_read_real("info", "level_player1_start_y", 0);
-	snapshot_text = ini_read_string("info", "big_collectible_preview_v1", "");
+	snapshot = scr_big_collectible_preview_read();
+	if (is_undefined(snapshot)) snapshot_text = ini_read_string("info", "big_collectible_preview_v1", "");
 	ini_close();
 	if (!supported) { model.error = "Unsupported tier format"; return model; }
 	if (is_official) legacy_name = official_id;
-	var snapshot = undefined;
 	try
 	{
-		if (snapshot_text != "") snapshot = json_parse(base64_decode(snapshot_text));
+		if (snapshot_text != "")
+		{
+			var legacy_snapshot = json_parse(base64_decode(snapshot_text));
+			if (is_struct(legacy_snapshot) && variable_struct_exists(legacy_snapshot, "version")
+			&& legacy_snapshot.version == 1) snapshot = legacy_snapshot;
+		}
 	}
 	catch (exception) { snapshot = undefined; }
 	if (!scr_big_collectible_preview_snapshot_valid(snapshot))
