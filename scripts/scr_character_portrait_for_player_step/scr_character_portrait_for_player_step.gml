@@ -291,7 +291,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 	#endregion /* Show left and right arrows when selecting character END */
 
 	#region /* Tell the player the inputed name */
-	if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - 150, name_input_y - 16, get_window_width * 0.5 + player_display_x[what_player] + 150, name_input_y + 16))
+	if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_name_halfwidth, name_input_y - 16, get_window_width * 0.5 + player_display_x[what_player] + player_name_halfwidth, name_input_y + 16))
 	&& (global.controls_used_for_navigation == "mouse")
 	&& (player_accept_selection[what_player] >= 0)
 	&& (menu_delay == 0 && menu_joystick_delay == 0)
@@ -314,7 +314,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 	{
 		if (player_accept_selection[what_player] == 0)
 		{
-			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - 100, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[what_player] + 100, get_window_height * 0.5 + 150 + 20))
+			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_action_halfwidth, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[what_player] + player_action_halfwidth, get_window_height * 0.5 + 150 + 20))
 			&& (global.controls_used_for_navigation == "mouse")
 			{
 				player_menu[what_player] = "select_character";
@@ -323,7 +323,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		else
 		if (player_accept_selection[what_player])
 		{
-			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - 100, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[what_player] + 100, get_window_height * 0.5 + 150 + 20))
+			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_action_halfwidth, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[what_player] + player_action_halfwidth, get_window_height * 0.5 + 150 + 20))
 			&& (global.controls_used_for_navigation == "mouse")
 			{
 				player_menu[what_player] = "select_character";
@@ -451,10 +451,30 @@ function scr_character_portrait_for_player_step(what_player = 1)
 	}
 }
 
+/* Keep the arrow glyphs and their mouse targets inside each player column. */
+function scr_character_select_layout()
+{
+	var column_width = display_get_gui_width() / global.max_players;
+	player_action_halfwidth = max(0, min(100, column_width * 0.5 - 4));
+	player_name_halfwidth = max(0, min(150, column_width * 0.5 - 20));
+	var glyph_extent = 32;
+	for (var p = 1; p <= global.max_players; p++)
+	{
+		var glyph = global.what_controller_sprites_to_use[p];
+		if (sprite_exists(glyph))
+		{
+			glyph_extent = max(glyph_extent, sprite_get_xoffset(glyph), sprite_get_width(glyph) - sprite_get_xoffset(glyph), sprite_get_yoffset(glyph), sprite_get_height(glyph) - sprite_get_yoffset(glyph));
+		}
+	}
+	arrow_glyph_scale = min(0.5, max(0, (column_width - 8) / (4 * glyph_extent)));
+	arrow_hit_radius = glyph_extent * arrow_glyph_scale;
+	arrow_offset = min(125, max(arrow_hit_radius, column_width * 0.5 - arrow_hit_radius - 4));
+}
+
 /* Use the displayed arrow bounds for focus, activation and hover feedback */
 function scr_character_select_arrow_hovered(what_player, row_y, direction)
 {
 	var arrow_x = display_get_gui_width() * 0.5 + player_display_x[what_player] + direction * arrow_offset;
 	var arrow_y = display_get_gui_height() * 0.5 + row_y;
-	return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), arrow_x - 16, arrow_y - 16, arrow_x + 16, arrow_y + 16);
+	return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), arrow_x - arrow_hit_radius, arrow_y - arrow_hit_radius, arrow_x + arrow_hit_radius, arrow_y + arrow_hit_radius);
 }

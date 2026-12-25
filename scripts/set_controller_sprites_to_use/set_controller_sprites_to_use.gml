@@ -13,12 +13,12 @@ function set_controller_sprites_to_use()
 			#region /* Autodetect what controller player is using */
 			case 0:
 
-			if (gamepad_get_description(global.player_slot[i]) == "PS4 Controller")
+			if (global.player_slot[i] >= 0 && gamepad_get_description(global.player_slot[i]) == "PS4 Controller")
 			{
 				global.what_controller_sprites_to_use[i] = global.resource_pack_sprite_buttons_playstation4;
 			}
 			else
-			if (gamepad_get_description(global.player_slot[i]) == "PS5 Controller")
+			if (global.player_slot[i] >= 0 && gamepad_get_description(global.player_slot[i]) == "PS5 Controller")
 			{
 				global.what_controller_sprites_to_use[i] = global.resource_pack_sprite_buttons_playstation5;
 			}

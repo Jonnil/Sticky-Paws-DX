@@ -166,7 +166,15 @@ function scr_config_save()
 
 		#region /* Save Player Keyboard Remapping */
 		ini_write_real("config", "vibration_strength" + string(i), global.vibration_strength[i]);
-		ini_write_real("config", "character_index_player" + string(i), global.character_index[i - 1]);
+		if (global.character_choice_saved[i] || global.player_can_play[i])
+		{
+			ini_write_real("config", "character_index_player" + string(i), global.character_index[i - 1]);
+			if (global.character_defaults_resolved && global.character_index[i - 1] >= 0 && global.character_index[i - 1] < ds_list_size(global.all_loaded_characters))
+			{
+				ini_write_string("config", "character_name_player" + string(i), ds_list_find_value(global.all_loaded_characters, global.character_index[i - 1]));
+			}
+			global.character_choice_saved[i] = true;
+		}
 		ini_write_string("config", "player" + string(i) + "_name", global.player_name[i]);
 		ini_write_real("player" + string(i) + "_profile" + string(global.player_profile[i] + 1), "player" + string(i) + "_up_is_also_jump", global.player_up_is_also_jump[i]);
 		ini_write_real("player" + string(i) + "_profile" + string(global.player_profile[i] + 1), "player" + string(i) + "_double_jump_uses_jump_key", global.player_double_jump_uses_jump_key[i]);

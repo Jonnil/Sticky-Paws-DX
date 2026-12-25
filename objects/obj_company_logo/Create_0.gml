@@ -3,17 +3,25 @@ scr_crash_error_handling();
 
 #region /* Things you could change */
 global.max_players = 4; /* How many players you want to be able to play */
+/* The eight-seat Windows router uses DirectInput only to avoid XInput aliases. */
+global.local_players_experiment = false;
+if (os_type == os_windows && os_browser == browser_not_a_browser)
+{
+	for (var argument_index = 1; argument_index <= parameter_count(); argument_index++)
+	{
+		if (string_lower(string_trim(parameter_string(argument_index))) == "-local-players=8")
+		{
+			global.max_players = 8;
+		}
+	}
+	global.local_players_experiment = global.max_players == 8;
+}
 global.company_name = "Jonnil"; /* String of what the company is called */
 global.game_name = "Sticky Paws"; /* String of what the game is called */
 global.game_name_appdata = "Sticky_Paws_DX"; /* String of what the game is called at appdata folder */
 global.demo_enable = false; /* Enable this when exporting demo versions of the game */
 global.demo_number_of_levels = 3; /* How many levels the player should be able to play in the demo version */
 global.max_total_big_collectibles = 50; /* How many max total big collectibles exist in the game */
-var character_for_unassigned_player_default = "sticky"; /* Default character for unassigned players */
-var character_for_player1 = "sticky"; /* Player 1 Select Character 1 */
-var character_for_player2 = "catlyn"; /* Player 2 Select Character 2 */
-var character_for_player3 = "sticky"; /* Player 3 Select Character 3 */
-var character_for_player4 = "catlyn"; /* Player 4 Select Character 4 */
 
 #region /* Links to websites */
 /* Note: all links to jonnil.games are not working as intended. This is a known issue and will be fixed prior to release */
@@ -403,7 +411,7 @@ global.default_clear_melody = "";
 
 global.upload_rules_do_not_show_level = false;
 global.upload_rules_do_not_show_character = false;
-var _initial_port_count = (os_type == os_windows && global.max_players == 4) ? 12 : gamepad_get_device_count();
+var _initial_port_count = (os_type == os_windows && (global.max_players == 4 || global.local_players_experiment)) ? 12 : gamepad_get_device_count();
 global.initial_gamepad_status = array_create(max(global.max_players, _initial_port_count) + 1, false); /* Create an array to store initial status for all gamepads */
 global.can_load_custom_level_assets = true; /* Should be able to turn off loading custom assets */
 global.playtest_invincibility = false;
@@ -449,6 +457,8 @@ global.doing_clear_check_level = false; /* You will play the level like normal, 
 global.doing_clear_check_character = false; /* When uploading a character, the character should at least be able to complete level 1 before it can be uploaded */
 global.actually_play_edited_level = false; /* Actually playing finished edited level */
 global.all_loaded_characters = ds_list_create();
+global.official_characters = ds_list_create();
+global.character_defaults_resolved = false;
 global.all_loaded_custom_levels = ds_list_create(); /* The level editor will load every custom level folder */
 global.all_loaded_resource_pack = ds_list_create();
 global.all_loaded_title_backgrounds = ds_list_create();
@@ -490,15 +500,21 @@ global.pause = false; /* If game is paused or not */
 global.play_edited_level = false; /* Playtest edited level */
 
 #region /* Automatic assigned player variables for every player */
+/* Repeat the palette if a future experiment supports more than eight players. */
+var player_colors = [c_aqua, c_red, c_lime, c_yellow, c_orange,
+	make_color_rgb(75, 140, 255), make_color_rgb(255, 120, 190), make_color_rgb(160, 96, 255)];
 for(var i = 1; i <= global.max_players; i += 1)
 {
-	global.character_index[i] = 0;
+	global.character_index[i - 1] = 0;
+	global.character_choice_saved[i] = false;
+	global.skin_choice_saved[i] = false;
+	global.saved_character_name[i] = "";
 	global.player_can_play[i] = false; /* Player needs to join the game to be able to play, by default this is false. Don't run this code in create event of obj_title */
 	global.actual_skin_for_player[i] = i - 1; /* Player Select Skin, make default skin match the player number */
 	global.sprite_select_player[i] = noone;
 	global.sprite_player_stand[i] = noone;
 	global.voicepack_for_player[i] = 0; /* Player Select Voicepack, make default voicepack always 0 for every player */
-	global.player_color[i] = c_gray; /* Player Color, default for players without set colors should be gray */
+	global.player_color[i] = player_colors[(i - 1) mod array_length(player_colors)];
 	global.level_player_start_x[i] = 0;
 	global.level_player_start_y[i] = 0;
 	global.player_crouch_toggle[i] = false; /* If crouch toggle for player 1 is true or false (false by default) */
@@ -507,10 +523,10 @@ for(var i = 1; i <= global.max_players; i += 1)
 	global.player_cancel_dive_by_opposite_direction[i] = false;
 	global.player_down_and_jump_to_groundpound[i] = false;
 	global.player_name[i] = "";
-	global.player_slot[i] = i - 1; /* Controller ports */
+	global.player_slot[i] = global.local_players_experiment ? -1 : i - 1; /* Controller ports */
 	global.player_profile[i] = 0; /* Remap Profiles */
 	global.chosen_controller_used[i] = 0; /* What controller buttons to use for button prompts. 0 = autodetect, 1 = xboxone, 2 = xboxseriesxs, 3 = nintendoswitch, 4 = playstation4, 5 = playstation5 */
-	global.character_for_player[i] = string(character_for_unassigned_player_default); /* Player Select Character */
+	global.character_for_player[i] = ""; /* Filled after the official characters have loaded */
 	global.skin_for_player[i] = i - 1; /* In case the player selected a character that doesn't have skins, use this variable */
 	global.what_controller_sprites_to_use[i] = spr_noone;
 	global.vibration_strength[i] = 0.7;
@@ -518,15 +534,6 @@ for(var i = 1; i <= global.max_players; i += 1)
 #endregion /* Automatic assigned player variables for every player END */
 
 #region /* Custom assigned player variables for each player */
-global.player_color[1] = c_aqua; /* Player 1 Color, default: aqua */
-global.player_color[2] = c_red; /* Player 2 Color, default: red */
-global.player_color[3] = c_lime; /* Player 3 Color, default: lime */
-global.player_color[4] = c_yellow; /* Player 4 Color, default: yellow */
-global.player_color[5] = c_orange; /* Player 5 Color, default: orange */
-global.character_for_player[1] = string(character_for_player1); /* Player 1 Select Character 1 */
-global.character_for_player[2] = string(character_for_player2); /* Player 2 Select Character 2 */
-global.character_for_player[3] = string(character_for_player3); /* Player 3 Select Character 3 */
-global.character_for_player[4] = string(character_for_player4); /* Player 4 Select Character 4 */
 #endregion /* Custom assigned player variables for each player END */
 
 global.select_level_index = 0; /* What level is selected in the custom level editor */

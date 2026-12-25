@@ -10,8 +10,9 @@ function scr_config_load()
 
 			#region /* Load Player Keyboard Remapping */
 			if (ini_key_exists("config", "vibration_strength" + string(i))){global.vibration_strength[i] = ini_read_real("config", "vibration_strength" + string(i), 0);}
-			if (ini_key_exists("config", "character_index_player" + string(i))){global.character_index[i - 1] = ini_read_real("config", "character_index_player" + string(i), 0);}
-			if (ini_key_exists("config", "skin_for_player" + string(i))){global.actual_skin_for_player[i] = ini_read_real("config", "skin_for_player" + string(i), 0);}
+			if (ini_key_exists("config", "character_index_player" + string(i))){global.character_index[i - 1] = ini_read_real("config", "character_index_player" + string(i), 0); global.character_choice_saved[i] = true;}
+			if (ini_key_exists("config", "character_name_player" + string(i))){global.saved_character_name[i] = ini_read_string("config", "character_name_player" + string(i), ""); global.character_choice_saved[i] = true;}
+			if (ini_key_exists("config", "skin_for_player" + string(i))){global.actual_skin_for_player[i] = ini_read_real("config", "skin_for_player" + string(i), 0); global.skin_choice_saved[i] = true;}
 			if (ini_key_exists("config", "voicepack_for_player" + string(i))){global.voicepack_for_player[i] = ini_read_real("config", "voicepack_for_player" + string(i), 0);}
 			if (ini_key_exists("config", "player" + string(i) + "_name")){global.player_name[i] = ini_read_string("config", "player" + string(i) + "_name", 0);}
 			if (ini_key_exists("player" + string(i) + "_profile" + string(global.player_profile[i] + 1), "player" + string(i) + "_key_dive")){global.player_[inp.key][i][1][action.dive] = ini_read_real("player" + string(i) + "_profile" + string(global.player_profile[i] + 1), "player" + string(i) + "_key_dive", 0);}

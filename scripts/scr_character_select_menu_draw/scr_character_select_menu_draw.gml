@@ -14,7 +14,7 @@ function scr_character_select_menu_draw()
 		player_join_text_size = 0.75;
 	}
 
-	arrow_offset = 125;
+	scr_character_select_layout();
 	var get_window_height = display_get_gui_height();
 	var get_window_width = display_get_gui_width();
 	var window_width_half = get_window_width * 0.5;
@@ -57,36 +57,13 @@ function scr_character_select_menu_draw()
 
 			var what_player = 1;
 			
-			if (player_accept_selection[1] == 1)
-			&& (player_accept_selection[2] != 0)
-			&& (player_accept_selection[3] != 0)
-			&& (player_accept_selection[4] != 0)
+			for (var p = 1; p <= global.max_players; p++)
 			{
-				what_player = 1;
-			}
-			else
-			if (player_accept_selection[1] != 0)
-			&& (player_accept_selection[2])
-			&& (player_accept_selection[3] != 0)
-			&& (player_accept_selection[4] != 0)
-			{
-				what_player = 2;
-			}
-			else
-			if (player_accept_selection[1] != 0)
-			&& (player_accept_selection[2] != 0)
-			&& (player_accept_selection[3])
-			&& (player_accept_selection[4] != 0)
-			{
-				what_player = 3;
-			}
-			else
-			if (player_accept_selection[1] != 0)
-			&& (player_accept_selection[2] != 0)
-			&& (player_accept_selection[3] != 0)
-			&& (player_accept_selection[4])
-			{
-				what_player = 4;
+				if (player_accept_selection[p] == 1)
+				{
+					what_player = p;
+					break;
+				}
 			}
 
 			var player_starts_the_game_text = l10n_text("Player " + string(what_player) + " starts the game");
@@ -278,6 +255,8 @@ function scr_character_select_menu_draw()
 				{
 					var player_join_x = window_width_half + player_display_x[i];
 					var player_join_y = window_height_half;
+					var player_join_halfwidth = max(0, min(150, get_window_width / global.max_players * 0.5 - 4));
+					var player_join_scale = min(1, get_window_width / global.max_players / 240);
 					
 					if (i % 2 == 0)
 					{
@@ -288,12 +267,12 @@ function scr_character_select_menu_draw()
 					
 					var player_join_outline_color = c_black;
 					
-					if (point_in_rectangle(mouse_get_x, mouse_get_y, player_join_x - 150, player_join_y - 32, player_join_x + 150, player_join_y + 32) && global.controls_used_for_navigation == "mouse")
+					if (point_in_rectangle(mouse_get_x, mouse_get_y, player_join_x - player_join_halfwidth, player_join_y - 32, player_join_x + player_join_halfwidth, player_join_y + 32) && global.controls_used_for_navigation == "mouse")
 					{
 						player_menu[i] = "select_character";
 						menu = "select_character";
 						draw_set_alpha(0.5);
-						draw_roundrect_color_ext(player_join_x - 150, player_join_y - 32, player_join_x + 150, player_join_y + 32, 50, 50, c_white, c_white, false);
+						draw_roundrect_color_ext(player_join_x - player_join_halfwidth, player_join_y - 32, player_join_x + player_join_halfwidth, player_join_y + 32, 50, 50, c_white, c_white, false);
 						draw_set_alpha(1);
 						player_join_outline_color = c_white;
 
@@ -315,7 +294,7 @@ function scr_character_select_menu_draw()
 
 					}
 					
-					scr_draw_text_outlined(player_join_x + 60, player_join_y, l10n_text("Player " + string(i) + " Join"), global.default_text_size * player_join_text_size, player_join_outline_color, global.player_color[i], 1);
+					scr_draw_text_outlined(player_join_x + 60 * player_join_scale, player_join_y, l10n_text("Player " + string(i) + " Join"), global.default_text_size * player_join_text_size * player_join_scale, player_join_outline_color, global.player_color[i], 1);
 
 					#region /* Key A */
 					var player_key_accept_1 = global.player_[inp.key][i][1][action.accept];
@@ -327,7 +306,7 @@ function scr_character_select_menu_draw()
 					{
 						if (gamepad_is_connected(global.player_slot[i]) && (global.controls_used_for_navigation == "gamepad" || global.always_show_gamepad_buttons))
 						{
-							scr_draw_gamepad_buttons(global.player_[inp.gp][i][1][action.accept], player_join_x + 90, player_join_y, 0.5, c_white, 1, 1, 1, i);
+							scr_draw_gamepad_buttons(global.player_[inp.gp][i][1][action.accept], player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale, c_white, 1, 1, 1, i);
 						}
 						else
 						{
@@ -342,11 +321,11 @@ function scr_character_select_menu_draw()
 							}
 							if (keyboard_sprite_index > noone)
 							{
-								draw_sprite_ext(spr_keyboard_keys, keyboard_sprite_index, player_join_x + 90, player_join_y, 0.5, 0.5, 0, c_white, 1);
+								draw_sprite_ext(spr_keyboard_keys, keyboard_sprite_index, player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale, 0.5 * player_join_scale, 0, c_white, 1);
 							}
 							else
 							{
-								draw_sprite_ext(spr_keyboard_keys_none, 0, player_join_x + 90, player_join_y, 0.5, 0.5, 0, c_white, 1);
+								draw_sprite_ext(spr_keyboard_keys_none, 0, player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale, 0.5 * player_join_scale, 0, c_white, 1);
 							}
 						}
 					}

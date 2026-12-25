@@ -146,6 +146,7 @@ if (!can_navigate)
 			if (file_found == "")
 			{
 				file_find_close(); /* Don't commit the save data on Switch, this is only temporary! */
+				scr_finish_loading_characters();
 
 				#region /* Narrator Voice variable handeling */
 

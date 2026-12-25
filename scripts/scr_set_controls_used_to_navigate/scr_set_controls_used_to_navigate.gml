@@ -3,6 +3,7 @@
 /// @return true for a new button press or deliberate stick movement
 function scr_gamepad_any_input(slot)
 {
+	if (slot < 0) return false;
 	static axis_samples = {};
 	var slot_key = string(slot);
 	if (!gamepad_is_connected(slot))
@@ -118,7 +119,7 @@ function scr_set_controls_used_to_navigate()
 	/* Gamepad navigation: loop through each slot, ask our helper if any input is active */
 	var switch_to_gp = false;
 
-	for (var i = 1; i <= 4; i += 1)
+	for (var i = 1; i <= global.max_players; i += 1)
 	{
 		if (scr_gamepad_any_input(global.player_slot[i]))
 		{

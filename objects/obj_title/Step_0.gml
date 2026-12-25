@@ -210,7 +210,15 @@ if (iris_xscale <= 0.01)
 			scr_save_ini_open(game_save_id + "save_file/config.ini");
 			for(var p = 1; p <= global.max_players; p += 1)
 			{
-				ini_write_real("config", "character_index_player" + string(p), global.character_index[p - 1]);
+				if (global.character_choice_saved[p] || global.player_can_play[p])
+				{
+					ini_write_real("config", "character_index_player" + string(p), global.character_index[p - 1]);
+					if (global.character_defaults_resolved && global.character_index[p - 1] >= 0 && global.character_index[p - 1] < ds_list_size(global.all_loaded_characters))
+					{
+						ini_write_string("config", "character_name_player" + string(p), ds_list_find_value(global.all_loaded_characters, global.character_index[p - 1]));
+					}
+					global.character_choice_saved[p] = true;
+				}
 			}
 			ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 
@@ -262,7 +270,15 @@ if (iris_xscale <= 0.01)
 		scr_save_ini_open(game_save_id + "save_file/config.ini");
 		for(var p = 1; p <= global.max_players; p += 1)
 		{
-			ini_write_real("config", "character_index_player" + string(p), global.character_index[p - 1]);
+			if (global.character_choice_saved[p] || global.player_can_play[p])
+			{
+				ini_write_real("config", "character_index_player" + string(p), global.character_index[p - 1]);
+				if (global.character_defaults_resolved && global.character_index[p - 1] >= 0 && global.character_index[p - 1] < ds_list_size(global.all_loaded_characters))
+				{
+					ini_write_string("config", "character_name_player" + string(p), ds_list_find_value(global.all_loaded_characters, global.character_index[p - 1]));
+				}
+				global.character_choice_saved[p] = true;
+			}
 		}
 		ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 

@@ -28,6 +28,7 @@ function scr_load_rest_of_characters()
 		if (file_found == "")
 		{
 			file_find_close(); /* Don't commit the save data on Switch, this is only temporary! */
+			scr_finish_loading_characters();
 
 			if (player_menu[fixed_player] == "click_copy_character")
 			{

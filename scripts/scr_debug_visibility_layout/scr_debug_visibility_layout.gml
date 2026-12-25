@@ -540,7 +540,7 @@ function scr_debug_get_registry_line_specs(item_key)
 			break;
 
 		case "gamepad_descriptions":
-			var _description_slots = (os_type == os_windows && global.max_players == 4) ? 12 : 5;
+			var _description_slots = (os_type == os_windows && (global.max_players == 4 || global.local_players_experiment)) ? 12 : 5;
 			for (var gamepad_index = 0; gamepad_index < _description_slots; gamepad_index++)
 			{
 				var gamepad_description = gamepad_get_description(gamepad_index);

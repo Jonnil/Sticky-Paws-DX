@@ -111,10 +111,10 @@ function scr_character_select_menu_step()
 			player_display_x[i] = normalized_position * display_get_gui_width() - (display_get_gui_width() * 0.5); /* Now player_display_x array contains evenly distributed positions based on the screen width */
 
 			xx[i] = lerp(xx[i], player_display_x[i], 0.1);
-			player_scale[i] = 0.85; /* Player scale for each character display */
+			player_scale[i] = min(0.85, max(0, (get_window_width / global.max_players - 8) / sprite_get_width(spr_select_character_background))); /* Player scale for each character display */
 		}
 
-		arrow_offset = 125;
+		scr_character_select_layout();
 
 		#region /* Start Game (run this code further up so that it takes priority) */
 		/* Preserve the original ordering rule across every configured seat. */
@@ -151,10 +151,17 @@ function scr_character_select_menu_step()
 						if (player_accept_selection[i] != 1)
 						{
 							global.player_can_play[i] = false; /* If players haven't joined, force the "player can play" variable to be false */
+							continue;
 						}
 						ini_write_real("config", "character_index_player" + string(i), global.character_index[i - 1]);
+						if (global.character_index[i - 1] >= 0 && global.character_index[i - 1] < ds_list_size(global.all_loaded_characters))
+						{
+							ini_write_string("config", "character_name_player" + string(i), ds_list_find_value(global.all_loaded_characters, global.character_index[i - 1]));
+						}
 						ini_write_real("config", "skin_for_player" + string(i), global.skin_for_player[i]);
 						ini_write_string("config", "player" + string(i) + "_name", global.player_name[i]);
+						global.character_choice_saved[i] = true;
+						global.skin_choice_saved[i] = true;
 					}
 					ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 					if (room == rm_title)
@@ -413,7 +420,7 @@ function scr_character_select_menu_step()
 				&& (player_menu[i] == "select_skin")
 				|| (player_key_a_pressed[i] || i == 1 && keyboard_check_pressed(vk_space))
 				&& (player_menu[i] == "select_voicepack")
-				|| (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[i] - 100, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[i] + 100, get_window_height * 0.5 + 150 + 20))
+				|| (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[i] - player_action_halfwidth, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[i] + player_action_halfwidth, get_window_height * 0.5 + 150 + 20))
 				&& (mouse_check_button_released(mb_left))
 				{
 					if (player_accept_selection[i] == 0)
@@ -521,7 +528,7 @@ function scr_character_select_menu_step()
 			for(var i = 1; i <= global.max_players; i += 1)
 			{
 				if (player_key_b_pressed[i])
-				|| (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[i] - 100, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[i] + 100, get_window_height * 0.5 + 150 + 20))
+				|| (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[i] - player_action_halfwidth, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[i] + player_action_halfwidth, get_window_height * 0.5 + 150 + 20))
 				&& (mouse_check_button_released(mb_left))
 				{
 					if (player_accept_selection[i] == 1)

@@ -1045,6 +1045,205 @@ function scr_windows_plan_controller_slots(_current, _active, _seen, _connected,
 	return _next;
 }
 
+/* Eight-seat Windows experiment. DirectInput only: XInput may expose the same
+   physical devices. The state machine below is also exercised by the simulator. */
+// BEGIN LOCAL PLAYER ROUTER
+function scr_windows_experimental_route(_state, _active, _connected, _guid, _confirm)
+{
+	var _count = array_length(_active) - 1;
+	var _ports = _state.ports;
+	var _owners = _state.owners;
+	var _live = _state.live;
+	var _waiting = _state.waiting;
+	var _used = array_create(12, false);
+
+	/* Drop unjoined seats on disconnect. Joined seats retain their ownership. */
+	for (var _p = 1; _p <= _count; _p++)
+	{
+		var _port = _ports[_p];
+		if (_port < 4) continue;
+		var _same = _connected[_port] && (_owners[_p] == "" || _guid[_port] == _owners[_p]);
+		if (!_same)
+		{
+			_live[_p] = false;
+			_waiting[_p] = false;
+			if (!_active[_p])
+			{
+				_ports[_p] = -1;
+				_owners[_p] = "";
+				continue;
+			}
+		}
+		_used[_port] = true;
+	}
+
+	/* A disconnected owner confirms with Start. A moved port is accepted only
+	   for a unique model among both connected devices and reserved owners. */
+	for (var _p = 1; _p <= _count; _p++)
+	{
+		var _port = _ports[_p];
+		if (_port < 4 || _live[_p]) continue;
+		var _candidate = -1;
+		if (_connected[_port] && (_owners[_p] == "" || _guid[_port] == _owners[_p]))
+		{
+			_candidate = _port;
+		}
+		else if (_owners[_p] != "")
+		{
+			var _matches = 0;
+			for (var _s = 4; _s < 12; _s++)
+			{
+				if (_connected[_s] && _guid[_s] == _owners[_p])
+				{
+					_candidate = _s;
+					_matches++;
+				}
+			}
+			var _owner_count = 0;
+			for (var _q = 1; _q <= _count; _q++)
+			{
+				if (_owners[_q] == _owners[_p]) _owner_count++;
+			}
+			if (_matches != 1 || _owner_count != 1) _candidate = -1;
+		}
+		if (_candidate < 4 || (_candidate != _port && _used[_candidate])) continue;
+		/* Keep a moved candidate away from unjoined seats until confirmation. */
+		if (!_confirm[_candidate])
+		{
+			_used[_candidate] = true;
+			continue;
+		}
+		_used[_port] = false;
+		_ports[_p] = _candidate;
+		_used[_candidate] = true;
+		_waiting[_p] = true;
+	}
+
+	for (var _p = 1; _p <= _count; _p++)
+	{
+		if (_waiting[_p] && !_confirm[_ports[_p]])
+		{
+			_live[_p] = true;
+			_waiting[_p] = false;
+		}
+	}
+
+	/* Allocate only unclaimed DirectInput ports. Each port has one owner. */
+	for (var _s = 4; _s < 12; _s++)
+	{
+		if (!_connected[_s] || _used[_s]) continue;
+		for (var _p = 1; _p <= _count; _p++)
+		{
+			if (_ports[_p] >= 4) continue;
+			_ports[_p] = _s;
+			_owners[_p] = _guid[_s];
+			_live[_p] = true;
+			_used[_s] = true;
+			break;
+		}
+	}
+	var _output = array_create(_count + 1, -1);
+	for (var _p = 1; _p <= _count; _p++)
+	{
+		if (_live[_p]) _output[_p] = _ports[_p];
+	}
+	_state.ports = _ports;
+	_state.owners = _owners;
+	_state.live = _live;
+	_state.waiting = _waiting;
+	_state.output = _output;
+}
+// END LOCAL PLAYER ROUTER
+
+/* Shared text dialogs accept actions from every configured local seat. */
+function scr_any_player_gamepad_action_pressed(_action)
+{
+	for (var _p = 1; _p <= global.max_players; _p++)
+	{
+		var _port = global.player_slot[_p];
+		if (_port < 0) continue;
+		for (var _binding = 1; _binding <= 2; _binding++)
+		{
+			var _button = global.player_[inp.gp][_p][_binding][_action];
+			if (_button != noone && gamepad_button_check_pressed(_port, _button)) return true;
+		}
+	}
+	return false;
+}
+
+function scr_windows_route_experimental_slots()
+{
+	if (!window_has_focus()) return;
+	if (!variable_global_exists("local_player_router"))
+	{
+		global.local_player_router = {
+			ports: array_create(global.max_players + 1, -1),
+			owners: array_create(global.max_players + 1, ""),
+			live: array_create(global.max_players + 1, false),
+			waiting: array_create(global.max_players + 1, false),
+			output: array_create(global.max_players + 1, -1),
+			connected: array_create(12, false)
+		};
+	}
+	var _state = global.local_player_router;
+	var _connected = array_create(12, false);
+	var _guid = array_create(12, "");
+	var _confirm = array_create(12, false);
+	for (var _s = 4; _s < 12; _s++)
+	{
+		_connected[_s] = gamepad_is_connected(_s);
+		if (_connected[_s])
+		{
+			if (!_state.connected[_s]) gamepad_set_axis_deadzone(_s, 0.5);
+			var _id = gamepad_get_guid(_s);
+			if (string_length(_id) == 32 && _id != "00000000000000000000000000000000") _guid[_s] = _id;
+			_confirm[_s] = gamepad_button_check(_s, gp_start);
+		}
+	}
+	scr_windows_experimental_route(_state, global.player_can_play, _connected, _guid, _confirm);
+	var _changed = false;
+	var _pause_owner_lost = false;
+	for (var _p = 1; _p <= global.max_players; _p++)
+	{
+		if (global.pause && room == rm_pause && global.pause_player == _p - 1
+		&& global.player_slot[_p] >= 4 && _state.output[_p] < 0) _pause_owner_lost = true;
+		if (global.player_slot[_p] != _state.output[_p])
+		{
+			global.player_slot[_p] = _state.output[_p];
+			_changed = true;
+			show_debug_message("[Local players] P" + string(_p) + " -> port " + string(_state.output[_p]));
+		}
+	}
+	_state.connected = _connected;
+	if (_pause_owner_lost)
+	{
+		for (var _p = 1; _p <= global.max_players; _p++)
+		{
+			if (global.player_can_play[_p] && global.player_slot[_p] >= 4)
+			{
+				global.pause_player = _p - 1;
+				break;
+			}
+		}
+		with (obj_pause)
+		{
+			input_key = false;
+			can_remap_key = false;
+			menu_delay = max(menu_delay, 3);
+			menu_joystick_delay = max(menu_joystick_delay, 3);
+			key_up = false;
+			key_left = false;
+			key_right = false;
+			key_down = false;
+			key_accept_pressed = false;
+			key_accept_hold = false;
+			key_accept_released = false;
+			key_back_pressed = false;
+		}
+	}
+	if (_changed) set_controller_sprites_to_use();
+}
+
 function scr_windows_route_controller_slots()
 {
 	/* A DirectInput pad can appear lost while the window is unfocused. */
@@ -1123,7 +1322,7 @@ function scr_windows_reconnect_slots(_current, _reserved, _owner, _guid, _seen, 
 /* Keep the original port calculation on every other target. */
 function scr_controller_player_port(_player)
 {
-	if (os_type == os_windows && global.max_players == 4 && _player >= 1 && _player <= 4)
+	if (os_type == os_windows && (global.max_players == 4 || global.local_players_experiment) && _player >= 1 && _player <= global.max_players)
 	{
 		return global.player_slot[_player];
 	}
@@ -1218,7 +1417,7 @@ function scr_debug_handle_controller_ports()
 		}
 	}
 	else
-	if (os_type != os_windows || global.max_players != 4)
+	if (os_type != os_windows || (global.max_players != 4 && !global.local_players_experiment))
 	{
 		/* Windows four-player routing runs once in Begin Step. */
 		for (var i = 1; i <= global.max_players; i += 1)
@@ -1239,7 +1438,7 @@ function scr_debug_handle_controller_ports()
    Only Switch controller support uses the Handheld slot offset. */
 function scr_debug_detect_controller_disconnections()
 {
-	var _windows_ports = os_type == os_windows && global.max_players == 4;
+	var _windows_ports = os_type == os_windows && (global.max_players == 4 || global.local_players_experiment);
 	if (_windows_ports && !window_has_focus()) return;
 	var _port_count = _windows_ports ? 12 : gamepad_get_device_count();
 	for (var i = 0; i < _port_count; i++)

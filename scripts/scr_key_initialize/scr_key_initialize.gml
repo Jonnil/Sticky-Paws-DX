@@ -82,6 +82,7 @@ function _mouse_input(btn, hold)
 
 function _joystick_axis(gp_btn, slot)
 {
+	if (slot < 0) return false;
 	var axis = noone, dir = 0;
 	switch (gp_btn)
 	{
@@ -101,7 +102,7 @@ function _joystick_axis(gp_btn, slot)
 
 function _gamepad_button(gp_btn, hold, slot)
 {
-	if (gp_btn == noone) return false;
+	if (gp_btn == noone || slot < 0) return false;
 	static _gp_fns = [gamepad_button_check, gamepad_button_check_pressed, gamepad_button_check_released];
 	return _gp_fns[clamp(hold, 0, 2)](slot, gp_btn);
 }

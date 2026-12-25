@@ -138,7 +138,7 @@ function scr_startup_parameters_read()
 				break;
 			case "-startup-help":
 				show_debug_message("[Startup] Destinations: title, main-game, world-map, level-editor, online-levels, options, characters, character-manager, character-editor, edit-level, play-level, official-level.");
-				show_debug_message("[Startup] Use -startup=DESTINATION or a destination flag. -edit-level=FOLDER, -play-level=FOLDER, -official-level=ID. Modifiers: -options-page=PAGE, -character=FOLDER, -players=1..4, -editor-grid=show|hide. Both single and double dashes are accepted.");
+				show_debug_message("[Startup] Use -startup=DESTINATION or a destination flag. -edit-level=FOLDER, -play-level=FOLDER, -official-level=ID. Modifiers: -options-page=PAGE, -character=FOLDER, -players=1.." + string(global.max_players) + ", -editor-grid=show|hide. Both single and double dashes are accepted.");
 				break;
 		}
 		if (input_error != "") break;
@@ -170,9 +170,14 @@ function scr_startup_parameters_read()
 		scr_startup_parameters_fail(request, "Choose a supported destination with -startup. Use -startup-help for the list.");
 		return request;
 	}
-	if (players_text != "1" && players_text != "2" && players_text != "3" && players_text != "4")
+	var valid_player_count = false;
+	for (var player_count = 1; player_count <= global.max_players; player_count++)
 	{
-		scr_startup_parameters_fail(request, "-players must be a whole number from 1 to 4.");
+		if (players_text == string(player_count)) valid_player_count = true;
+	}
+	if (!valid_player_count)
+	{
+		scr_startup_parameters_fail(request, "-players must be a whole number from 1 to " + string(global.max_players) + ".");
 		return request;
 	}
 	request.players = real(players_text);

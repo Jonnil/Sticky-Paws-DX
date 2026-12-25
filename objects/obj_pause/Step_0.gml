@@ -61,11 +61,19 @@ if (global.narrator >= 0)
 }
 
 #region /* Hide menu for clean screenshots */
-if (keyboard_check_pressed(ord("Y")))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_face4))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_face4))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_face4))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_face4))
+var hide_menu_pressed = keyboard_check_pressed(ord("Y"));
+var face_button_pressed = false;
+for (var input_player = 1; input_player <= global.max_players; input_player++)
+{
+	var input_port = global.player_slot[input_player];
+	if (input_port < 0) continue;
+	if (gamepad_button_check_pressed(input_port, gp_face4)) hide_menu_pressed = true;
+	if (gamepad_button_check_pressed(input_port, gp_face1)
+	|| gamepad_button_check_pressed(input_port, gp_face2)
+	|| gamepad_button_check_pressed(input_port, gp_face3)
+	|| gamepad_button_check_pressed(input_port, gp_face4)) face_button_pressed = true;
+}
+if (hide_menu_pressed)
 {
 	if (menu == "continue") /* Can only hide menu when on these buttons specifically */
 	|| (menu == "change_character")
@@ -88,25 +96,10 @@ if (keyboard_check_pressed(ord("Y")))
 	}
 }
 
-if (keyboard_check_pressed(vk_anykey))
-|| (mouse_check_button_released(mb_middle))
-|| (mouse_check_button_released(mb_right))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_face1))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_face2))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_face3))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_face4))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_face1))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_face2))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_face3))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_face4))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_face1))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_face2))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_face3))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_face4))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_face1))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_face2))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_face3))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_face4))
+if (keyboard_check_pressed(vk_anykey)
+|| mouse_check_button_released(mb_middle)
+|| mouse_check_button_released(mb_right)
+|| face_button_pressed)
 {
 	if (hide_menu_for_clean_screenshots)
 	&& (menu_delay == 0 && menu_joystick_delay == 0)
@@ -221,15 +214,14 @@ if (show_loading_icon || pause_owner_quick_restart)
 #endregion /* Show loading icon and reset level END */
 
 #region /* Return to game */
-if (keyboard_check_pressed(vk_escape))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_start))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_start))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_start))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_start))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_select))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_select))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_select))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_select))
+var resume_pressed = keyboard_check_pressed(vk_escape);
+for (var input_player = 1; input_player <= global.max_players; input_player++)
+{
+	var input_port = global.player_slot[input_player];
+	if (input_port >= 0 && (gamepad_button_check_pressed(input_port, gp_start)
+	|| gamepad_button_check_pressed(input_port, gp_select))) resume_pressed = true;
+}
+if (resume_pressed)
 {
 	if (!can_remap_key)
 	&& (!input_key)
