@@ -1,3 +1,69 @@
+/* The editor stores only collectible sources, so menus do not parse every placement. */
+function scr_big_collectible_preview_snapshot_build(authored, start_x, start_y)
+{
+	if (!is_array(authored)) return undefined;
+	var snapshot = {version:1, enabled:false, counts:[[0, 0, 0], [0, 0, 0], [0, 0, 0]], sources:[]};
+	for (var index = 0; index < array_length(authored); index++)
+	{
+		var entry = authored[index];
+		if (!is_struct(entry) || !variable_struct_exists(entry, "O")) continue;
+		var inside_id = variable_struct_exists(entry, "I") ? entry.I : 0;
+		if (!scr_big_collectible_is_source(entry.O, inside_id)) continue;
+		var tier = variable_struct_exists(entry, "T") ? clamp(floor(real(entry.T)), 0, 2) : 0;
+		var identity = variable_struct_exists(entry, "C") ? string(entry.C) : "";
+		if (tier > 0 || identity != "") snapshot.enabled = true;
+		var difficulties = [!variable_struct_exists(entry, "E") || real(entry.E),
+			!variable_struct_exists(entry, "N") || real(entry.N), !variable_struct_exists(entry, "H") || real(entry.H)];
+		var repeat_count = variable_struct_exists(entry, "L") ? max(0, floor(real(entry.L)) + 1) : 1;
+		for (var repeat_index = 0; repeat_index < repeat_count; repeat_index++)
+		{
+			var collectible_id = identity;
+			if (repeat_index > 0 && identity != "") collectible_id = "repeat_" + identity + "_" + string(repeat_index);
+			var source_x = real(entry.X) + 32 * repeat_index;
+			var source_y = real(entry.Y);
+			var nearest_x = clamp(start_x, source_x - 16, source_x + 15);
+			var nearest_y = clamp(start_y, source_y - 16, source_y + 15);
+			array_push(snapshot.sources, {tier:tier, collectible_id:collectible_id,
+				distance:point_distance(start_x, start_y, nearest_x, nearest_y), difficulties:difficulties});
+			for (var difficulty = 0; difficulty < 3; difficulty++)
+				if (difficulties[difficulty]) snapshot.counts[difficulty][tier]++;
+		}
+	}
+	return snapshot;
+}
+
+function scr_big_collectible_preview_snapshot_valid(snapshot)
+{
+	if (!is_struct(snapshot) || !variable_struct_exists(snapshot, "version") || snapshot.version != 1
+	|| !variable_struct_exists(snapshot, "enabled") || !(is_bool(snapshot.enabled) || is_real(snapshot.enabled))
+	|| !variable_struct_exists(snapshot, "sources")
+	|| !is_array(snapshot.sources) || !variable_struct_exists(snapshot, "counts") || !is_array(snapshot.counts)
+	|| array_length(snapshot.counts) != 3) return false;
+	for (var index = 0; index < array_length(snapshot.sources); index++)
+	{
+		var source = snapshot.sources[index];
+		if (!is_struct(source) || !variable_struct_exists(source, "tier") || !is_real(source.tier)
+		|| source.tier < 0 || source.tier > 2 || floor(source.tier) != source.tier
+		|| !variable_struct_exists(source, "collectible_id") || !is_string(source.collectible_id)
+		|| !variable_struct_exists(source, "distance") || !is_real(source.distance)
+		|| is_nan(source.distance) || is_infinity(source.distance) || source.distance < 0
+		|| !variable_struct_exists(source, "difficulties") || !is_array(source.difficulties)
+		|| array_length(source.difficulties) != 3) return false;
+		for (var difficulty = 0; difficulty < 3; difficulty++)
+			if (!(is_bool(source.difficulties[difficulty]) || is_real(source.difficulties[difficulty]))) return false;
+	}
+	for (var difficulty = 0; difficulty < 3; difficulty++)
+	{
+		if (!is_array(snapshot.counts[difficulty]) || array_length(snapshot.counts[difficulty]) != 3) return false;
+		for (var tier = 0; tier < 3; tier++)
+		{
+			var count = snapshot.counts[difficulty][tier];
+			if (!is_real(count) || count < 0 || floor(count) != count || count > array_length(snapshot.sources)) return false;
+		}
+	}
+	return true;
+}
+
 /* Menu snapshots read authored files and ownership without creating gameplay objects. */
 function scr_big_collectible_selection_key(level_key, save_path, difficulty)
 {
@@ -43,6 +109,7 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 	var fresh_identity = false;
 	var start_x = 0;
 	var start_y = 0;
+	var snapshot_text = "";
 	ini_open(info_path);
 	var supported = ini_read_real("info", "tier_format_version", 0) <= 1;
 	authored_uid = ini_read_string("info", "big_collectible_level_id", "");
@@ -52,48 +119,34 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 	if (legacy_name == "") legacy_name = ini_read_string("info", "level_name", folder_name);
 	start_x = ini_read_real("info", "level_player1_start_x", 0);
 	start_y = ini_read_real("info", "level_player1_start_y", 0);
+	snapshot_text = ini_read_string("info", "big_collectible_preview_v1", "");
 	ini_close();
 	if (!supported) { model.error = "Unsupported tier format"; return model; }
 	if (is_official) legacy_name = official_id;
-	var text = "";
-	var file = file_text_open_read(objects_path);
-	while (!file_text_eof(file)) { text += file_text_read_string(file); file_text_readln(file); }
-	file_text_close(file);
-	var sources = [];
+	var snapshot = undefined;
 	try
 	{
-		var authored = json_parse(text);
-		if (!is_array(authored)) { model.error = "Invalid level placements"; return model; }
-		for (var index = 0; index < array_length(authored); index++)
-		{
-			var entry = authored[index];
-			if (!is_struct(entry) || !variable_struct_exists(entry, "O")) continue;
-			var object_id = real(entry.O);
-			var inside_id = variable_struct_exists(entry, "I") ? entry.I : 0;
-			if (!scr_big_collectible_is_source(object_id, inside_id)) continue;
-			var tier = variable_struct_exists(entry, "T") ? clamp(floor(real(entry.T)), 0, 2) : 0;
-			var identity = variable_struct_exists(entry, "C") ? string(entry.C) : "";
-			if (tier > 0 || identity != "") enabled = true;
-			var flag = global.difficulty <= 0 ? "E" : (global.difficulty == 1 ? "N" : "H");
-			if (variable_struct_exists(entry, flag) && !real(variable_struct_get(entry, flag))) continue;
-			var repeat_count = variable_struct_exists(entry, "L") ? max(0, floor(real(entry.L)) + 1) : 1;
-			for (var repeat_index = 0; repeat_index < repeat_count; repeat_index++)
-			{
-				var collectible_id = identity;
-				if (repeat_index > 0 && identity != "") collectible_id = "repeat_" + identity + "_" + string(repeat_index);
-				var source_x = real(entry.X) + 32 * repeat_index;
-				var source_y = real(entry.Y);
-				var nearest_x = clamp(start_x, source_x - 16, source_x + 15);
-				var nearest_y = clamp(start_y, source_y - 16, source_y + 15);
-				array_push(sources, {tier:tier, collectible_id:collectible_id,
-					distance:point_distance(start_x, start_y, nearest_x, nearest_y)});
-			}
-		}
+		if (snapshot_text != "") snapshot = json_parse(base64_decode(snapshot_text));
 	}
-	catch (exception)
+	catch (exception) { snapshot = undefined; }
+	if (!scr_big_collectible_preview_snapshot_valid(snapshot))
 	{
-		model.error = "Invalid level placements";
-		return model;
+		var text = "";
+		var file = file_text_open_read(objects_path);
+		while (!file_text_eof(file)) { text += file_text_read_string(file); file_text_readln(file); }
+		file_text_close(file);
+		try { snapshot = scr_big_collectible_preview_snapshot_build(json_parse(text), start_x, start_y); }
+		catch (exception) { model.error = "Invalid level placements"; return model; }
+		if (!scr_big_collectible_preview_snapshot_valid(snapshot)) { model.error = "Invalid level placements"; return model; }
+	}
+	enabled = enabled || snapshot.enabled;
+	var sources = [];
+	var difficulty_index = clamp(floor(global.difficulty), 0, 2);
+	model.counts = snapshot.counts[difficulty_index];
+	for (var index = 0; index < array_length(snapshot.sources); index++)
+	{
+		var source = snapshot.sources[index];
+		if (source.difficulties[difficulty_index]) array_push(sources, source);
 	}
 	var context = scr_level_progress_context(is_official, official_id, online_id, authored_uid, folder_name, legacy_name, fresh_identity);
 	save_path = context.path;
@@ -112,7 +165,6 @@ function scr_big_collectible_preview_load(info_path, objects_path, is_official =
 		var source = sources[index];
 		var tier = source.tier;
 		var identity = source.collectible_id;
-		model.counts[tier]++;
 		if ((identity == "" && enabled) || (identity != "" && variable_struct_exists(seen[tier], identity))) model.valid[tier] = false;
 		if (identity != "") variable_struct_set(seen[tier], identity, true);
 		ds_priority_add(ordered[tier], identity, source.distance);

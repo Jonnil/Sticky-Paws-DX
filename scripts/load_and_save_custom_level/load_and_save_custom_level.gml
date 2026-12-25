@@ -364,6 +364,7 @@ function scr_save_custom_level_json()
 			if (object == LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP || item_inside == LEVEL_OBJECT_ID.ID_ABILITY_DOUBLE_JUMP) global.ability_authored_items = true;
 		var signature_start_x = instance_exists(obj_level_player1_start) ? obj_level_player1_start.x : 0;
 		var signature_start_y = instance_exists(obj_level_player1_start) ? obj_level_player1_start.y : 0;
+		global.big_collectible_preview_snapshot = base64_encode(json_stringify(scr_big_collectible_preview_snapshot_build(online_content_metadata, signature_start_x, signature_start_y)));
 		global.big_collectible_authoring_signature = sha1_string_utf8(json_string + "|"
 			+ string(signature_start_x) + "," + string(signature_start_y) + "|"
 			+ string(obj_level_end.x) + "," + string(obj_level_end.y));
@@ -413,6 +414,7 @@ function scr_save_level_information()
 		if (authored_uid == "") authored_uid = global.big_collectible_level_id != "" ? global.big_collectible_level_id : scr_big_collectible_new_id();
 		global.big_collectible_level_id = authored_uid;
 		ini_write_string("info", "big_collectible_level_id", authored_uid);
+		ini_write_string("info", "big_collectible_preview_v1", global.big_collectible_preview_snapshot);
 
 		if (global.big_collectible_tiers_enabled)
 		{
