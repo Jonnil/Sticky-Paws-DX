@@ -117,42 +117,25 @@ function scr_character_select_menu_step()
 		arrow_offset = 125;
 
 		#region /* Start Game (run this code further up so that it takes priority) */
-		if (player_accept_selection[1] == 1)
-		&& (player_accept_selection[2] != 0)
-		&& (player_accept_selection[3] != 0)
-		&& (player_accept_selection[4] != 0)
-		&& (player_key_a_pressed[1] || keyboard_check_pressed(vk_space))
-		&& (player_menu[1] != "back_from_character_select")
-		&& (player_menu[1] != "manage_character")
-		&& (player_menu[1] != "online_character_list")
+		/* Preserve the original ordering rule across every configured seat. */
+		var start_from_player = false;
+		for (var start_player = 1; start_player <= global.max_players; start_player++)
+		{
+			if (player_accept_selection[start_player] != 1) continue;
+			if (player_menu[start_player] == "back_from_character_select"
+			|| player_menu[start_player] == "manage_character"
+			|| player_menu[start_player] == "online_character_list") continue;
+			if (!player_key_a_pressed[start_player] && !(start_player == 1 && keyboard_check_pressed(vk_space))) continue;
+			var can_start = true;
+			for (var other_player = 1; other_player <= global.max_players; other_player++)
+			{
+				if ((other_player < start_player && player_accept_selection[other_player] != -1)
+				|| (other_player > start_player && player_accept_selection[other_player] == 0)) can_start = false;
+			}
+			if (can_start) start_from_player = true;
+		}
 
-		|| (player_accept_selection[1] == -1)
-		&& (player_accept_selection[2] == 1)
-		&& (player_accept_selection[3] != 0)
-		&& (player_accept_selection[4] != 0)
-		&& (player_key_a_pressed[2])
-		&& (player_menu[2] != "back_from_character_select")
-		&& (player_menu[2] != "manage_character")
-		&& (player_menu[2] != "online_character_list")
-
-		|| (player_accept_selection[1] == -1)
-		&& (player_accept_selection[2] == -1)
-		&& (player_accept_selection[3] == 1)
-		&& (player_accept_selection[4] != 0)
-		&& (player_key_a_pressed[3])
-		&& (player_menu[3] != "back_from_character_select")
-		&& (player_menu[3] != "manage_character")
-		&& (player_menu[3] != "online_character_list")
-
-		|| (player_accept_selection[1] == -1)
-		&& (player_accept_selection[2] == -1)
-		&& (player_accept_selection[3] == -1)
-		&& (player_accept_selection[4] == 1)
-		&& (player_key_a_pressed[4])
-		&& (player_menu[4] != "back_from_character_select")
-		&& (player_menu[4] != "manage_character")
-		&& (player_menu[4] != "online_character_list")
-
+		if (start_from_player)
 		|| (player_start_game)
 		&& (point_in_rectangle(mouse_get_x, mouse_get_y, 0, play_the_game_text_y_lerp - 32, get_window_width, play_the_game_text_y_lerp + 32))
 		&& (mouse_check_button_released(mb_left))
@@ -557,7 +540,7 @@ function scr_character_select_menu_step()
 			
 			for(var i = 1; i <= global.max_players; i += 1)
 			{
-				player_key_a_pressed_back_from_character_select = player_key_a_pressed[i] && player_menu[i] == "back_from_character_select";
+				player_key_a_pressed_back_from_character_select = player_key_a_pressed_back_from_character_select || (player_key_a_pressed[i] && player_menu[i] == "back_from_character_select");
 			}
 
 			if (player_key_b_pressed[fixed_player])
