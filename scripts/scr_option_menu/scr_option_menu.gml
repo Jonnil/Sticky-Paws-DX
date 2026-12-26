@@ -3847,6 +3847,51 @@ function scr_option_multiplayer_settings_navigation()
 		key_down = false;
 		menu_delay = 3;
 	}
+	if (!open_dropdown && (key_left || key_right) && scr_multiplayer_can_assign_ports())
+	{
+		for (var index = 0; index < array_length(reported_ports); index++)
+		{
+			var entry = reported_ports[index];
+			if (menu != "controller_details_" + string(entry.port) || !entry.connected) continue;
+			scr_multiplayer_change_port_assignment(entry.port, key_right ? 1 : -1);
+			key_left = false;
+			key_right = false;
+			menu_delay = 3;
+			return;
+		}
+	}
+}
+
+function scr_multiplayer_can_assign_ports()
+{
+	return os_type == os_windows && os_browser == browser_not_a_browser
+		&& (global.max_players == 4 || global.local_players_experiment);
+}
+
+/* A preference is different from the port the automatic router happens to use. */
+function scr_multiplayer_port_assignment_choice(_port)
+{
+	for (var p = 1; p <= global.max_players; p++)
+	{
+		if (scr_windows_get_player_port_preference(p) == _port) return p;
+	}
+	return 0;
+}
+
+/* Keep a rejected choice visible so the player can continue to another seat. */
+function scr_multiplayer_change_port_assignment(_port, _step)
+{
+	var current = scr_multiplayer_port_assignment_choice(_port);
+	if (!variable_instance_exists(id, "controller_port_choice_port") || controller_port_choice_port != _port)
+	{
+		controller_port_choice_port = _port;
+		controller_port_choice = current;
+	}
+	controller_port_choice = (controller_port_choice + _step + global.max_players + 1) mod (global.max_players + 1);
+	var success = controller_port_choice == 0
+		? (current == 0 || scr_windows_set_player_port(current, -1))
+		: scr_windows_set_player_port(controller_port_choice, _port);
+	controller_port_assignment_error = success ? "" : scr_windows_get_player_port_error();
 }
 
 
@@ -3856,7 +3901,9 @@ function scr_multiplayer_reported_ports()
 	var result = [];
 	var windows = os_type == os_windows && os_browser == browser_not_a_browser;
 	var count = windows ? max(12, gamepad_get_device_count()) : gamepad_get_device_count();
-	var router = global.local_players_experiment && variable_global_exists("local_player_router")
+	var router_active = global.local_players_experiment || (variable_global_exists("local_player_manual_router_enabled")
+		&& global.local_player_manual_router_enabled);
+	var router = router_active && variable_global_exists("local_player_router")
 		? global.local_player_router : undefined;
 	for (var port = 0; port < count; port++)
 	{
@@ -3959,9 +4006,35 @@ function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_
 				+ " " + l10n_text("Player") + " " + string(entry.player);
 			if (entry.reserved && entry.connected) status += " - " + l10n_text("Release and press Start to reconnect");
 		}
+		if (entry.connected && scr_multiplayer_can_assign_ports())
+		{
+			var requested_player = scr_multiplayer_port_assignment_choice(port);
+			if (requested_player > 0 && scr_windows_player_port_waiting(requested_player))
+				status = l10n_text("Reserved for") + " " + l10n_text("Player") + " " + string(requested_player)
+					+ " - " + l10n_text("Release, press and release Start to activate");
+		}
 		var line = l10n_text("Port") + " " + string(port) + (type == "" ? "" : " (" + type + ")") + ": " + string(name) + " - " + status;
 		line = scr_multiplayer_wrap_details(line, text_width);
-		var row_height = ceil(string_height(line) * scale) + 16;
+		var can_assign = entry.connected && scr_multiplayer_can_assign_ports();
+		var selection_label = "";
+		var selection = "";
+		var selection_height = 0;
+		if (can_assign)
+		{
+			var choice = scr_multiplayer_port_assignment_choice(port);
+			if (variable_instance_exists(id, "controller_port_choice_port") && controller_port_choice_port == port
+			&& variable_instance_exists(id, "controller_port_assignment_error") && controller_port_assignment_error != "")
+				choice = controller_port_choice;
+			selection_label = scr_multiplayer_wrap_details(l10n_text("Assignment") + ":", text_width);
+			var choice_text = choice == 0 ? l10n_text("Automatic") : l10n_text("Player") + " " + string(choice);
+			selection = "< " + choice_text + " >";
+			if (string_width(selection) > text_width)
+				selection = "<   >\n" + scr_multiplayer_wrap_details(choice_text, text_width);
+			if (choice != scr_multiplayer_port_assignment_choice(port))
+				selection += "\n" + scr_multiplayer_wrap_details("(" + l10n_text("Not applied") + ")", text_width);
+			selection_height = ceil(string_height(selection_label) * scale) + ceil(string_height(selection) * scale) + 8;
+		}
+		var row_height = ceil(string_height(line) * scale) + selection_height + 16;
 		var row_menu = "controller_details_" + string(port);
 		if (!open_dropdown && !input_key && global.controls_used_for_navigation == "mouse"
 		&& point_in_rectangle(_mouse_x, _mouse_y, _draw_x, _draw_y, _gui_width - 20, _draw_y + row_height))
@@ -3974,9 +4047,40 @@ function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_
 			menu_cursor_y_position = _draw_y - menu_y_offset;
 			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), _draw_x - 26, _draw_y + min(20, row_height * 0.5), 1, 1, 0, c_white, 1);
 			global.option_default = -1;
-			global.option_description = l10n_text("Port numbers identify connections, not physical controllers.");
+			global.option_description = can_assign
+				? l10n_text("Use left and right to assign a player. Changes last until the game closes.")
+				: l10n_text("Port numbers identify connections, not physical controllers.");
+			if (can_assign && variable_instance_exists(id, "controller_port_choice_port") && controller_port_choice_port == port
+			&& variable_instance_exists(id, "controller_port_assignment_error") && controller_port_assignment_error != "")
+				global.option_description = l10n_text(controller_port_assignment_error);
 		}
-		if (!open_dropdown) scr_draw_text_outlined(_draw_x, _draw_y, line, scale, c_menu_outline, c_menu_fill, 1);
+		if (!open_dropdown)
+		{
+			scr_draw_text_outlined(_draw_x, _draw_y, line, scale, c_menu_outline, c_menu_fill, 1);
+			if (can_assign)
+			{
+				var selection_label_y = _draw_y + ceil(string_height(line) * scale) + 4;
+				var selection_y = selection_label_y + ceil(string_height(selection_label) * scale);
+				scr_draw_text_outlined(_draw_x, selection_label_y, selection_label, scale, c_menu_outline, c_menu_fill, 1);
+				scr_draw_text_outlined(_draw_x, selection_y, selection, scale, c_menu_outline, c_menu_fill, 1);
+				var right_arrow = string_pos(">", selection);
+				var left_end = _draw_x + string_width("<") * scale;
+				var right_start = _draw_x + string_width(string_copy(selection, 1, right_arrow - 1)) * scale;
+				var right_end = right_start + string_width(">") * scale;
+				if (!input_key && can_navigate && menu_delay == 0 && menu_joystick_delay == 0
+				&& global.controls_used_for_navigation == "mouse" && mouse_check_button_released(mb_left))
+				{
+					var arrow_bottom = selection_y + ceil(string_height("<") * scale);
+					var left_clicked = point_in_rectangle(_mouse_x, _mouse_y, _draw_x - 4, selection_y, left_end + 4, arrow_bottom);
+					var right_clicked = point_in_rectangle(_mouse_x, _mouse_y, right_start - 4, selection_y, right_end + 4, arrow_bottom);
+					if (left_clicked || right_clicked)
+					{
+						scr_multiplayer_change_port_assignment(port, right_clicked ? 1 : -1);
+						menu_delay = 3;
+					}
+				}
+			}
+		}
 		_draw_y += row_height;
 	}
 	draw_set_valign(fa_middle);

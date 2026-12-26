@@ -1072,7 +1072,7 @@ function scr_windows_select_controller_family(_family, _ports, _active, _connect
 	return _family;
 }
 
-function scr_windows_experimental_route(_state, _active, _connected, _guid, _confirm, _first, _end)
+function scr_windows_experimental_route(_state, _active, _connected, _guid, _confirm, _neutral, _first, _end)
 {
 	var _count = array_length(_active) - 1;
 	var _ports = _state.ports;
@@ -1080,6 +1080,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 	var _live = _state.live;
 	var _waiting = _state.waiting;
 	var _armed = _state.armed;
+	var _preferences = _state.preferences;
 	var _used = array_create(12, false);
 
 	/* Drop unjoined seats on disconnect. Joined seats retain their ownership. */
@@ -1093,7 +1094,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 			if (_live[_p] || _waiting[_p]) _armed[_p] = -1;
 			_live[_p] = false;
 			_waiting[_p] = false;
-			if (!_active[_p])
+			if (!_active[_p] && _preferences[_p] < 0)
 			{
 				_ports[_p] = -1;
 				_owners[_p] = "";
@@ -1114,7 +1115,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 		{
 			_candidate = _port;
 		}
-		else if (_owners[_p] != "")
+		else if (_owners[_p] != "" && _preferences[_p] < 0)
 		{
 			var _matches = 0;
 			for (var _s = _first; _s < _end; _s++)
@@ -1159,7 +1160,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 
 	for (var _p = 1; _p <= _count; _p++)
 	{
-		if (_waiting[_p] && !_confirm[_ports[_p]])
+		if (_waiting[_p] && !_confirm[_ports[_p]] && _neutral[_ports[_p]])
 		{
 			_live[_p] = true;
 			_waiting[_p] = false;
@@ -1172,7 +1173,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 		if (!_connected[_s] || _used[_s]) continue;
 		for (var _p = 1; _p <= _count; _p++)
 		{
-			if (_ports[_p] >= 0) continue;
+			if (_ports[_p] >= 0 || _preferences[_p] >= 0) continue;
 			_ports[_p] = _s;
 			_owners[_p] = _guid[_s];
 			_live[_p] = true;
@@ -1210,6 +1211,166 @@ function scr_any_player_gamepad_action_pressed(_action)
 	return false;
 }
 
+/* Port numbers are session-only. They identify runner slots, not a physical
+   controller across reconnects or a future launch. */
+function scr_windows_get_player_port_preference(_player)
+{
+	if (!variable_global_exists("local_player_router")) return -1;
+	var _state = global.local_player_router;
+	if (_player < 1 || _player >= array_length(_state.preferences)) return -1;
+	return _state.preferences[_player];
+}
+
+function scr_windows_player_port_waiting(_player)
+{
+	if (!variable_global_exists("local_player_router")) return false;
+	var _state = global.local_player_router;
+	return _player >= 1 && _player < array_length(_state.preferences)
+		&& _state.preferences[_player] >= 0 && !_state.live[_player];
+}
+
+/* The established four-seat router stays unchanged until a manual choice. */
+function scr_windows_prepare_manual_router()
+{
+	if (variable_global_exists("local_player_router")
+	&& (global.local_players_experiment || (variable_global_exists("local_player_manual_router_enabled") && global.local_player_manual_router_enabled))) return;
+	var _count = global.max_players + 1;
+	var _state = {
+		family: global.player_slot[1] < 4 ? 0 : 1,
+		ports: array_create(_count, -1),
+		preferences: array_create(_count, -1),
+		owners: array_create(_count, ""),
+		live: array_create(_count, false),
+		waiting: array_create(_count, false),
+		armed: array_create(_count, -1),
+		output: array_create(_count, -1),
+		connected: array_create(12, false)
+	};
+	for (var _p = 1; _p < _count; _p++)
+	{
+		var _port = global.player_slot[_p];
+		if (_port < 0 || _port >= 12) continue;
+		var _connected = gamepad_is_connected(_port);
+		var _reserved = variable_global_exists("local_player_legacy_reserved") && global.local_player_legacy_reserved[_p];
+		if (!_connected && !_reserved) continue;
+		_state.ports[_p] = _port;
+		if (_reserved && variable_global_exists("local_player_legacy_owner_guid")) _state.owners[_p] = global.local_player_legacy_owner_guid[_p];
+		_state.live[_p] = _connected;
+		if (_connected)
+		{
+			var _id = gamepad_get_guid(_port);
+			if (string_length(_id) == 32 && _id != "00000000000000000000000000000000") _state.owners[_p] = _id;
+			_state.output[_p] = _port;
+		}
+	}
+	global.local_player_router = _state;
+}
+
+function scr_windows_get_player_port_error()
+{
+	if (!variable_global_exists("local_player_port_error")) return "";
+	return global.local_player_port_error;
+}
+
+/* Changing input family is explicit and limited to a sole joined owner.
+   Other joined players and their disconnected reservations must never move. */
+function scr_windows_set_player_port(_player, _port)
+{
+	global.local_player_port_error = "";
+	if (os_type != os_windows || !(global.max_players == 4 || global.local_players_experiment)
+	|| _player < 1 || _player > global.max_players || _port < -1 || _port >= 12)
+	{
+		global.local_player_port_error = "Controller selection is unavailable.";
+		return false;
+	}
+	if (_port == -1 && !variable_global_exists("local_player_router")) return true;
+	if (!window_has_focus() && _port >= 0)
+	{
+		global.local_player_port_error = "Choose a connected controller.";
+		return false;
+	}
+	scr_windows_prepare_manual_router();
+	var _state = global.local_player_router;
+	if (_port == -1)
+	{
+		_state.preferences[_player] = -1;
+		/* An unjoined pending transfer can return to automatic allocation.
+		   A joined player's reservation stays intact until explicitly reclaimed. */
+		if (!global.player_can_play[_player] && !_state.live[_player])
+		{
+			_state.ports[_player] = -1;
+			_state.owners[_player] = "";
+			_state.waiting[_player] = false;
+			_state.armed[_player] = -1;
+		}
+		return true;
+	}
+	if (!window_has_focus() || !gamepad_is_connected(_port))
+	{
+		global.local_player_port_error = "Choose a connected controller.";
+		return false;
+	}
+	var _family = _port < 4 ? 0 : 1;
+	if (_family != _state.family)
+	{
+		for (var _p = 1; _p <= global.max_players; _p++)
+		{
+			if (_p != _player && global.player_can_play[_p] && _state.ports[_p] >= 0)
+			{
+				global.local_player_port_error = "Leave the other players before changing controller type.";
+				return false;
+			}
+		}
+	}
+	else
+	{
+		for (var _p = 1; _p <= global.max_players; _p++)
+		{
+			if (_p != _player && global.player_can_play[_p] && _state.ports[_p] == _port)
+			{
+				global.local_player_port_error = "That controller is already used by another player.";
+				return false;
+			}
+		}
+	}
+	if (_family != _state.family)
+	{
+		_state.family = _family;
+		_state.ports = array_create(global.max_players + 1, -1);
+		_state.preferences = array_create(global.max_players + 1, -1);
+		_state.owners = array_create(global.max_players + 1, "");
+		_state.live = array_create(global.max_players + 1, false);
+		_state.waiting = array_create(global.max_players + 1, false);
+		_state.armed = array_create(global.max_players + 1, -1);
+	}
+	else
+	{
+		/* A port may have been automatically allocated to an unjoined seat. */
+		for (var _p = 1; _p <= global.max_players; _p++)
+		{
+			if (_p != _player && _state.ports[_p] == _port)
+			{
+				_state.ports[_p] = -1;
+				_state.preferences[_p] = -1;
+				_state.owners[_p] = "";
+				_state.live[_p] = false;
+				_state.waiting[_p] = false;
+				_state.armed[_p] = -1;
+			}
+		}
+	}
+	var _id = gamepad_get_guid(_port);
+	_state.ports[_player] = _port;
+	_state.preferences[_player] = _port;
+	_state.owners[_player] = (string_length(_id) == 32 && _id != "00000000000000000000000000000000") ? _id : "";
+	/* A fresh Start release, press and release confirms a deliberate transfer. */
+	_state.live[_player] = false;
+	_state.waiting[_player] = false;
+	_state.armed[_player] = -1;
+	global.local_player_manual_router_enabled = true;
+	return true;
+}
+
 function scr_windows_route_experimental_slots()
 {
 	if (!window_has_focus()) return;
@@ -1218,6 +1379,7 @@ function scr_windows_route_experimental_slots()
 		global.local_player_router = {
 			family: -1,
 			ports: array_create(global.max_players + 1, -1),
+			preferences: array_create(global.max_players + 1, -1),
 			owners: array_create(global.max_players + 1, ""),
 			live: array_create(global.max_players + 1, false),
 			waiting: array_create(global.max_players + 1, false),
@@ -1230,6 +1392,7 @@ function scr_windows_route_experimental_slots()
 	var _connected = array_create(12, false);
 	var _guid = array_create(12, "");
 	var _confirm = array_create(12, false);
+	var _neutral = array_create(12, true);
 	for (var _s = 0; _s < 12; _s++)
 	{
 		_connected[_s] = gamepad_is_connected(_s);
@@ -1239,9 +1402,23 @@ function scr_windows_route_experimental_slots()
 			var _id = gamepad_get_guid(_s);
 			if (string_length(_id) == 32 && _id != "00000000000000000000000000000000") _guid[_s] = _id;
 			_confirm[_s] = gamepad_button_check(_s, gp_start);
+			var _buttons = [gp_face1, gp_face2, gp_face3, gp_face4, gp_padu, gp_padd, gp_padl, gp_padr,
+				gp_select, gp_shoulderl, gp_shoulderr, gp_shoulderlb, gp_shoulderrb, gp_stickl, gp_stickr];
+			for (var _b = 0; _b < array_length(_buttons); _b++)
+			{
+				if (gamepad_button_check(_s, _buttons[_b])) _neutral[_s] = false;
+			}
+			if (abs(gamepad_axis_value(_s, gp_axislh)) > 0.3 || abs(gamepad_axis_value(_s, gp_axislv)) > 0.3
+			|| abs(gamepad_axis_value(_s, gp_axisrh)) > 0.3 || abs(gamepad_axis_value(_s, gp_axisrv)) > 0.3) _neutral[_s] = false;
 		}
 	}
-	var _family = scr_windows_select_controller_family(_state.family, _state.ports, global.player_can_play, _connected);
+	var _manual_family_reserved = false;
+	for (var _p = 1; _p <= global.max_players; _p++)
+	{
+		if (_state.preferences[_p] >= 0) _manual_family_reserved = true;
+	}
+	var _family = _manual_family_reserved ? _state.family
+		: scr_windows_select_controller_family(_state.family, _state.ports, global.player_can_play, _connected);
 	if (_family != _state.family)
 	{
 		/* Selection changes only after every joined controller has let go of
@@ -1255,7 +1432,7 @@ function scr_windows_route_experimental_slots()
 	}
 	var _first = _family == 0 ? 0 : 4;
 	var _end = _family == 0 ? 4 : 12;
-	scr_windows_experimental_route(_state, global.player_can_play, _connected, _guid, _confirm, _first, _end);
+	scr_windows_experimental_route(_state, global.player_can_play, _connected, _guid, _confirm, _neutral, _first, _end);
 	var _changed = false;
 	var _pause_owner_lost = false;
 	for (var _p = 1; _p <= global.max_players; _p++)
@@ -1324,6 +1501,8 @@ function scr_windows_route_controller_slots()
 		_connected[_slot] = gamepad_is_connected(_slot);
 		if (_connected[_slot] != _seen[_slot]) _changed = true;
 	}
+	global.local_player_legacy_reserved = _reserved;
+	global.local_player_legacy_owner_guid = _owner_guid;
 	if (!_changed) return;
 
 	var _guid = array_create(12, "");
@@ -1344,6 +1523,7 @@ function scr_windows_route_controller_slots()
 		if (_connected[_port] || !_reserved[_p]) _owner_guid[_p] = _guid[_port];
 	}
 	array_copy(_seen, 0, _connected, 0, 12);
+	global.local_player_legacy_owner_guid = _owner_guid;
 	set_controller_sprites_to_use();
 }
 
