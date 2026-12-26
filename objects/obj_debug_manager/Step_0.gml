@@ -36,7 +36,7 @@ if (global.local_players_experiment)
 			gp_shoulderl, gp_shoulderr, gp_shoulderlb, gp_shoulderrb, gp_padu, gp_padd, gp_padl, gp_padr];
 		var button_names = ["face1", "face2", "face3", "face4", "Start", "Select",
 			"LB", "RB", "LT", "RT", "Up", "Down", "Left", "Right"];
-		for (var port = 4; port < 12; port++)
+		for (var port = 0; port < 12; port++)
 		{
 			if (!gamepad_is_connected(port)) continue;
 			for (var button = 0; button < array_length(buttons); button++)

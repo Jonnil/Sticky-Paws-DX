@@ -1429,5 +1429,5 @@ Grants Double Jump to all players,2026-12-11,Grants Double Jump to all players,G
 This level needs a newer version of Sticky Paws.,2026-12-11,This level needs a newer version of Sticky Paws.,Den här banan behöver en nyare version av Sticky Paws.,,,,,
 Show All Player Slots,,Show All Player Slots,Visa Alla Spelarplatser,,,,,
 "Show every player slot. When off, show joined players, connected controllers and players with an assigned keyboard Accept key.",,"Show every player slot. When off, show joined players, connected controllers and players with an assigned keyboard Accept key.","Visa alla spelarplatser. När alternativet är av visas spelare som har gått med, anslutna handkontroller och spelare med en tilldelad Acceptera-tangent på tangentbordet.",,,,,
-Experimental 8 Players,,Experimental 8 Players,Experimentellt läge för 8 spelare,,,,,
-Restart to apply. Uses DirectInput only and ignores XInput controllers. Controller support is unverified.,,Restart to apply. Uses DirectInput only and ignores XInput controllers. Controller support is unverified.,Starta om för att tillämpa. Använder endast DirectInput och ignorerar XInput-handkontroller. Stödet för handkontroller är inte verifierat.,,,,,
+Up to 8 Players,,Up to 8 Players,Upp Till 8 Spelare,,,,,
+Restart to apply. Uses DirectInput or up to four XInput controllers at a time.,,Restart to apply. Uses DirectInput or up to four XInput controllers at a time.,Starta om för att tillämpa. Använder DirectInput eller upp till fyra XInput-handkontroller åt gången.,,,,,

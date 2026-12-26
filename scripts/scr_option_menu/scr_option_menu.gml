@@ -2548,8 +2548,8 @@ function scr_option_menu()
 			if (os_type == os_windows && os_browser == browser_not_a_browser)
 			{
 				global.experimental_eight_player_setting = draw_menu_checkmark(390, player_labels_y,
-					l10n_text("Experimental 8 Players"), "experimental_eight_players", global.experimental_eight_player_setting, false,
-					l10n_text("Restart to apply. Uses DirectInput only and ignores XInput controllers. Controller support is unverified."));
+					l10n_text("Up to 8 Players"), "experimental_eight_players", global.experimental_eight_player_setting, false,
+					l10n_text("Restart to apply. Uses DirectInput or up to four XInput controllers at a time."));
 				/* The dropdown caption is drawn above its button, so leave room for it. */
 				player_labels_y += max(80, 76 - sprite_get_yoffset(spr_menu_button)
 					+ ceil(string_height(l10n_text("Player Labels")) * global.default_text_size * 0.75 * 0.5));

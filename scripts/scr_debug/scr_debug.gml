@@ -1045,10 +1045,34 @@ function scr_windows_plan_controller_slots(_current, _active, _seen, _connected,
 	return _next;
 }
 
-/* Eight-seat Windows experiment. DirectInput only: XInput may expose the same
-   physical devices. The state machine below is also exercised by the simulator. */
+/* Eight-seat Windows routing keeps input families exclusive because a physical
+   controller may be exposed by both APIs. The simulator exercises these rules. */
 // BEGIN LOCAL PLAYER ROUTER
-function scr_windows_experimental_route(_state, _active, _connected, _guid, _confirm)
+function scr_windows_select_controller_family(_family, _ports, _active, _connected)
+{
+	/* A joined controller keeps its family, including while disconnected. */
+	for (var _p = 1; _p < array_length(_active); _p++)
+	{
+		if (_active[_p] && _ports[_p] >= 0) return _family;
+	}
+	/* Do not change families while any previously selected device is connected. */
+	var _first = _family == 0 ? 0 : 4;
+	var _end = _family == 0 ? 4 : 12;
+	if (_family >= 0)
+	{
+		for (var _s = _first; _s < _end; _s++)
+		{
+			if (_connected[_s]) return _family;
+		}
+	}
+	/* Preserve the eight-port DirectInput route. Fall back to XInput when it
+	   is the only family exposed by the runner. Never read both at once. */
+	for (var _s = 4; _s < 12; _s++) if (_connected[_s]) return 1;
+	for (var _s = 0; _s < 4; _s++) if (_connected[_s]) return 0;
+	return _family;
+}
+
+function scr_windows_experimental_route(_state, _active, _connected, _guid, _confirm, _first, _end)
 {
 	var _count = array_length(_active) - 1;
 	var _ports = _state.ports;
@@ -1062,7 +1086,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 	for (var _p = 1; _p <= _count; _p++)
 	{
 		var _port = _ports[_p];
-		if (_port < 4) continue;
+		if (_port < _first || _port >= _end) continue;
 		var _same = _connected[_port] && (_owners[_p] == "" || _guid[_port] == _owners[_p]);
 		if (!_same)
 		{
@@ -1084,7 +1108,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 	for (var _p = 1; _p <= _count; _p++)
 	{
 		var _port = _ports[_p];
-		if (_port < 4 || _live[_p]) continue;
+		if (_port < _first || _port >= _end || _live[_p]) continue;
 		var _candidate = -1;
 		if (_connected[_port] && (_owners[_p] == "" || _guid[_port] == _owners[_p]))
 		{
@@ -1093,7 +1117,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 		else if (_owners[_p] != "")
 		{
 			var _matches = 0;
-			for (var _s = 4; _s < 12; _s++)
+			for (var _s = _first; _s < _end; _s++)
 			{
 				if (_connected[_s] && _guid[_s] == _owners[_p])
 				{
@@ -1108,7 +1132,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 			}
 			if (_matches != 1 || _owner_count != 1) _candidate = -1;
 		}
-		if (_candidate < 4 || (_candidate != _port && _used[_candidate]))
+		if (_candidate < _first || _candidate >= _end || (_candidate != _port && _used[_candidate]))
 		{
 			_armed[_p] = -1;
 			continue;
@@ -1142,13 +1166,13 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 		}
 	}
 
-	/* Allocate only unclaimed DirectInput ports. Each port has one owner. */
-	for (var _s = 4; _s < 12; _s++)
+	/* Allocate only unclaimed ports in the selected family. */
+	for (var _s = _first; _s < _end; _s++)
 	{
 		if (!_connected[_s] || _used[_s]) continue;
 		for (var _p = 1; _p <= _count; _p++)
 		{
-			if (_ports[_p] >= 4) continue;
+			if (_ports[_p] >= 0) continue;
 			_ports[_p] = _s;
 			_owners[_p] = _guid[_s];
 			_live[_p] = true;
@@ -1192,6 +1216,7 @@ function scr_windows_route_experimental_slots()
 	if (!variable_global_exists("local_player_router"))
 	{
 		global.local_player_router = {
+			family: -1,
 			ports: array_create(global.max_players + 1, -1),
 			owners: array_create(global.max_players + 1, ""),
 			live: array_create(global.max_players + 1, false),
@@ -1205,7 +1230,7 @@ function scr_windows_route_experimental_slots()
 	var _connected = array_create(12, false);
 	var _guid = array_create(12, "");
 	var _confirm = array_create(12, false);
-	for (var _s = 4; _s < 12; _s++)
+	for (var _s = 0; _s < 12; _s++)
 	{
 		_connected[_s] = gamepad_is_connected(_s);
 		if (_connected[_s])
@@ -1216,13 +1241,27 @@ function scr_windows_route_experimental_slots()
 			_confirm[_s] = gamepad_button_check(_s, gp_start);
 		}
 	}
-	scr_windows_experimental_route(_state, global.player_can_play, _connected, _guid, _confirm);
+	var _family = scr_windows_select_controller_family(_state.family, _state.ports, global.player_can_play, _connected);
+	if (_family != _state.family)
+	{
+		/* Selection changes only after every joined controller has let go of
+		   its reservation. Clear unjoined seats before switching families. */
+		_state.family = _family;
+		_state.ports = array_create(global.max_players + 1, -1);
+		_state.owners = array_create(global.max_players + 1, "");
+		_state.live = array_create(global.max_players + 1, false);
+		_state.waiting = array_create(global.max_players + 1, false);
+		_state.armed = array_create(global.max_players + 1, -1);
+	}
+	var _first = _family == 0 ? 0 : 4;
+	var _end = _family == 0 ? 4 : 12;
+	scr_windows_experimental_route(_state, global.player_can_play, _connected, _guid, _confirm, _first, _end);
 	var _changed = false;
 	var _pause_owner_lost = false;
 	for (var _p = 1; _p <= global.max_players; _p++)
 	{
 		if (global.pause && room == rm_pause && global.pause_player == _p - 1
-		&& global.player_slot[_p] >= 4 && _state.output[_p] < 0) _pause_owner_lost = true;
+		&& global.player_slot[_p] >= 0 && _state.output[_p] < 0) _pause_owner_lost = true;
 		if (global.player_slot[_p] != _state.output[_p])
 		{
 			global.player_slot[_p] = _state.output[_p];
@@ -1235,7 +1274,7 @@ function scr_windows_route_experimental_slots()
 	{
 		for (var _p = 1; _p <= global.max_players; _p++)
 		{
-			if (global.player_can_play[_p] && global.player_slot[_p] >= 4)
+			if (global.player_can_play[_p] && global.player_slot[_p] >= 0)
 			{
 				global.pause_player = _p - 1;
 				break;

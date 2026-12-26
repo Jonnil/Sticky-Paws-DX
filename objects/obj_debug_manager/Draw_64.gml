@@ -54,26 +54,26 @@ if (global.local_players_experiment && local_player_overlay)
 		}
 		return _line + "...";
 	};
-	var ignored_xinput = "";
-	var unassigned_direct = "";
+	var family = is_undefined(router) ? -1 : router.family;
+	var ignored = "";
+	var unassigned = "";
 	for (var port = 0; port < 12; port++)
 	{
 		if (!gamepad_is_connected(port)) continue;
-		if (port < 4)
+		var in_family = (family == 0 && port < 4) || (family == 1 && port >= 4);
+		if (!in_family)
 		{
-			ignored_xinput += (ignored_xinput == "" ? "" : ", ") + string(port);
+			ignored += (ignored == "" ? "" : ", ") + string(port);
 			continue;
 		}
 		var assigned = false;
-		if (!is_undefined(router))
+		for (var p = 1; p <= global.max_players; p++)
 		{
-			for (var p = 1; p <= global.max_players; p++)
-			{
-				if (router.ports[p] == port) assigned = true;
-			}
+			if (router.ports[p] == port) assigned = true;
 		}
-		if (!assigned) unassigned_direct += (unassigned_direct == "" ? "" : ", ") + string(port);
+		if (!assigned) unassigned += (unassigned == "" ? "" : ", ") + string(port);
 	}
+
 	draw_set_font(-1);
 	draw_set_alpha(0.85);
 	draw_set_color(c_black);
@@ -83,12 +83,12 @@ if (global.local_players_experiment && local_player_overlay)
 	draw_set_halign(fa_left);
 	draw_set_valign(fa_top);
 	draw_text(24, 16, fit_line("Local players | F8 to close | Instances: " + string(instance_number(obj_player)), fit_width));
-	draw_text(24, 16 + line_height, fit_line("DirectInput only. Ignored XInput ports: " + (ignored_xinput == "" ? "none" : ignored_xinput), fit_width));
+	draw_text(24, 16 + line_height, fit_line("Selected: " + (family == 0 ? "XInput" : (family == 1 ? "DirectInput" : "none")) + " | Ignored other ports: " + (ignored == "" ? "none" : ignored), fit_width));
 	for (var p = 1; p <= global.max_players; p++)
 	{
 		var port = is_undefined(router) ? -1 : router.ports[p];
 		var detail = "no controller assigned";
-		if (port >= 4 && port < 12)
+		if (port >= 0 && port < 12)
 		{
 			if (!gamepad_is_connected(port)) detail = "port " + string(port) + " reserved, disconnected";
 			else if (router.waiting[p]) detail = "port " + string(port) + " reserved, release Start";
@@ -98,7 +98,7 @@ if (global.local_players_experiment && local_player_overlay)
 		}
 		draw_text(24, 16 + line_height * (p + 1), fit_line("P" + string(p) + (global.player_can_play[p] ? " joined  " : " not joined  ") + detail, fit_width));
 	}
-	draw_text(24, 16 + line_height * (global.max_players + 2), fit_line("Unassigned DirectInput ports: " + (unassigned_direct == "" ? "none" : unassigned_direct), fit_width));
+	draw_text(24, 16 + line_height * (global.max_players + 2), fit_line("Unassigned selected-family ports: " + (unassigned == "" ? "none" : unassigned), fit_width));
 	draw_text(24, 16 + line_height * (global.max_players + 3), fit_line(window_has_focus() ? "Ports are not physical device identities." : "Window unfocused: controller state may be stale.", fit_width));
 	draw_set_halign(saved_halign);
 	draw_set_valign(saved_valign);
