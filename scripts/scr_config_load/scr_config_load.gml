@@ -338,7 +338,7 @@ function scr_config_load()
 		if (ini_key_exists("config", "show_prompt_when_changing_to_gamepad")){global.show_prompt_when_changing_to_gamepad = ini_read_real("config", "show_prompt_when_changing_to_gamepad", 1);}
 		if (ini_key_exists("config", "show_prompt_when_changing_to_keyboard_and_mouse")){global.show_prompt_when_changing_to_keyboard_and_mouse = ini_read_real("config", "show_prompt_when_changing_to_keyboard_and_mouse", 1);}
 		if (ini_key_exists("config", "always_show_gamepad_buttons")){global.always_show_gamepad_buttons = ini_read_real("config", "always_show_gamepad_buttons", 0);}
-		if (ini_key_exists("config", "character_select_show_all_slots")){global.character_select_show_all_slots = ini_read_real("config", "character_select_show_all_slots", 1) != 0;}
+		if (ini_key_exists("config", "character_select_show_all_slots")){global.character_select_show_all_slots = ini_read_real("config", "character_select_show_all_slots", 0) != 0;}
 
 		ini_close(); /* Don't commit the save data on Switch, this is only temporary! */
 	}

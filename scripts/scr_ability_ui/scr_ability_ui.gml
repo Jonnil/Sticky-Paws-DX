@@ -1,13 +1,23 @@
-function scr_ability_draw_action_glyph(player_action, what_player, xx, yy, scale = 0.5)
+function scr_ability_draw_binding(binding, player, xx, yy, scale, alpha)
 {
-	if (player_action == action.double_jump && global.player_double_jump_uses_jump_key[what_player]) player_action = action.jump;
-	var key = global.player_[inp.key][what_player][1][player_action];
-	var button = global.player_[inp.gp][what_player][1][player_action];
-	if (key == noone) key = global.player_[inp.key][what_player][2][player_action];
-	if (button == noone) button = global.player_[inp.gp][what_player][2][player_action];
-	if (global.controls_used_for_navigation != "gamepad" && key == noone)
-		draw_sprite_ext(spr_keyboard_keys_none,0,xx,yy,scale,scale,0,c_white,1);
-	else scr_draw_input_glyph(key,button,xx,yy,scale,1,what_player);
+	if (binding.kind == inp.gp)
+	{
+		scr_draw_gamepad_buttons(binding.key,xx,yy,scale,c_white,alpha,1,1,player,binding.sprite);
+		return;
+	}
+	var frame = -1;
+	switch (binding.key)
+	{
+		case MOUSE_BUTTON_VALUE.MOUSEB_LEFT: frame = 1; break;
+		case MOUSE_BUTTON_VALUE.MOUSEB_MIDDLE: frame = 2; break;
+		case MOUSE_BUTTON_VALUE.MOUSEB_RIGHT: frame = 3; break;
+		case MOUSE_BUTTON_VALUE.MOUSEB_SIDE1: frame = 4; break;
+		case MOUSE_BUTTON_VALUE.MOUSEB_SIDE2: frame = 5; break;
+		case MOUSE_BUTTON_VALUE.MOUSEWHEEL_DOWN: frame = 6; break;
+		case MOUSE_BUTTON_VALUE.MOUSEWHEEL_UP: frame = 7; break;
+	}
+	if (frame >= 0) draw_sprite_ext(spr_mouse_buttons,frame,xx,yy,scale,scale,0,c_white,alpha);
+	else draw_sprite_ext(spr_keyboard_keys,binding.key,xx,yy,scale,scale,0,c_white,alpha);
 }
 
 function scr_ability_instruction_layout(what_player, max_width, show_player = false)
@@ -22,12 +32,15 @@ function scr_ability_instruction_layout(what_player, max_width, show_player = fa
 
 function scr_ability_instruction_draw(layout, center_x, center_y)
 {
+	var actual_action = global.player_double_jump_uses_jump_key[layout.player] ? action.jump : action.double_jump;
+	var binding = scr_ability_notice_binding(layout.player,actual_action);
+	if (is_undefined(binding)) return;
 	var left = center_x-layout.width*0.5;
 	draw_set_halign(fa_left);
 	draw_set_valign(fa_middle);
 	if (layout.label != "")
 		scr_draw_text_outlined(left,center_y,layout.label,layout.scale,c_black,c_white,1);
-	scr_ability_draw_action_glyph(action.double_jump,layout.player,left+layout.label_width+16,center_y,0.5);
+	scr_ability_draw_binding(binding,layout.player,left+layout.label_width+16,center_y,0.5,1);
 	var text_x = left+layout.label_width+48+layout.metrics.widest_line_width*0.5;
 	var yy = center_y-layout.metrics.text_height*0.5+layout.metrics.line_box_height*0.5;
 	draw_set_halign(fa_center);
@@ -38,95 +51,148 @@ function scr_ability_instruction_draw(layout, center_x, center_y)
 	}
 }
 
-/* Step and Draw share the same measured card and Continue hit rectangle. */
-function scr_ability_notice_layout()
+/* Only show controls that the player can currently use. */
+function scr_ability_notice_binding(player,player_action)
 {
-	var width = min(780,display_get_gui_width()-48);
-	var cx = display_get_gui_width()*0.5;
-	var left = cx-width*0.5;
-	var active_players = 0;
-	for (var p = 1; p <= global.max_players; p++) if (global.player_can_play[p]) active_players++;
-	var rows = [];
-	var row_height = 0;
-	for (var p = 1; p <= global.max_players; p++)
+	var port = scr_controller_player_port(player);
+	var connected = port >= 0 && gamepad_is_connected(port);
+	var binding = scr_control_prompt_binding(player,player_action);
+	if (!is_undefined(binding))
 	{
-		if (!global.player_can_play[p] && p != global.ability_notice_player) continue;
-		var layout = scr_ability_instruction_layout(p,width-240,active_players > 1);
-		array_push(rows,layout);
-		row_height += layout.height;
+		if (binding.kind == inp.gp && connected) return binding;
+		if (binding.kind == inp.key && global.enable_keyboard_and_mouse_settings) return binding;
 	}
-	var height = max(272,220+row_height);
-	var top = max(24,(display_get_gui_height()-height)*0.5);
-	return {width:width, center_x:cx, left:left, top:top, height:height,
-		rows:rows, row_height:row_height, button_left:cx-185,
-		button_top:top+height-64, button_width:370, button_height:42};
+	if (connected)
+	{
+		var button = global.player_[inp.gp][player][1][player_action];
+		if (button == noone) button = global.player_[inp.gp][player][2][player_action];
+		if (button != noone) return {kind:inp.gp,key:button,sprite:global.what_controller_sprites_to_use[player]};
+	}
+	if (global.enable_keyboard_and_mouse_settings)
+	{
+		var key = global.player_[inp.key][player][1][player_action];
+		if (key == noone) key = global.player_[inp.key][player][2][player_action];
+		if (key != noone) return {kind:inp.key,key:key,sprite:spr_keyboard_keys};
+	}
+	return undefined;
 }
 
-/* Mouse-bound Accept belongs to the button hit test, not a global dismissal. */
-function scr_ability_notice_accept_input(hold, what_player, keyboard_available)
+/* Match the gameplay hint's device and icon, omitting unassigned controls. */
+function scr_ability_notice_groups()
 {
-	var accepted = scr_key_initialize(false,hold,what_player,action.accept);
-	var key1 = global.player_[inp.key][what_player][1][action.accept];
-	var key2 = global.player_[inp.key][what_player][2][action.accept];
-	var button1 = global.player_[inp.gp][what_player][1][action.accept];
-	var button2 = global.player_[inp.gp][what_player][2][action.accept];
-	var slot = global.player_slot[what_player];
-	var keyboard_accepted = false;
-	if (keyboard_available)
+	var groups = [];
+	for (var p = 1; p <= global.max_players; p++)
 	{
-		var keys = [key1,key2];
-		for (var index = 0; index < array_length(keys); index++)
+		if (!global.player_can_play[p]) continue;
+		var player_action = global.player_double_jump_uses_jump_key[p] ? action.jump : action.double_jump;
+		var binding = scr_ability_notice_binding(p,player_action);
+		if (is_undefined(binding)) continue;
+		var index = -1;
+		for (var g = 0; g < array_length(groups); g++)
 		{
-			switch (keys[index])
+			if (groups[g].kind == binding.kind && groups[g].key == binding.key && groups[g].sprite == binding.sprite)
 			{
-				case noone:
-				case MOUSE_BUTTON_VALUE.MOUSEB_LEFT:
-				case MOUSE_BUTTON_VALUE.MOUSEB_MIDDLE:
-				case MOUSE_BUTTON_VALUE.MOUSEB_RIGHT:
-				case MOUSE_BUTTON_VALUE.MOUSEB_SIDE1:
-				case MOUSE_BUTTON_VALUE.MOUSEB_SIDE2:
-				case MOUSE_BUTTON_VALUE.MOUSEWHEEL_DOWN:
-				case MOUSE_BUTTON_VALUE.MOUSEWHEEL_UP: break;
-				default: keyboard_accepted = keyboard_accepted || _keyboard_button(keys[index],hold); break;
+				index = g;
+				break;
 			}
 		}
+		if (index < 0)
+		{
+			index = array_length(groups);
+			array_push(groups,{kind:binding.kind,key:binding.key,sprite:binding.sprite,players:[]});
+		}
+		array_push(groups[index].players,p);
 	}
-	var non_mouse = keyboard_accepted
-		|| _gamepad_button(button1,hold,slot) || _gamepad_button(button2,hold,slot)
-		|| _joystick_axis(button1,slot) || _joystick_axis(button2,slot);
-	var space = keyboard_available && _keyboard_button(vk_space,hold);
-	return (accepted && non_mouse) || space;
+	return groups;
+}
+
+/* Each page fits the available top portion of the GUI. */
+function scr_ability_notice_layout()
+{
+	var gui_width = display_get_gui_width();
+	var gui_height = display_get_gui_height();
+	var width = max(1,min(740,gui_width-24));
+	var scale = global.default_text_size * 0.75;
+	var groups = scr_ability_notice_groups();
+	var active_players = 0;
+	for (var p = 1; p <= global.max_players; p++) if (global.player_can_play[p]) active_players++;
+	var cue_width = 0;
+	for (var g = 0; g < array_length(groups); g++)
+	{
+		var group_width = 0;
+		for (var n = 0; n < array_length(groups[g].players); n++)
+			group_width += string_width("P"+string(groups[g].players[n])) * scale * 0.8 + 5;
+		if (active_players > 1) cue_width = max(cue_width,group_width);
+	}
+	var metrics = scr_get_wrapped_text_metrics(l10n_text("Jump again in midair"),max(40,width-62-cue_width),0,scale);
+	var title = scr_get_wrapped_text_metrics(l10n_text(global.ability_registry[global.ability_notice].name),max(40,width-24),0,global.default_text_size);
+	var header_height = max(42,title.text_height+16);
+	var row_height = max(28,metrics.text_height+8);
+	var capacity = max(1,floor((gui_height*0.40-header_height)/row_height));
+	var page_count = max(1,ceil(array_length(groups)/capacity));
+	var visible_rows = min(capacity,array_length(groups));
+	var height = header_height + visible_rows*row_height + (page_count > 1 ? 14 : 0);
+	return {width:width, left:(gui_width-width)*0.5, height:height, groups:groups,
+		title:title, header_height:header_height, active_players:active_players,
+		metrics:metrics, scale:scale, cue_width:cue_width, row_height:row_height,
+		capacity:capacity, page_count:page_count};
 }
 
 function scr_ability_notice_draw()
 {
 	if (!global.ability_notice_active || global.pause || room != rm_leveleditor) return;
-	var card = is_struct(ability_card_layout) ? ability_card_layout : scr_ability_notice_layout();
-	var width = card.width;
-	var cx = card.center_x;
+	var card = ability_card_layout;
+	var duration = max(5,card.page_count*3+1);
+	var alpha = clamp(min(ability_notice_elapsed*4,(duration-ability_notice_elapsed)*4),0,1);
+	var top = 8 - (1-alpha)*24;
 	var left = card.left;
-	var top = card.top;
-	var height = card.height;
-	var rows = card.rows;
-	var row_height = card.row_height;
-	draw_set_alpha(0.90);
+	draw_set_alpha(alpha*0.9);
 	draw_set_color(c_black);
-	draw_roundrect(left,top,left+width,top+height,false);
+	draw_roundrect(left,top,left+card.width,top+card.height,false);
 	draw_set_alpha(1);
 	draw_set_color(c_white);
 	draw_set_halign(fa_center);
 	draw_set_valign(fa_middle);
-	scr_draw_text_outlined(cx,top+55,l10n_text(global.ability_registry[global.ability_notice].name),global.default_text_size*1.35,c_black,c_lime,1);
-	var row_y = top+105;
-	/* Badge and instructions share the same vertical content center. */
-	scr_draw_pickup_badge(id,pickup_model_time,left+72,row_y+row_height*0.5,1.3,1.3);
-	for (var row = 0; row < array_length(rows); row++)
+	var title_y = top+(card.header_height-card.title.text_height)*0.5+card.title.line_box_height*0.5;
+	for (var line = 0; line < array_length(card.title.lines); line++)
 	{
-		scr_ability_instruction_draw(rows[row],cx,row_y+rows[row].height*0.5);
-		row_y += rows[row].height;
+		scr_draw_text_outlined(left+card.width*0.5,title_y,card.title.lines[line],global.default_text_size,c_black,c_lime,alpha);
+		title_y += card.title.line_box_height+card.title.line_gap;
 	}
-	/* Keep normal hover/focus presentation. Step owns activation and input release. */
-	draw_menu_button(card.button_left,card.button_top,l10n_text("Continue"),"ability_continue","",c_lime,1,card.button_width,noone,card.button_height);
+	var page = min(card.page_count-1,floor(max(0,ability_notice_elapsed-0.5)/3));
+	var first = page*card.capacity;
+	var last = min(array_length(card.groups),first+card.capacity);
+	for (var g = first; g < last; g++)
+	{
+		var group = card.groups[g];
+		var row_y = top+card.header_height+(g-first)*card.row_height+card.row_height*0.5;
+		var prompt_x = left+16;
+		scr_ability_draw_binding(group,group.players[0],prompt_x,row_y,0.4,alpha);
+		prompt_x += 20;
+		draw_set_halign(fa_left);
+		if (card.active_players > 1)
+		{
+			for (var n = 0; n < array_length(group.players); n++)
+			{
+				var cue = "P"+string(group.players[n]);
+				scr_draw_text_outlined(prompt_x,row_y,cue,card.scale*0.8,c_black,global.player_color[group.players[n]],alpha);
+				prompt_x += string_width(cue)*card.scale*0.8+5;
+			}
+		}
+		prompt_x = left+36+card.cue_width;
+		var yy = row_y-card.metrics.text_height*0.5+card.metrics.line_box_height*0.5;
+		for (var line = 0; line < array_length(card.metrics.lines); line++)
+		{
+			if (card.active_players > 1) scr_draw_control_prompt_text(prompt_x,yy,card.metrics.lines[line],card.scale,group.players,alpha);
+			else scr_draw_text_outlined(prompt_x,yy,card.metrics.lines[line],card.scale,c_black,c_white,alpha);
+			yy += card.metrics.line_box_height+card.metrics.line_gap;
+		}
+	}
+	if (card.page_count > 1)
+	{
+		draw_set_halign(fa_center);
+		scr_draw_text_outlined(left+card.width*0.5,top+card.height-8,string(page+1)+" / "+string(card.page_count),card.scale*0.7,c_black,c_white,alpha);
+	}
 }
 
 function scr_ability_pause_initialize()

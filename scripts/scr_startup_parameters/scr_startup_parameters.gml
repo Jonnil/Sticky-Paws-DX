@@ -39,7 +39,17 @@ function scr_startup_parameters_read()
 	};
 	global.startup_parameters = request;
 	var players_text = "1";
-	var local_players_text = "4";
+	/* Read this one preference before allocating arrays. The regular config
+	   loader still runs later, after player-dependent state exists. */
+	global.experimental_eight_player_setting = false;
+	if (os_type == os_windows && os_browser == browser_not_a_browser
+	&& file_exists(game_save_id + "save_file/config.ini"))
+	{
+		ini_open(game_save_id + "save_file/config.ini");
+		global.experimental_eight_player_setting = ini_read_real("config", "experimental_eight_players", 0) == 1;
+		ini_close();
+	}
+	var local_players_text = global.experimental_eight_player_setting ? "8" : "4";
 	var show_help = false;
 	var input_error = "";
 

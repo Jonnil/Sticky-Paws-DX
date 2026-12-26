@@ -106,3 +106,68 @@ test('startup Options route waits for the title room', () => {
   assert.equal(startupRequest.stage, 'pending');
   assert.equal(state.storageLoads, 0);
 });
+
+test('multiplayer settings navigation cycles through the visible rows', () => {
+  const menuSource = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
+  const fn = extract(menuSource, 'scr_option_multiplayer_settings_navigation').replace(/\bmod\b/g, '%');
+  const state = {
+    global: { settings_sidebar_menu: 'multiplayer_settings', player_labels_mode: 0 },
+    can_navigate_settings_sidebar: false, can_navigate: true, input_key: false,
+    menu_delay: 0, menu_joystick_delay: 0, open_dropdown: false,
+    menu: 'character_select_show_all_slots', key_up: false, key_down: true,
+    os_type: 1, os_windows: 1, os_browser: -1, browser_not_a_browser: -1,
+    scr_block_menu_input_for_network_request: () => false,
+    array_length: a => a.length, array_push: (a, v) => a.push(v), clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
+    menu_dropdown_variable_to_change: (oldValue, newValue) => { state.global.player_labels_mode = newValue; }
+  };
+  vm.runInNewContext(fn, state);
+  for (const expected of ['players_can_collide', 'experimental_eight_players', 'player_labels_mode', 'character_select_show_all_slots']) {
+    state.key_down = true;
+    state.menu_delay = 0;
+    state.scr_option_multiplayer_settings_navigation();
+    assert.equal(state.menu, expected);
+  }
+  state.menu = 'player_labels_mode';
+  state.open_dropdown = true;
+  state.menu_delay = 0;
+  state.key_down = true;
+  state.scr_option_multiplayer_settings_navigation();
+  assert.equal(state.global.player_labels_mode, 1);
+  assert.equal(state.menu, 'player_labels_mode');
+  state.global.settings_sidebar_menu = 'game_settings';
+  state.menu_delay = 0;
+  state.key_down = true;
+  state.scr_option_multiplayer_settings_navigation();
+  assert.equal(state.global.player_labels_mode, 1);
+  state.global.settings_sidebar_menu = 'multiplayer_settings';
+  state.os_type = 2;
+  state.menu = 'players_can_collide';
+  state.open_dropdown = false;
+  state.menu_delay = 0;
+  state.key_down = true;
+  state.scr_option_multiplayer_settings_navigation();
+  assert.equal(state.menu, 'player_labels_mode', 'unsupported platforms skip experimental Windows option');
+});
+
+test('new profiles default to configured slots while saved preferences remain authoritative', () => {
+  const init = fs.readFileSync(path.join(root, 'objects/obj_company_logo/Create_0.gml'), 'utf8');
+  const load = fs.readFileSync(path.join(root, 'scripts/scr_config_load/scr_config_load.gml'), 'utf8');
+  const menu = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
+  assert.match(init, /global\.character_select_show_all_slots\s*=\s*false\s*;/);
+  assert.match(load, /ini_key_exists\("config", "character_select_show_all_slots"\).*ini_read_real\("config", "character_select_show_all_slots", 0\)/);
+  assert.match(menu, /"character_select_show_all_slots", global\.character_select_show_all_slots, false/);
+});
+
+test('player labels caption clears the experimental checkbox at larger text scales', () => {
+  const menu = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
+  const expression = menu.match(/player_labels_y \+= ([^;]+);/);
+  assert.ok(expression, 'the dropdown is positioned after the experimental checkbox');
+  for (const [height, scale, origin] of [[24, 1, 21], [48, 1.5, 21], [96, 2, 21], [48, 1.5, 12]]) {
+    const gap = vm.runInNewContext(expression[1], {
+      max: Math.max, ceil: Math.ceil, string_height: () => height, l10n_text: value => value,
+      sprite_get_yoffset: () => origin, spr_menu_button: {}, global: { default_text_size: scale }
+    });
+    const captionTop = gap + origin - 32 - height * scale * 0.75 * 0.5;
+    assert.ok(captionTop >= 32 + 12, `caption top ${captionTop} clears the 32-pixel checkbox`);
+  }
+});

@@ -1055,6 +1055,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 	var _owners = _state.owners;
 	var _live = _state.live;
 	var _waiting = _state.waiting;
+	var _armed = _state.armed;
 	var _used = array_create(12, false);
 
 	/* Drop unjoined seats on disconnect. Joined seats retain their ownership. */
@@ -1065,6 +1066,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 		var _same = _connected[_port] && (_owners[_p] == "" || _guid[_port] == _owners[_p]);
 		if (!_same)
 		{
+			if (_live[_p] || _waiting[_p]) _armed[_p] = -1;
 			_live[_p] = false;
 			_waiting[_p] = false;
 			if (!_active[_p])
@@ -1106,9 +1108,20 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 			}
 			if (_matches != 1 || _owner_count != 1) _candidate = -1;
 		}
-		if (_candidate < 4 || (_candidate != _port && _used[_candidate])) continue;
-		/* Keep a moved candidate away from unjoined seats until confirmation. */
+		if (_candidate < 4 || (_candidate != _port && _used[_candidate]))
+		{
+			_armed[_p] = -1;
+			continue;
+		}
+		/* A button held during reconnection is not a deliberate reclaim.
+		   Observe Start released on this exact port before accepting a press. */
 		if (!_confirm[_candidate])
+		{
+			_armed[_p] = _candidate;
+			_used[_candidate] = true;
+			continue;
+		}
+		if (_armed[_p] != _candidate)
 		{
 			_used[_candidate] = true;
 			continue;
@@ -1117,6 +1130,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 		_ports[_p] = _candidate;
 		_used[_candidate] = true;
 		_waiting[_p] = true;
+		_armed[_p] = -1;
 	}
 
 	for (var _p = 1; _p <= _count; _p++)
@@ -1151,6 +1165,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 	_state.owners = _owners;
 	_state.live = _live;
 	_state.waiting = _waiting;
+	_state.armed = _armed;
 	_state.output = _output;
 }
 // END LOCAL PLAYER ROUTER
@@ -1181,6 +1196,7 @@ function scr_windows_route_experimental_slots()
 			owners: array_create(global.max_players + 1, ""),
 			live: array_create(global.max_players + 1, false),
 			waiting: array_create(global.max_players + 1, false),
+			armed: array_create(global.max_players + 1, -1),
 			output: array_create(global.max_players + 1, -1),
 			connected: array_create(12, false)
 		};

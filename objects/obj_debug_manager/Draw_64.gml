@@ -92,7 +92,7 @@ if (global.local_players_experiment && local_player_overlay)
 		{
 			if (!gamepad_is_connected(port)) detail = "port " + string(port) + " reserved, disconnected";
 			else if (router.waiting[p]) detail = "port " + string(port) + " reserved, release Start";
-			else if (!router.live[p]) detail = "port " + string(port) + " reserved, awaiting reclaim";
+			else if (!router.live[p]) detail = "port " + string(port) + " reserved, release and tap Start";
 			else detail = "port " + string(port) + " | " + string_copy(gamepad_get_description(port), 1, 36)
 				+ " | last: " + local_player_last_button[port];
 		}

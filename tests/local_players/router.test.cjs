@@ -13,7 +13,7 @@ vm.runInNewContext(marked, context);
 const route = context.scr_windows_experimental_route;
 function setup(count = 8) {
   const state = { ports: Array(count + 1).fill(-1), owners: Array(count + 1).fill(''),
-    live: Array(count + 1).fill(false), waiting: Array(count + 1).fill(false), output: [] };
+    live: Array(count + 1).fill(false), waiting: Array(count + 1).fill(false), armed: Array(count + 1).fill(-1), output: [] };
   const active = Array(count + 1).fill(false);
   const connected = Array(12).fill(false), guid = Array(12).fill(''), confirm = Array(12).fill(false);
   function plug(port, id) { connected[port] = true; guid[port] = id; }
@@ -59,7 +59,7 @@ test('replacement cannot take a joined seat and identical moved models stay ambi
   s.unplug(4); s.unplug(5); s.tick(); s.plug(4, 'different'); s.plug(9, 'same'); s.confirm[9] = true;
   assert.deepEqual(s.tick().slice(1, 3), [-1, -1]);
   // The original port can be explicitly confirmed even for identical models.
-  s.plug(4, 'same'); s.confirm[4] = true; s.tick(); s.confirm[4] = false;
+  s.plug(4, 'same'); s.tick(); s.confirm[4] = true; s.tick(); s.confirm[4] = false;
   assert.equal(s.tick()[1], 4);
 });
 test('unjoined unplug frees a seat, joined reservations cannot be stolen', () => {
@@ -76,11 +76,30 @@ test('unidentified device can reclaim only its original port', () => {
   const s = setup(); s.plug(4, ''); s.tick(); s.active[1] = true;
   s.unplug(4); s.tick(); s.plug(8, ''); s.confirm[8] = true;
   assert.equal(s.tick()[1], -1);
-  s.plug(4, ''); s.confirm[4] = true; s.tick(); s.confirm[4] = false; assert.equal(s.tick()[1], 4);
+  s.plug(4, ''); s.tick(); s.confirm[4] = true; s.tick(); s.confirm[4] = false; assert.equal(s.tick()[1], 4);
 });
 test('two simultaneous reconnects do not share a port', () => {
   const s = setup(); s.plug(4, 'A'); s.plug(5, 'B'); s.tick(); s.active[1] = s.active[2] = true;
-  s.unplug(4); s.unplug(5); s.tick(); s.plug(8, 'A'); s.plug(9, 'B');
+  s.unplug(4); s.unplug(5); s.tick(); s.plug(8, 'A'); s.plug(9, 'B'); s.tick();
   s.confirm[8] = s.confirm[9] = true; s.tick(); s.confirm[8] = s.confirm[9] = false;
   assert.deepEqual(s.tick().slice(1, 3), [8, 9]);
+});
+
+test('a held Start during reconnection must be released before a fresh press', () => {
+  const s = setup(); s.plug(4, 'A'); s.tick(); s.active[1] = true;
+  s.unplug(4); s.tick(); s.plug(4, 'A'); s.confirm[4] = true;
+  assert.equal(s.tick()[1], -1);
+  assert.equal(s.tick()[1], -1);
+  s.confirm[4] = false; assert.equal(s.tick()[1], -1);
+  s.confirm[4] = true; assert.equal(s.tick()[1], -1);
+  s.confirm[4] = false; assert.equal(s.tick()[1], 4);
+});
+
+test('release must be observed on the same candidate port', () => {
+  const s = setup(); s.plug(4, 'A'); s.tick(); s.active[1] = true;
+  s.unplug(4); s.tick(); s.plug(8, 'A'); s.tick();
+  s.unplug(8); s.plug(9, 'A'); s.confirm[9] = true;
+  assert.equal(s.tick()[1], -1);
+  s.confirm[9] = false; s.tick(); s.confirm[9] = true; s.tick();
+  s.confirm[9] = false; assert.equal(s.tick()[1], 9);
 });

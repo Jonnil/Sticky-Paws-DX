@@ -10,7 +10,7 @@ const root = path.join(__dirname, '../..');
 const source = fs.readFileSync(path.join(root, 'scripts/scr_startup_parameters/scr_startup_parameters.gml'), 'utf8');
 const boot = fs.readFileSync(path.join(root, 'objects/obj_company_logo/Create_0.gml'), 'utf8');
 
-function initialize(platform, browser, args, environment = {}, connected = 0) {
+function initialize(platform, browser, args, environment = {}, connected = 0, savedCapacity = undefined) {
   const messages = [];
   const context = {
     os_windows: 1, os_macosx: 2, os_linux: 3, browser_not_a_browser: -1,
@@ -25,7 +25,9 @@ function initialize(platform, browser, args, environment = {}, connected = 0) {
     string_replace_all: (s, from, to) => s.split(from).join(to),
     string: String, real: Number, array_length: a => a.length,
     show_debug_message: message => messages.push(message),
-    gamepad_get_device_count: () => connected, gamepad_is_connected: () => connected > 0
+    gamepad_get_device_count: () => connected, gamepad_is_connected: () => connected > 0,
+    game_save_id: 'profile/', file_exists: () => savedCapacity !== undefined,
+    ini_open: () => {}, ini_close: () => {}, ini_read_real: () => savedCapacity
   };
   vm.runInNewContext(source, context);
   const request = context.scr_startup_parameters_read();
@@ -47,6 +49,30 @@ test('native Windows and other targets default to four', () => {
   for (const platform of [1, 2, 3, 4, 99]) {
     assert.equal(initialize(platform, -1, []).context.global.max_players, 4);
   }
+});
+
+test('saved experimental setting enables Windows capacity before arrays without a startup argument', () => {
+  let result = initialize(1, -1, [], {}, 0, 1);
+  assert.equal(result.context.global.max_players, 8);
+  assert.equal(result.context.global.experimental_eight_player_setting, true);
+  assert.equal(result.request.requested, false);
+  result = initialize(1, -1, [], {}, 0, 0);
+  assert.equal(result.context.global.max_players, 4);
+  assert.equal(result.context.global.experimental_eight_player_setting, false);
+  for (const [platform, browser] of [[1, 0], [2, -1], [3, -1], [4, -1]])
+    assert.equal(initialize(platform, browser, [], {}, 0, 1).context.global.max_players, 4);
+});
+
+test('explicit local-players overrides the saved preference only for this launch', () => {
+  let result = initialize(1, -1, ['-local-players=4'], {}, 0, 1);
+  assert.equal(result.context.global.max_players, 4);
+  assert.equal(result.context.global.experimental_eight_player_setting, true);
+  result = initialize(1, -1, ['-local-players=8'], {}, 0, 0);
+  assert.equal(result.context.global.max_players, 8);
+  assert.equal(result.context.global.experimental_eight_player_setting, false);
+  result = initialize(1, -1, [], {}, 0, 0);
+  result.context.global.experimental_eight_player_setting = true;
+  assert.equal(result.context.global.max_players, 4, 'changing preference does not resize this session');
 });
 
 test('browser and other platforms keep four when eight is requested', () => {

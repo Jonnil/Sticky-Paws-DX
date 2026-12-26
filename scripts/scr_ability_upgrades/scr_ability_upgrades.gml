@@ -24,17 +24,13 @@ function scr_ability_initialize()
 	global.ability_notice_player = 1;
 	global.ability_notice_active = false;
 	global.ability_notice_owner = noone;
-	global.ability_notice_release_frames = 0;
-	global.ability_input_lock = array_create(global.max_players + 1, 0);
 	global.ability_loading_pending = false;
 }
 
-/* Protection starts at acquisition, before the live card finishes opening. */
+/* Notifications never stop movement, hazards or player input. */
 function scr_ability_notice_blocks_players()
 {
-	return room == rm_leveleditor && global.play_edited_level
-		&& (global.ability_notice_pending > 0 || global.ability_notice_active
-		|| global.ability_notice_release_frames > 0);
+	return false;
 }
 
 function scr_ability_notice_queue_unseen()
@@ -51,19 +47,6 @@ function scr_ability_notice_queue_unseen()
 	}
 }
 
-function scr_ability_notice_suspend()
-{
-	if (instance_exists(global.ability_notice_owner))
-	{
-		with (global.ability_notice_owner)
-		{
-			ability_card_ready = false;
-			ability_card_mouse_pressed = false;
-			menu = "ability_continue";
-		}
-	}
-}
-
 function scr_ability_notice_close()
 {
 	var ability = global.ability_notice;
@@ -75,8 +58,6 @@ function scr_ability_notice_close()
 	global.ability_notice = -1;
 	global.ability_notice_pending = 0;
 	global.ability_notice_active = false;
-	global.ability_notice_release_frames = 6;
-	for (var p = 1; p <= global.max_players; p++) global.ability_input_lock[p] = 6;
 	if (instance_exists(global.ability_notice_owner))
 		with (global.ability_notice_owner) instance_destroy();
 	global.ability_notice_owner = noone;
@@ -134,7 +115,6 @@ function scr_ability_begin_level()
 	with (obj_ability_notice) instance_destroy();
 	global.ability_notice_active = false;
 	global.ability_notice_owner = noone;
-	global.ability_notice_release_frames = 0;
 	global.ability_notice = -1;
 	global.ability_notice_pending = 0;
 	var context = scr_level_progress_current();
@@ -255,14 +235,6 @@ function scr_ability_player_update()
 		midair_jumps_left = on_ground ? capacity : (capacity > 1 && !ability_air_spent ? 1 : 0);
 	}
 	if (on_ground && vspeed >= 0) ability_air_spent = false;
-	if (global.ability_input_lock[player] > 0)
-	{
-		global.ability_input_lock[player]--;
-		key_jump = false;
-		key_jump_hold = false;
-		key_double_jump = false;
-		buffer_jump = 0;
-	}
 }
 
 function scr_ability_set_enabled(ability, what_player, enabled)
@@ -292,14 +264,12 @@ function scr_ability_award(ability, what_player)
 	global.ability_notice = ability;
 	global.ability_notice_player = clamp(what_player, 1, global.max_players);
 	global.ability_notice_pending = 2;
-	with (obj_player) scr_player_notice_block_controls();
 	show_debug_message("[Upgrades] Acquired " + global.ability_registry[ability].key + " by player " + string(what_player));
 	return true;
 }
 
 function scr_ability_notice_step()
 {
-	if (global.ability_notice_release_frames > 0) global.ability_notice_release_frames--;
 	if (global.ability_notice_pending <= 0 || global.ability_notice_active || global.pause || global.goal_active) return;
 	if (!instance_exists(obj_player)) return;
 	/* Let script-owned movement and the incoming reveal finish before opening. */
@@ -312,7 +282,7 @@ function scr_ability_notice_step()
 	if (transition_active) return;
 	global.ability_notice_pending--;
 	if (global.ability_notice_pending > 0) return;
-	/* Only player input is locked. The room, audio and world simulation continue. */
+	/* The notice is informational and does not lock gameplay. */
 	instance_create_depth(obj_camera.x,obj_camera.y,-10000,obj_ability_notice);
 }
 

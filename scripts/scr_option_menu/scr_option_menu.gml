@@ -12,6 +12,7 @@ function scr_option_menu()
 	var mouse_get_y = device_mouse_y_to_gui(0);
 	var fixed_player = 1;
 	var previous_player_labels_mode = global.player_labels_mode;
+	var previous_experimental_eight_player_setting = global.experimental_eight_player_setting;
 	var previous_presentation = [global.checkbox_default_marker, global.reset_button_style,
 		global.dropdown_default_label_mode, global.show_focus_prompt, global.unfocused_screen_dimming,
 		global.automatically_pause_when_window_is_unfocused];
@@ -2383,10 +2384,9 @@ function scr_option_menu()
 			var show_defeats_counter_settings_y = next_game_row + 48;
 			var show_ranks_settings_y = next_game_row + 96;
 			var show_tutorial_signs_y = next_game_row + (global.enable_ranks ? 144 : 96);
-			var players_can_collide_y = show_tutorial_signs_y + 48;
-			var show_new_items_notification_y = players_can_collide_y + 48;
+			var show_new_items_notification_y = show_tutorial_signs_y + 48;
 			var hud_hide_time_y = show_new_items_notification_y + 64;
-			var selected_font_y = hud_hide_time_y + 128;
+			var selected_font_y = hud_hide_time_y + 64;
 			var font_antialias_y = selected_font_y + 48;
 
 			draw_set_halign(fa_left);
@@ -2420,9 +2420,6 @@ function scr_option_menu()
 
 			scr_option_capture_mode_tutorial_signs_setting(380, show_tutorial_signs_y);
 
-			global.players_can_collide = draw_menu_checkmark(380, players_can_collide_y, l10n_text("Players Can Collide"), "players_can_collide", global.players_can_collide, false,
-				l10n_text("Allows players to collide with each other in multiplayer mode"));
-
 			global.show_new_items_notification = draw_menu_checkmark(380, show_new_items_notification_y, l10n_text("Show New Items Notification"), "show_new_items_notification", global.show_new_items_notification, true,
 				l10n_text("Notifies you when new items become available in the level editor"));
 
@@ -2433,19 +2430,6 @@ function scr_option_menu()
 
 			scr_set_default_dropdown_description("hud_hide_time", l10n_text("After 3 Seconds"), 3);
 			draw_menu_dropdown(380, hud_hide_time_y, l10n_text("HUD hide timer"), "hud_hide_time", global.hud_hide_time, l10n_text("Never Show"), l10n_text("After 1 Second"), l10n_text("After 2 Seconds"), l10n_text("After 3 Seconds"), l10n_text("After 4 Seconds"), l10n_text("After 5 Seconds"), l10n_text("After 6 Seconds"), l10n_text("After 7 Seconds"), l10n_text("After 8 Seconds"), l10n_text("After 9 Seconds"), l10n_text("Always Show"), false, 3);
-
-			var player_labels_y = hud_hide_time_y + 64;
-			scr_set_default_dropdown_description("player_labels_mode", l10n_text("Names"), 0);
-			global.player_labels_mode = draw_menu_dropdown(380, player_labels_y, l10n_text("Player Labels"), "player_labels_mode", global.player_labels_mode,
-				l10n_text("Names"), l10n_text("Player Numbers"), l10n_text("Off"), "", "", "", "", "", "", "", "", false, 0);
-			if (menu == "player_labels_mode")
-			{
-				global.option_default = -1;
-				global.option_description = l10n_text("Choose the labels above players in multiplayer.");
-			}
-
-			selected_font_y = player_labels_y + 64;
-			font_antialias_y = selected_font_y + 48;
 
 			/* Safely get the language string from the grid: */
 			var lang = "";
@@ -2556,9 +2540,30 @@ function scr_option_menu()
 		if (global.settings_sidebar_menu == "multiplayer_settings")
 		{
 			global.character_select_show_all_slots = draw_menu_checkmark(390, 140 + menu_y_offset,
-				l10n_text("Show All Player Slots"), "character_select_show_all_slots", global.character_select_show_all_slots, true,
+				l10n_text("Show All Player Slots"), "character_select_show_all_slots", global.character_select_show_all_slots, false,
 				l10n_text("Show every player slot. When off, show joined players, connected controllers and players with an assigned keyboard Accept key."));
-			menu_cursor_y_position_end = max(window_get_height() - 200, 140);
+			global.players_can_collide = draw_menu_checkmark(390, 188 + menu_y_offset, l10n_text("Players Can Collide"), "players_can_collide", global.players_can_collide, false,
+				l10n_text("Allows players to collide with each other in multiplayer mode"));
+			var player_labels_y = 252 + menu_y_offset;
+			if (os_type == os_windows && os_browser == browser_not_a_browser)
+			{
+				global.experimental_eight_player_setting = draw_menu_checkmark(390, player_labels_y,
+					l10n_text("Experimental 8 Players"), "experimental_eight_players", global.experimental_eight_player_setting, false,
+					l10n_text("Restart to apply. Uses DirectInput only and ignores XInput controllers. Controller support is unverified."));
+				/* The dropdown caption is drawn above its button, so leave room for it. */
+				player_labels_y += max(80, 76 - sprite_get_yoffset(spr_menu_button)
+					+ ceil(string_height(l10n_text("Player Labels")) * global.default_text_size * 0.75 * 0.5));
+			}
+			scr_set_default_dropdown_description("player_labels_mode", l10n_text("Names"), 0);
+			global.player_labels_mode = draw_menu_dropdown(390, player_labels_y, l10n_text("Player Labels"), "player_labels_mode", global.player_labels_mode,
+				l10n_text("Names"), l10n_text("Player Numbers"), l10n_text("Off"), "", "", "", "", "", "", "", "", false, 0);
+			if (menu == "player_labels_mode")
+			{
+				global.option_default = -1;
+				global.option_description = l10n_text("Choose the labels above players in multiplayer.");
+			}
+			var multiplayer_settings_end = player_labels_y - menu_y_offset + 64;
+			menu_cursor_y_position_end = max(window_get_height() - 200, open_dropdown ? max(multiplayer_settings_end, menu_cursor_y_position) : multiplayer_settings_end);
 		}
 		#endregion /* Multiplayer Settings END */
 
@@ -2608,6 +2613,7 @@ function scr_option_menu()
 		draw_set_alpha(1);
 
 		scr_option_game_settings_navigation(can_select_font);
+		scr_option_multiplayer_settings_navigation();
 
 		#region /* Menu Navigation */
 		if (menu_delay == 0 && menu_joystick_delay == 0)
@@ -3724,6 +3730,10 @@ function scr_option_menu()
 	{
 		scr_config_save();
 	}
+	if (global.experimental_eight_player_setting != previous_experimental_eight_player_setting)
+	{
+		scr_config_save();
+	}
 	if (variable_instance_exists(self, "menu_setting_reset_dirty") && menu_setting_reset_dirty)
 	{
 		menu_setting_reset_dirty = false;
@@ -3751,7 +3761,7 @@ function scr_option_game_settings_navigation(can_select_font)
 	}
 	array_push(rows, "show_timer_settings", "show_defeats_counter_settings");
 	if (global.enable_ranks) array_push(rows, "show_ranks_settings");
-	array_push(rows, "show_tutorial_signs", "players_can_collide", "show_new_items_notification", "hud_hide_time", "player_labels_mode");
+	array_push(rows, "show_tutorial_signs", "show_new_items_notification", "hud_hide_time");
 	if (can_select_font) array_push(rows, "select_font");
 	array_push(rows, "font_add_enable_aa", "checkbox_default_marker", "reset_button_style", "dropdown_default_label_mode");
 	if (scr_debug_should_show_public_debug_controls()) array_push(rows, "debug_screen");
@@ -3775,7 +3785,6 @@ function scr_option_game_settings_navigation(can_select_font)
 		{
 			case "difficulty_settings": current = global.difficulty; maximum = 2; break;
 			case "hud_hide_time": current = global.hud_hide_time; maximum = 10; break;
-			case "player_labels_mode": current = global.player_labels_mode; maximum = 2; break;
 			case "select_font": current = global.selected_font; maximum = can_select_font ? 2 : 1; break;
 			case "checkbox_default_marker": current = global.checkbox_default_marker; maximum = 3; break;
 			case "reset_button_style": current = global.reset_button_style; maximum = 2; break;
@@ -3795,5 +3804,35 @@ function scr_option_game_settings_navigation(can_select_font)
 		key_left = false;
 		key_right = false;
 		menu_delay = 2;
+	}
+}
+
+/* Keep the multiplayer rows and their navigation in the same order. */
+function scr_option_multiplayer_settings_navigation()
+{
+	if (global.settings_sidebar_menu != "multiplayer_settings" || can_navigate_settings_sidebar
+	|| !can_navigate || input_key || menu_delay != 0 || menu_joystick_delay != 0
+	|| scr_block_menu_input_for_network_request()) return;
+	var rows = ["character_select_show_all_slots", "players_can_collide"];
+	if (os_type == os_windows && os_browser == browser_not_a_browser) array_push(rows, "experimental_eight_players");
+	array_push(rows, "player_labels_mode");
+	if (!open_dropdown && (key_up || key_down))
+	{
+		for (var index = 0; index < array_length(rows); index++)
+		{
+			if (menu != rows[index]) continue;
+			menu = rows[(index + (key_down ? 1 : -1) + array_length(rows)) mod array_length(rows)];
+			key_up = false;
+			key_down = false;
+			menu_delay = 3;
+			return;
+		}
+	}
+	if (open_dropdown && menu == "player_labels_mode" && (key_up || key_down))
+	{
+		menu_dropdown_variable_to_change(global.player_labels_mode, clamp(global.player_labels_mode + (key_down ? 1 : -1), 0, 2));
+		key_up = false;
+		key_down = false;
+		menu_delay = 3;
 	}
 }

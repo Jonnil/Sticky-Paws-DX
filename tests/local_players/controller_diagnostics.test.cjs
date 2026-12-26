@@ -36,7 +36,7 @@ test('reports live seats, ignored XInput and unassigned DirectInput', () => {
 test('distinguishes disconnected, reclaim and release states', () => {
   const text = overlay({ ports: {1: 4, 2: 5, 3: 6}, waiting: {3: true}, connected: [5, 6] }).join('\n');
   assert.match(text, /P1 not joined  port 4 reserved, disconnected/);
-  assert.match(text, /P2 not joined  port 5 reserved, awaiting reclaim/);
+  assert.match(text, /P2 not joined  port 5 reserved, release and tap Start/);
   assert.match(text, /P3 not joined  port 6 reserved, release Start/);
 });
 test('reports unavailable router and stale focus without assuming identities', () => {

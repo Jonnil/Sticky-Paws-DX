@@ -370,6 +370,7 @@ function scr_menu_checkmark_reset_apply(menu_index, value)
 		case "down_and_jump_to_groundpound": global.player_down_and_jump_to_groundpound[remapping_player + 1] = value; scr_save_player_control_profile(remapping_player + 1, global.settings_sidebar_menu == "controller_settings" ? inp.gp : inp.key); return;
 		case "always_show_gamepad_buttons": global.always_show_gamepad_buttons = value; return;
 		case "character_select_show_all_slots": global.character_select_show_all_slots = value; return;
+		case "experimental_eight_players": global.experimental_eight_player_setting = value; return;
 		case "can_load_custom_level_assets": global.can_load_custom_level_assets = value; return;
 		case "show_collision_mask": global.show_collision_mask = value; return;
 		case "enable_transitions": global.enable_transitions = value; return;

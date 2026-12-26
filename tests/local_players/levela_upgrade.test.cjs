@@ -1,0 +1,20 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '../..', 'datafiles', 'Levels');
+const read = (level, name) => fs.readFileSync(path.join(root, level, 'data', name), 'utf8');
+test('Double Jump is a Level A reward rather than a first-level test pickup', () => {
+  const first = JSON.parse(read('level1', 'object_placement_all.json'));
+  const levelA = JSON.parse(read('levela', 'object_placement_all.json'));
+  const info = read('levela', 'level_information.ini');
+  assert.equal(first.filter(item => item.O === '104').length, 0);
+  const upgrades = levelA.filter(item => item.O === '104');
+  assert.equal(upgrades.length, 1);
+  const goalX = Number(info.match(/^level_end_x="([\d.]+)"/m)[1]);
+  const goalY = Number(info.match(/^level_end_y="([\d.]+)"/m)[1]);
+  assert.ok(+upgrades[0].X < goalX && goalX - +upgrades[0].X <= 128);
+  assert.ok(Math.abs(+upgrades[0].Y - goalY) <= 64);
+  assert.match(info, /^ability_format_version="1"/m);
+  assert.match(info, /^ability_minimum_client="Ability Upgrades 1"/m);
+});
