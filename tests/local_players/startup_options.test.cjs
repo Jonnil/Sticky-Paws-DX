@@ -110,6 +110,7 @@ test('startup Options route waits for the title room', () => {
 test('multiplayer settings navigation cycles through the visible rows', () => {
   const menuSource = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
   const fn = extract(menuSource, 'scr_option_multiplayer_settings_navigation').replace(/\bmod\b/g, '%');
+  let reportedPorts = [{ port: 0 }, { port: 4 }];
   const state = {
     global: { settings_sidebar_menu: 'multiplayer_settings', player_labels_mode: 0 },
     can_navigate_settings_sidebar: false, can_navigate: true, input_key: false,
@@ -117,16 +118,25 @@ test('multiplayer settings navigation cycles through the visible rows', () => {
     menu: 'character_select_show_all_slots', key_up: false, key_down: true,
     os_type: 1, os_windows: 1, os_browser: -1, browser_not_a_browser: -1,
     scr_block_menu_input_for_network_request: () => false,
-    array_length: a => a.length, array_push: (a, v) => a.push(v), clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
+    scr_multiplayer_reported_ports: () => reportedPorts,
+    string: String, string_pos: (needle, haystack) => haystack.indexOf(needle) + 1,
+    array_length: a => a.length, array_push: (a, ...values) => a.push(...values), clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
     menu_dropdown_variable_to_change: (oldValue, newValue) => { state.global.player_labels_mode = newValue; }
   };
   vm.runInNewContext(fn, state);
-  for (const expected of ['players_can_collide', 'experimental_eight_players', 'player_labels_mode', 'character_select_show_all_slots']) {
+  for (const expected of ['players_can_collide', 'experimental_eight_players', 'player_labels_mode', 'controller_details_header', 'controller_details_0', 'controller_details_4', 'character_select_show_all_slots']) {
     state.key_down = true;
     state.menu_delay = 0;
     state.scr_option_multiplayer_settings_navigation();
     assert.equal(state.menu, expected);
   }
+  // Removing the focused port must recover to the heading and continue navigation.
+  state.menu = 'controller_details_4';
+  reportedPorts = [{ port: 0 }];
+  state.menu_delay = 0;
+  state.key_down = true;
+  state.scr_option_multiplayer_settings_navigation();
+  assert.equal(state.menu, 'controller_details_0');
   state.menu = 'player_labels_mode';
   state.open_dropdown = true;
   state.menu_delay = 0;

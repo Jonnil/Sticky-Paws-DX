@@ -10,14 +10,26 @@ function scr_option_control_menu()
 		open_dropdown = false;
 	}
 
+	/* Keep this player's routed controller visible next to their controls. */
+	var controller_info = "";
+	var controller_info_height = 0;
+	var controller_info_width = max(1, display_get_gui_width() - 410 - 12);
+	var controller_info_scale = global.default_text_size * 0.8;
+	if (global.settings_sidebar_menu == "controller_settings")
+	{
+		controller_info = scr_multiplayer_wrap_details(scr_control_player_device_text(what_player),
+			controller_info_width / controller_info_scale);
+		controller_info_height = max(48, ceil(string_height(controller_info) * controller_info_scale) + 16);
+	}
+
 	#region /* Buttons positions */
 	var menu_y_remap_key_dive = -999;
-	var menu_y_remap_key_jump = 8 + 64 * 3;
+	var menu_y_remap_key_jump = 8 + 64 * 3 + controller_info_height;
 	
 	if (allow_player_dive[what_player])
 	{
-		menu_y_remap_key_dive = 8 + 64 * 3;
-		menu_y_remap_key_jump = 8 + 64 * 4;
+		menu_y_remap_key_dive = 8 + 64 * 3 + controller_info_height;
+		menu_y_remap_key_jump = 8 + 64 * 4 + controller_info_height;
 	}
 	
 	var menu_y_remap_key_crouch = menu_y_remap_key_jump + 64;
@@ -4240,7 +4252,7 @@ function scr_option_control_menu()
 			if (global.chosen_controller_used[what_player] == 0) /* If you have chosen to autodetect controller, display the gamepad description */
 			{
 				draw_set_halign(fa_left);
-				scr_draw_text_outlined(420, menu_y_chosen_controller_used + menu_y_offset + 70, string(gamepad_get_description(scr_controller_player_port(remapping_player + 1))), global.default_text_size, c_menu_outline, c_menu_fill, 1);
+				scr_draw_text_outlined(420, menu_y_chosen_controller_used + menu_y_offset + 70, scr_control_player_device_text(what_player), global.default_text_size, c_menu_outline, c_menu_fill, 1);
 				draw_set_halign(fa_center);
 			}
 
@@ -4291,13 +4303,21 @@ function scr_option_control_menu()
 		remapping_player = clamp(remapping_player, 0, global.max_players - 1);
 		var remapping_profile = global.player_profile[what_player];
 		scr_set_default_dropdown_description("remap_select_profile", l10n_text("Profile 1"), 0);
-		draw_menu_dropdown(390, 120 + menu_y_offset, l10n_text("Remap This Profile"), "remap_select_profile", remapping_profile,
+		draw_menu_dropdown(390, 120 + controller_info_height + menu_y_offset, l10n_text("Remap This Profile"), "remap_select_profile", remapping_profile,
 		l10n_text("Profile 1"),
 		l10n_text("Profile 2"),
 		l10n_text("Profile 3"),
 		l10n_text("Profile 4"), "", "", "", "", "", "", "", false, 0); /* Remap Select Profile - Which profile do you want to remap the controls for? */
 		remapping_player = draw_menu_left_right_buttons(490, 50 + menu_y_offset, 250, l10n_text("Player"), remapping_player, "remap_select_player", 1, false, +1, global.max_players - 1);
 		remapping_player = clamp(remapping_player, 0, global.max_players - 1);
+		if (global.settings_sidebar_menu == "controller_settings")
+		{
+			draw_set_halign(fa_left);
+			draw_set_valign(fa_top);
+			scr_draw_text_outlined(410, 102 + menu_y_offset, controller_info, controller_info_scale,
+				c_menu_outline, c_menu_fill, 1);
+			draw_set_valign(fa_middle);
+		}
 
 		if (menu == "remap_select_player") /* Update the character select sprites whenever you change which player to remap */
 		{
@@ -5075,6 +5095,44 @@ function scr_option_control_menu()
 	}
 	#endregion /* Controls Options END */
 
+}
+
+/* Show only a live routed controller as available to this player. */
+function scr_control_player_device_text(_player)
+{
+	var _port = scr_controller_player_port(_player);
+	/* Windows runner ports can be sparse, including DirectInput ports 4-11. */
+	var _port_limit = gamepad_get_device_count();
+	if (os_type == os_windows) _port_limit = max(12, _port_limit);
+	var _status = l10n_text("Not assigned");
+	if (_port >= 0 && _port < _port_limit && gamepad_is_connected(_port))
+	{
+		var _description = string(gamepad_get_description(_port));
+		if (_description == "") _description = l10n_text("Controller");
+		_status = _description + " (" + l10n_text("Port") + " " + string(_port) + ")";
+	}
+	else if (global.player_can_play[_player])
+	{
+		/* Only the eight-seat router records a controller reservation. */
+		if (variable_global_exists("local_player_router"))
+		{
+			var _router = global.local_player_router;
+			if (_player < array_length(_router.ports) && _router.ports[_player] >= 0)
+			{
+				var _reserved_port = _router.ports[_player];
+				if (_reserved_port >= _port_limit || !gamepad_is_connected(_reserved_port))
+					_status = l10n_text("Disconnected");
+				else
+				{
+					var _reserved_description = string(gamepad_get_description(_reserved_port));
+					if (_reserved_description == "") _reserved_description = l10n_text("Controller");
+					_status = _reserved_description + " (" + l10n_text("Port") + " " + string(_reserved_port)
+						+ ") - " + l10n_text("Release and press Start to reconnect");
+				}
+			}
+		}
+	}
+	return l10n_text("Controller") + ": " + _status;
 }
 
 /* Check keyboard profiles not covered by the original three-player warnings. */

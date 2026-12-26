@@ -2562,7 +2562,7 @@ function scr_option_menu()
 				global.option_default = -1;
 				global.option_description = l10n_text("Choose the labels above players in multiplayer.");
 			}
-			var multiplayer_settings_end = player_labels_y - menu_y_offset + 64;
+			var multiplayer_settings_end = scr_option_multiplayer_controller_details(player_labels_y + 84, get_window_width, mouse_get_x, mouse_get_y) - menu_y_offset + 64;
 			menu_cursor_y_position_end = max(window_get_height() - 200, open_dropdown ? max(multiplayer_settings_end, menu_cursor_y_position) : multiplayer_settings_end);
 		}
 		#endregion /* Multiplayer Settings END */
@@ -3815,7 +3815,19 @@ function scr_option_multiplayer_settings_navigation()
 	|| scr_block_menu_input_for_network_request()) return;
 	var rows = ["character_select_show_all_slots", "players_can_collide"];
 	if (os_type == os_windows && os_browser == browser_not_a_browser) array_push(rows, "experimental_eight_players");
-	array_push(rows, "player_labels_mode");
+	array_push(rows, "player_labels_mode", "controller_details_header");
+	var reported_ports = scr_multiplayer_reported_ports();
+	for (var index = 0; index < array_length(reported_ports); index++)
+	{
+		array_push(rows, "controller_details_" + string(reported_ports[index].port));
+	}
+	/* A disconnected device may disappear while its informational row is focused. */
+	if (string_pos("controller_details_", string(menu)) == 1)
+	{
+		var found_row = false;
+		for (var index = 0; index < array_length(rows); index++) if (menu == rows[index]) found_row = true;
+		if (!found_row) menu = "controller_details_header";
+	}
 	if (!open_dropdown && (key_up || key_down))
 	{
 		for (var index = 0; index < array_length(rows); index++)
@@ -3835,4 +3847,138 @@ function scr_option_multiplayer_settings_navigation()
 		key_down = false;
 		menu_delay = 3;
 	}
+}
+
+
+/* The runner can expose one physical controller through more than one port. */
+function scr_multiplayer_reported_ports()
+{
+	var result = [];
+	var windows = os_type == os_windows && os_browser == browser_not_a_browser;
+	var count = windows ? max(12, gamepad_get_device_count()) : gamepad_get_device_count();
+	var router = global.local_players_experiment && variable_global_exists("local_player_router")
+		? global.local_player_router : undefined;
+	for (var port = 0; port < count; port++)
+	{
+		var connected = gamepad_is_connected(port);
+		var player = 0;
+		for (var p = 1; p <= global.max_players; p++)
+		{
+			var mapped_port = is_undefined(router) ? scr_controller_player_port(p) : router.ports[p];
+			if (mapped_port == port) { player = p; break; }
+		}
+		/* Only the eight-seat router exposes reservations. The four-seat route
+		   also parks ports for keyboard players, so it cannot prove ownership. */
+		if (!connected && (is_undefined(router) || player == 0 || !global.player_can_play[player])) continue;
+		var ignored = false;
+		var family = !is_undefined(router) ? router.family : (windows && global.max_players == 4 ? (scr_controller_player_port(1) < 4 ? 0 : 1) : -1);
+		if (connected && windows && family >= 0)
+		{
+			ignored = (family == 0 && port >= 4) || (family == 1 && port < 4);
+		}
+		var reserved = player > 0 && global.player_can_play[player]
+			&& (!connected || (!is_undefined(router) && !router.live[player]));
+		array_push(result, { port: port, connected: connected, player: player, ignored: ignored, reserved: reserved });
+	}
+	return result;
+}
+
+/* Wrap by measured text width and split unusually long device names when needed. */
+function scr_multiplayer_wrap_details(_text, _width)
+{
+	var words = string_split(string(_text), " ");
+	var result = "";
+	var line = "";
+	for (var i = 0; i < array_length(words); i++)
+	{
+		var word = words[i];
+		if (line != "" && string_width(line + " " + word) > _width)
+		{
+			result += line + "\n";
+			line = "";
+		}
+		while (string_width(word) > _width && string_length(word) > 1)
+		{
+			var take = 1;
+			while (take < string_length(word) && string_width(string_copy(word, 1, take + 1)) <= _width) take++;
+			result += string_copy(word, 1, take) + "\n";
+			word = string_delete(word, 1, take);
+		}
+		line += (line == "" ? "" : " ") + word;
+	}
+	return result + line;
+}
+
+function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_x, _mouse_y)
+{
+	var _draw_x = 432;
+	var scale = global.default_text_size;
+	var text_width = max(40, (_gui_width - _draw_x - 40) / scale);
+	var rows = scr_multiplayer_reported_ports();
+	var _draw_y = _start_y;
+	draw_set_halign(fa_left);
+	draw_set_valign(fa_top);
+	var header = scr_multiplayer_wrap_details(l10n_text("Controller Details"), text_width);
+	var header_height = ceil(string_height(header) * scale) + 10;
+	if (!open_dropdown && !input_key && global.controls_used_for_navigation == "mouse"
+	&& point_in_rectangle(_mouse_x, _mouse_y, _draw_x, _draw_y, _gui_width - 20, _draw_y + header_height))
+	{
+		menu = "controller_details_header";
+		can_navigate_settings_sidebar = false;
+	}
+	if (menu == "controller_details_header" && !open_dropdown)
+	{
+		menu_cursor_y_position = _draw_y - menu_y_offset;
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), _draw_x - 26, _draw_y + header_height * 0.5, 1, 1, 0, c_white, 1);
+		global.option_default = -1;
+		global.option_description = l10n_text("Port numbers identify connections, not physical controllers.");
+	}
+	if (!open_dropdown) scr_draw_text_outlined(_draw_x, _draw_y, header, scale, c_menu_outline, c_menu_fill, 1);
+	_draw_y += header_height;
+	if (array_length(rows) == 0)
+	{
+		var empty = scr_multiplayer_wrap_details(l10n_text("No controllers detected"), text_width);
+		if (!open_dropdown) scr_draw_text_outlined(_draw_x, _draw_y, empty, scale, c_menu_outline, c_menu_fill, 1);
+		_draw_y += ceil(string_height(empty) * scale) + 12;
+	}
+	for (var index = 0; index < array_length(rows); index++)
+	{
+		var entry = rows[index];
+		var port = entry.port;
+		var name = entry.connected ? gamepad_get_description(port) : l10n_text("Disconnected");
+		var type = "";
+		if (os_type == os_windows && os_browser == browser_not_a_browser && port < 12)
+		{
+			type = port < 4 ? "XInput" : "DirectInput";
+		}
+		var status = l10n_text("Not assigned");
+		if (entry.ignored) status = l10n_text("Not used: another input type is selected");
+		else if (entry.player > 0)
+		{
+			status = l10n_text(entry.reserved ? "Reserved for" : (global.player_can_play[entry.player] ? "Assigned to" : "Available to"))
+				+ " " + l10n_text("Player") + " " + string(entry.player);
+			if (entry.reserved && entry.connected) status += " - " + l10n_text("Release and press Start to reconnect");
+		}
+		var line = l10n_text("Port") + " " + string(port) + (type == "" ? "" : " (" + type + ")") + ": " + string(name) + " - " + status;
+		line = scr_multiplayer_wrap_details(line, text_width);
+		var row_height = ceil(string_height(line) * scale) + 16;
+		var row_menu = "controller_details_" + string(port);
+		if (!open_dropdown && !input_key && global.controls_used_for_navigation == "mouse"
+		&& point_in_rectangle(_mouse_x, _mouse_y, _draw_x, _draw_y, _gui_width - 20, _draw_y + row_height))
+		{
+			menu = row_menu;
+			can_navigate_settings_sidebar = false;
+		}
+		if (menu == row_menu && !open_dropdown)
+		{
+			menu_cursor_y_position = _draw_y - menu_y_offset;
+			draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), _draw_x - 26, _draw_y + min(20, row_height * 0.5), 1, 1, 0, c_white, 1);
+			global.option_default = -1;
+			global.option_description = l10n_text("Port numbers identify connections, not physical controllers.");
+		}
+		if (!open_dropdown) scr_draw_text_outlined(_draw_x, _draw_y, line, scale, c_menu_outline, c_menu_fill, 1);
+		_draw_y += row_height;
+	}
+	draw_set_valign(fa_middle);
+	return _draw_y;
 }
