@@ -38,7 +38,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 	{
 		scale_offset = 0.7;
 	}
-	scale_offset = min(scale_offset, max(0, (get_window_width / global.max_players - 8) / 392));
+	scale_offset = min(scale_offset, max(0, (get_window_width / character_select_visible_count - 8) / 392));
 	#endregion /* Make character portraits smaller if screen size is too small to fit them END */
 
 	#region /* Set correct variables for players */
@@ -83,7 +83,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 		}
 		if (can_select)
 		{
-			draw_sprite_ext(sprite_select_player, 0, get_window_width * 0.5 + xx[what_player] , get_window_height * 0.5, (392 / sprite_get_width(sprite_select_player)) * scale_offset, (392 / sprite_get_width(sprite_select_player)) * scale_offset, 0, c_white, 1);
+			draw_sprite_ext(sprite_select_player, 0, get_window_width * 0.5 + player_display_x[what_player] , get_window_height * 0.5, (392 / sprite_get_width(sprite_select_player)) * scale_offset, (392 / sprite_get_width(sprite_select_player)) * scale_offset, 0, c_white, 1);
 			draw_set_halign(fa_center);
 			draw_set_valign(fa_middle);
 			var character_name = string(ds_list_find_value(global.all_loaded_characters, global.character_index[what_player - 1]));
@@ -93,7 +93,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 			&& (no_players_are_inputting_names)
 			|| (global.controls_used_for_navigation == "mouse")
 			{
-				scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player], get_window_height * 0.5 + 324, string(character_name), global.default_text_size, c_menu_outline, c_menu_fill, 1);
+				scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player], get_window_height * 0.5 + 324, string(character_name), min(global.default_text_size, max(0, 2 * player_action_halfwidth - 8) / max(1, string_width(character_name))), c_menu_outline, c_menu_fill, 1);
 			}
 			#endregion /* Display Character Name END */
 
@@ -423,9 +423,11 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 				draw_set_alpha(1);
 			}
 
+			var action_label = l10n_text("Accept") + ": ";
+			var action_scale = min(1, player_action_halfwidth / max(82 + player_prompt_glyph_extent * 0.5, string_width(action_label) * global.default_text_size - 60 + 4));
 			#region /* Accept Text */
 			draw_set_halign(fa_right);
-			scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player] + 60, get_window_height * 0.5 + 150, l10n_text("Accept") + ": ", global.default_text_size, c_black, c_white, 1);
+			scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player] + 60 * action_scale, get_window_height * 0.5 + 150, action_label, global.default_text_size * action_scale, c_black, c_white, 1);
 			#endregion /* Accept Text END */
 
 			#region /* Key A */
@@ -433,22 +435,22 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 			&& (global.controls_used_for_navigation == "gamepad")
 			|| (global.always_show_gamepad_buttons)
 			{
-				scr_draw_gamepad_buttons(player_gamepad_button_accept, get_window_width * 0.5 + player_display_x[what_player] + 80, get_window_height * 0.5 + 150, 0.5, c_white, 1, 1, 1, what_player);
+				scr_draw_gamepad_buttons(player_gamepad_button_accept, get_window_width * 0.5 + player_display_x[what_player] + 80 * action_scale, get_window_height * 0.5 + 150, 0.5 * action_scale, c_white, 1, 1, 1, what_player);
 			}
 			else
 			{
 				if (player_key_accept > noone)
 				{
-					draw_sprite_ext(spr_keyboard_keys, player_key_accept, get_window_width * 0.5 + player_display_x[what_player] + 80, get_window_height * 0.5 + 150, 0.5, 0.5, 0, c_white, 1);
+					draw_sprite_ext(spr_keyboard_keys, player_key_accept, get_window_width * 0.5 + player_display_x[what_player] + 80 * action_scale, get_window_height * 0.5 + 150, 0.5 * action_scale, 0.5 * action_scale, 0, c_white, 1);
 				}
 				else
 				if (player_key2_accept > noone)
 				{
-					draw_sprite_ext(spr_keyboard_keys, player_key2_accept, get_window_width * 0.5 + player_display_x[what_player] + 80, get_window_height * 0.5 + 150, 0.5, 0.5, 0, c_white, 1);
+					draw_sprite_ext(spr_keyboard_keys, player_key2_accept, get_window_width * 0.5 + player_display_x[what_player] + 80 * action_scale, get_window_height * 0.5 + 150, 0.5 * action_scale, 0.5 * action_scale, 0, c_white, 1);
 				}
 				else
 				{
-					draw_sprite_ext(spr_keyboard_keys_none, 0, get_window_width * 0.5 + player_display_x[what_player] + 80, get_window_height * 0.5 + 150, 0.5, 0.5, 0, c_white, 1);
+					draw_sprite_ext(spr_keyboard_keys_none, 0, get_window_width * 0.5 + player_display_x[what_player] + 80 * action_scale, get_window_height * 0.5 + 150, 0.5 * action_scale, 0.5 * action_scale, 0, c_white, 1);
 				}
 			}
 			#endregion /* Key A END */
@@ -467,9 +469,11 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 				draw_set_alpha(1);
 			}
 
+			var action_label = l10n_text("Cancel") + ": ";
+			var action_scale = min(1, player_action_halfwidth / max(82 + player_prompt_glyph_extent * 0.5, string_width(action_label) * global.default_text_size - 60 + 4));
 			#region /* Cancel Text */
 			draw_set_halign(fa_right);
-			scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player] + 60, get_window_height * 0.5 + 150, l10n_text("Cancel") + ": ", global.default_text_size, c_black, c_white, 1);
+			scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player] + 60 * action_scale, get_window_height * 0.5 + 150, action_label, global.default_text_size * action_scale, c_black, c_white, 1);
 			#endregion /* Cancel Text END */
 
 			#region /* Key B */
@@ -477,22 +481,22 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 			&& (global.controls_used_for_navigation == "gamepad")
 			|| (global.always_show_gamepad_buttons)
 			{
-				scr_draw_gamepad_buttons(player_gamepad_button_back, get_window_width * 0.5 + player_display_x[what_player] + 80, get_window_height * 0.5 + 150, 0.5, c_white, 1, 1, 1, what_player);
+				scr_draw_gamepad_buttons(player_gamepad_button_back, get_window_width * 0.5 + player_display_x[what_player] + 80 * action_scale, get_window_height * 0.5 + 150, 0.5 * action_scale, c_white, 1, 1, 1, what_player);
 			}
 			else
 			{
 				if (player_key_back > noone)
 				{
-					draw_sprite_ext(spr_keyboard_keys, player_key_back, get_window_width * 0.5 + player_display_x[what_player] + 80, get_window_height * 0.5 + 150, 0.5, 0.5, 0, c_white, 1);
+					draw_sprite_ext(spr_keyboard_keys, player_key_back, get_window_width * 0.5 + player_display_x[what_player] + 80 * action_scale, get_window_height * 0.5 + 150, 0.5 * action_scale, 0.5 * action_scale, 0, c_white, 1);
 				}
 				else
 				if (player_key2_back > noone)
 				{
-					draw_sprite_ext(spr_keyboard_keys, player_key2_back, get_window_width * 0.5 + player_display_x[what_player] + 80, get_window_height * 0.5 + 150, 0.5, 0.5, 0, c_white, 1);
+					draw_sprite_ext(spr_keyboard_keys, player_key2_back, get_window_width * 0.5 + player_display_x[what_player] + 80 * action_scale, get_window_height * 0.5 + 150, 0.5 * action_scale, 0.5 * action_scale, 0, c_white, 1);
 				}
 				else
 				{
-					draw_sprite_ext(spr_keyboard_keys_none, 0, get_window_width * 0.5 + player_display_x[what_player] + 80, get_window_height * 0.5 + 150, 0.5, 0.5, 0, c_white, 1);
+					draw_sprite_ext(spr_keyboard_keys_none, 0, get_window_width * 0.5 + player_display_x[what_player] + 80 * action_scale, get_window_height * 0.5 + 150, 0.5 * action_scale, 0.5 * action_scale, 0, c_white, 1);
 				}
 			}
 			#endregion /* Key B END */
@@ -509,29 +513,31 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 	&& (no_players_are_inputting_names)
 	&& (global.controls_used_for_navigation != "mouse")
 	{
-		scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player] + 60, name_input_y + 35, l10n_text("Enter name") + ": ", global.default_text_size, c_black, c_white, 1); /* Accept Text */
+		var name_action_label = l10n_text("Enter name") + ": ";
+		var name_action_scale = min(1, player_action_halfwidth / max(72 + player_prompt_glyph_extent * 0.5, string_width(name_action_label) * global.default_text_size - 60 + 4));
+		scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player] + 60 * name_action_scale, name_input_y + 35, name_action_label, global.default_text_size * name_action_scale, c_black, c_white, 1); /* Accept Text */
 
 		#region /* Key A */
 		if (gamepad_is_connected(global.player_slot[what_player]))
 		&& (global.controls_used_for_navigation == "gamepad")
 		|| (global.always_show_gamepad_buttons)
 		{
-			scr_draw_gamepad_buttons(player_gamepad_button_accept, get_window_width * 0.5 + player_display_x[what_player] + 70, name_input_y + 35, 0.5, c_white, 1, 1, 1, what_player);
+			scr_draw_gamepad_buttons(player_gamepad_button_accept, get_window_width * 0.5 + player_display_x[what_player] + 70 * name_action_scale, name_input_y + 35, 0.5 * name_action_scale, c_white, 1, 1, 1, what_player);
 		}
 		else
 		{
 			if (player_key_accept > noone)
 			{
-				draw_sprite_ext(spr_keyboard_keys, player_key_accept, get_window_width * 0.5 + player_display_x[what_player] + 70, name_input_y + 35, 0.5, 0.5, 0, c_white, 1);
+				draw_sprite_ext(spr_keyboard_keys, player_key_accept, get_window_width * 0.5 + player_display_x[what_player] + 70 * name_action_scale, name_input_y + 35, 0.5 * name_action_scale, 0.5 * name_action_scale, 0, c_white, 1);
 			}
 			else
 			if (player_key2_accept > noone)
 			{
-				draw_sprite_ext(spr_keyboard_keys, player_key2_accept, get_window_width * 0.5 + player_display_x[what_player] + 70, name_input_y + 35, 0.5, 0.5, 0, c_white, 1);
+				draw_sprite_ext(spr_keyboard_keys, player_key2_accept, get_window_width * 0.5 + player_display_x[what_player] + 70 * name_action_scale, name_input_y + 35, 0.5 * name_action_scale, 0.5 * name_action_scale, 0, c_white, 1);
 			}
 			else
 			{
-				draw_sprite_ext(spr_keyboard_keys_none, 0, get_window_width * 0.5 + player_display_x[what_player] + 70, name_input_y + 35, 0.5, 0.5, 0, c_white, 1);
+				draw_sprite_ext(spr_keyboard_keys_none, 0, get_window_width * 0.5 + player_display_x[what_player] + 70 * name_action_scale, name_input_y + 35, 0.5 * name_action_scale, 0.5 * name_action_scale, 0, c_white, 1);
 			}
 		}
 		#endregion /* Key A END */

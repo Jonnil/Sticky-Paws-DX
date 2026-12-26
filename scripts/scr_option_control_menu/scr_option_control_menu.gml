@@ -3674,6 +3674,36 @@ function scr_option_control_menu()
 
 			#endregion /* Make keys red if in conflict with other keys END */
 
+			/* The legacy warnings above cover three other players. Check the remaining
+			   keyboard profiles too, without drawing a second warning for those three. */
+			if (global.settings_sidebar_menu == "keyboard_and_mouse_settings" && global.max_players > 4)
+			{
+			var conflict_actions = [action.dive, action.jump, action.crouch, action.crouch_toggle,
+				action.run, action.run_toggle, action.left, action.right, action.down, action.up,
+				action.tongue, action.zoom_in, action.zoom_out];
+			var conflict_rows = [menu_y_remap_key_dive, menu_y_remap_key_jump, menu_y_remap_key_crouch,
+				menu_y_remap_key_crouch_toggle, menu_y_remap_key_run, menu_y_remap_key_run_toggle,
+				menu_y_remap_key_left, menu_y_remap_key_right, menu_y_remap_key_down, menu_y_remap_key_up,
+				menu_y_remap_key_tongue, menu_y_remap_key_zoom_in, menu_y_remap_key_zoom_out];
+			for (var conflict_row = 0; conflict_row < array_length(conflict_actions); conflict_row++)
+			{
+				for (var conflict_column = 1; conflict_column <= 2; conflict_column++)
+				{
+					var conflict_key = global.player_[inp.key][selected_remapping_player][conflict_column][conflict_actions[conflict_row]];
+					if (scr_keyboard_conflict_in_remaining_players(global.player_[inp.key], global.max_players,
+						selected_remapping_player, conflict_key, other1_remapping_player,
+						other2_remapping_player, other3_remapping_player, conflict_actions))
+					{
+						var conflict_x = conflict_column == 1 ? key1_x : key2_x;
+						var conflict_y = conflict_rows[conflict_row] + menu_y_offset;
+						draw_set_alpha(scr_wave(1, 0.1, 1, 0));
+						draw_roundrect_color(conflict_x - 34, conflict_y - 34, conflict_x + 33, conflict_y + 33, c_red, c_red, false);
+						draw_set_alpha(1);
+					}
+				}
+			}
+			}
+
 			scr_draw_remap_key("remap_key_dive", l10n_text("Dive"), remapping_player_key_dive, remapping_player_key2_dive, key1_x, menu_y_remap_key_dive);
 			scr_draw_remap_key("remap_key_jump", l10n_text("Jump"), remapping_player_key_jump, remapping_player_key2_jump, key1_x, menu_y_remap_key_jump);
 			if (allow_player_double_jump[what_player] >= 3)
@@ -5045,4 +5075,22 @@ function scr_option_control_menu()
 	}
 	#endregion /* Controls Options END */
 
+}
+
+/* Check keyboard profiles not covered by the original three-player warnings. */
+function scr_keyboard_conflict_in_remaining_players(_bindings, _max_players, _selected, _key, _other1, _other2, _other3, _actions)
+{
+	if (_key <= 0) return false;
+	for (var _player = 1; _player <= _max_players; _player++)
+	{
+		if (_player == _selected || _player == _other1 || _player == _other2 || _player == _other3) continue;
+		for (var _column = 1; _column <= 2; _column++)
+		{
+			for (var _index = 0; _index < array_length(_actions); _index++)
+			{
+				if (_bindings[_player][_column][_actions[_index]] == _key) return true;
+			}
+		}
+	}
+	return false;
 }

@@ -45,6 +45,12 @@ function scr_startup_route_options(request)
 			sidebar = "game_settings";
 			first_item = "difficulty_settings";
 			break;
+		case "multiplayer":
+		case "multiplayer_settings":
+			sidebar = "multiplayer_settings";
+			first_item = "character_select_show_all_slots";
+			available = global.enable_multiplayer_settings;
+			break;
 		case "controls":
 		case "keyboard":
 		case "keyboard-and-mouse":

@@ -1427,3 +1427,5 @@ Available to every player at the start,2026-12-11,Available to every player at t
 Double Jump Upgrade,2026-12-11,Double Jump Upgrade,Dubbelhoppsuppgradering,,,,,
 Grants Double Jump to all players,2026-12-11,Grants Double Jump to all players,Ger alla spelare dubbelhopp,,,,,
 This level needs a newer version of Sticky Paws.,2026-12-11,This level needs a newer version of Sticky Paws.,Den här banan behöver en nyare version av Sticky Paws.,,,,,
+Show All Player Slots,,Show All Player Slots,Visa Alla Spelarplatser,,,,,
+"Show every player slot. When off, show joined players, connected controllers and players with an assigned keyboard Accept key.",,"Show every player slot. When off, show joined players, connected controllers and players with an assigned keyboard Accept key.","Visa alla spelarplatser. När alternativet är av visas spelare som har gått med, anslutna handkontroller och spelare med en tilldelad Acceptera-tangent på tangentbordet.",,,,,

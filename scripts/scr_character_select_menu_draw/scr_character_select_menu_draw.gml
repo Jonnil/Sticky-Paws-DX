@@ -31,6 +31,7 @@ function scr_character_select_menu_draw()
 	{
 		for(var i = 1; i <= global.max_players; i += 1)
 		{
+			if (!character_select_visible[i]) continue;
 			/* Give feedback that you have selected a character, run this before the character portrait code */
 			if (player_accept_selection[i] == 1)
 			{
@@ -251,12 +252,12 @@ function scr_character_select_menu_draw()
 			#region /* Player Join Text */
 			for(var i = 1; i <= global.max_players; i += 1)
 			{
-				if (player_accept_selection[i] <= -1 && !player_automatically_join[i])
+				if (character_select_visible[i] && player_accept_selection[i] <= -1 && !player_automatically_join[i])
 				{
 					var player_join_x = window_width_half + player_display_x[i];
 					var player_join_y = window_height_half;
-					var player_join_halfwidth = max(0, min(150, get_window_width / global.max_players * 0.5 - 4));
-					var player_join_scale = min(1, get_window_width / global.max_players / 240);
+					var player_join_halfwidth = max(0, min(150, get_window_width / character_select_visible_count * 0.5 - 4));
+					var player_join_scale = min(1, get_window_width / character_select_visible_count / 240);
 					
 					if (i % 2 == 0)
 					{

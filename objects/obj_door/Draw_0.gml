@@ -16,58 +16,25 @@ if (!scr_capture_mode_is_active()
 && need_to_press_up_to_enter)
 && (!locked_door)
 {
-	if (instance_exists(obj_player))
+	if (instance_exists(obj_player) && door_xscale > 0)
 	{
-		if (instance_nearest(x, y, obj_player).player == 1)
+		var nearest_player = instance_nearest(x, y, obj_player).player;
+		if (nearest_player < 1 || nearest_player > global.max_players) exit;
+		player_gamepad_button_up = global.player_[inp.gp][nearest_player][1][action.up];
+		player_gamepad_button2_up = global.player_[inp.gp][nearest_player][2][action.up];
+		player_key_up = global.player_[inp.key][nearest_player][1][action.up];
+		player_key2_up = global.player_[inp.key][nearest_player][2][action.up];
+		var nearest_port = scr_controller_player_port(nearest_player);
+		var show_gamepad = global.always_show_gamepad_buttons
+			|| (nearest_port >= 0 && gamepad_is_connected(nearest_port) && global.controls_used_for_navigation == "gamepad");
+		if (show_gamepad && player_gamepad_button_up > noone)
 		{
-			player_gamepad_button_up = global.player_[inp.gp][1][1][action.up];
-			player_gamepad_button2_up = global.player_[inp.gp][1][2][action.up];
-			player_key_up = global.player_[inp.key][1][1][action.up];
-			player_key2_up = global.player_[inp.key][1][2][action.up];
+			scr_draw_gamepad_buttons(player_gamepad_button_up, x + door_x, y, 0.4, c_white, 0.5, door_xscale, 1, nearest_player);
 		}
 		else
-		if (instance_nearest(x, y, obj_player).player == 2)
+		if (show_gamepad && player_gamepad_button2_up > noone)
 		{
-			player_gamepad_button_up = global.player_[inp.gp][2][1][action.up];
-			player_gamepad_button2_up = global.player_[inp.gp][2][2][action.up];
-			player_key_up = global.player_[inp.key][2][1][action.up];
-			player_key2_up = global.player_[inp.key][2][2][action.up];
-		}
-		else
-		if (instance_nearest(x, y, obj_player).player == 3)
-		{
-			player_gamepad_button_up = global.player_[inp.gp][3][1][action.up];
-			player_gamepad_button2_up = global.player_[inp.gp][3][2][action.up];
-			player_key_up = global.player_[inp.key][3][1][action.up];
-			player_key2_up = global.player_[inp.key][3][2][action.up];
-		}
-		else
-		if (instance_nearest(x, y, obj_player).player == 4)
-		{
-			player_gamepad_button_up = global.player_[inp.gp][4][1][action.up];
-			player_gamepad_button2_up = global.player_[inp.gp][4][2][action.up];
-			player_key_up = global.player_[inp.key][4][1][action.up];
-			player_key2_up = global.player_[inp.key][4][2][action.up];
-		}
-	}
-	if (door_xscale > 0)
-	{
-		if (instance_exists(obj_player))
-		&& (gamepad_is_connected(scr_controller_player_port(instance_nearest(x, y, obj_player).player)))
-		&& (global.controls_used_for_navigation == "gamepad")
-		&& (player_gamepad_button_up > noone)
-		|| (global.always_show_gamepad_buttons)
-		{
-			scr_draw_gamepad_buttons(player_gamepad_button_up, x + door_x, y, 0.4, c_white, 0.5, door_xscale, 1, instance_nearest(x, y, obj_player).player);
-		}
-		else
-		if (instance_exists(obj_player))
-		&& (gamepad_is_connected(scr_controller_player_port(instance_nearest(x, y, obj_player).player)))
-		&& (global.controls_used_for_navigation == "gamepad")
-		&& (player_gamepad_button2_up > noone)
-		|| (global.always_show_gamepad_buttons)
-		{
-			scr_draw_gamepad_buttons(player_gamepad_button2_up, x + door_x, y, 0.4, c_white, 0.5, door_xscale, 1, instance_nearest(x, y, obj_player).player);
+			scr_draw_gamepad_buttons(player_gamepad_button2_up, x + door_x, y, 0.4, c_white, 0.5, door_xscale, 1, nearest_player);
 		}
 		else
 		if (player_key_up > noone)

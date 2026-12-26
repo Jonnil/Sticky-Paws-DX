@@ -71,32 +71,34 @@ if (global.player_lives <= 0)
 		
 		draw_menu_button(get_window_width * 0.5 + game_over_menu_seperation_distance, get_window_height - game_over_menu_y, l10n_text(string(quit_to_title_name)), "quit", "quit", c_red);
 
-		if (keyboard_check_pressed(global.player_[inp.key][1][1][action.left]))
-		|| (keyboard_check_pressed(global.player_[inp.key][2][1][action.left]))
-		|| (keyboard_check_pressed(global.player_[inp.key][3][1][action.left]))
-		|| (keyboard_check_pressed(global.player_[inp.key][4][1][action.left]))
-		|| (keyboard_check_pressed(global.player_[inp.key][1][2][action.left]))
-		|| (keyboard_check_pressed(global.player_[inp.key][2][2][action.left]))
-		|| (keyboard_check_pressed(global.player_[inp.key][3][2][action.left]))
-		|| (keyboard_check_pressed(global.player_[inp.key][4][2][action.left]))
-		|| (gamepad_button_check_pressed(global.player_slot[1], gp_padl))
-		|| (gamepad_button_check_pressed(global.player_slot[2], gp_padl))
-		|| (gamepad_button_check_pressed(global.player_slot[3], gp_padl))
-		|| (gamepad_button_check_pressed(global.player_slot[4], gp_padl))
-		|| (gamepad_axis_value(global.player_slot[1], gp_axislh) < -0.3)
-		|| (keyboard_check_pressed(global.player_[inp.key][1][1][action.right]))
-		|| (keyboard_check_pressed(global.player_[inp.key][2][1][action.right]))
-		|| (keyboard_check_pressed(global.player_[inp.key][3][1][action.right]))
-		|| (keyboard_check_pressed(global.player_[inp.key][4][1][action.right]))
-		|| (keyboard_check_pressed(global.player_[inp.key][1][2][action.right]))
-		|| (keyboard_check_pressed(global.player_[inp.key][2][2][action.right]))
-		|| (keyboard_check_pressed(global.player_[inp.key][3][2][action.right]))
-		|| (keyboard_check_pressed(global.player_[inp.key][4][2][action.right]))
-		|| (gamepad_button_check_pressed(global.player_slot[1], gp_padr))
-		|| (gamepad_button_check_pressed(global.player_slot[2], gp_padr))
-		|| (gamepad_button_check_pressed(global.player_slot[3], gp_padr))
-		|| (gamepad_button_check_pressed(global.player_slot[4], gp_padr))
-		|| (gamepad_axis_value(global.player_slot[1], gp_axislh) > +0.3)
+		var player_changes_choice = false;
+		var player_accepts_choice = false;
+		for (var player_number = 1; player_number <= global.max_players; player_number++)
+		{
+			var player_port = scr_controller_player_port(player_number);
+			for (var binding = 1; binding <= 2; binding++)
+			{
+				var left_key = global.player_[inp.key][player_number][binding][action.left];
+				var right_key = global.player_[inp.key][player_number][binding][action.right];
+				var accept_key = global.player_[inp.key][player_number][binding][action.accept];
+				if ((left_key > 0 && keyboard_check_pressed(left_key))
+				|| (right_key > 0 && keyboard_check_pressed(right_key))) player_changes_choice = true;
+				if (accept_key > 0 && keyboard_check_pressed(accept_key)) player_accepts_choice = true;
+				if (player_port >= 0 && gamepad_is_connected(player_port))
+				{
+					var accept_button = global.player_[inp.gp][player_number][binding][action.accept];
+					if (accept_button != noone && gamepad_button_check_pressed(player_port, accept_button)) player_accepts_choice = true;
+				}
+			}
+			if (player_port >= 0 && gamepad_is_connected(player_port))
+			{
+				if (gamepad_button_check_pressed(player_port, gp_padl)
+				|| gamepad_button_check_pressed(player_port, gp_padr)
+				|| abs(gamepad_axis_value(player_port, gp_axislh)) > 0.3) player_changes_choice = true;
+			}
+		}
+
+		if (player_changes_choice)
 		{
 			if (menu_delay == 0 && menu_joystick_delay == 0)
 			{
@@ -116,22 +118,7 @@ if (global.player_lives <= 0)
 
 		if (keyboard_check_pressed(vk_enter))
 		|| (keyboard_check_pressed(vk_space))
-		|| (keyboard_check_pressed(global.player_[inp.key][1][1][action.accept]))
-		|| (keyboard_check_pressed(global.player_[inp.key][2][1][action.accept]))
-		|| (keyboard_check_pressed(global.player_[inp.key][3][1][action.accept]))
-		|| (keyboard_check_pressed(global.player_[inp.key][4][1][action.accept]))
-		|| (keyboard_check_pressed(global.player_[inp.key][1][2][action.accept]))
-		|| (keyboard_check_pressed(global.player_[inp.key][2][2][action.accept]))
-		|| (keyboard_check_pressed(global.player_[inp.key][3][2][action.accept]))
-		|| (keyboard_check_pressed(global.player_[inp.key][4][2][action.accept]))
-		|| (gamepad_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][1][action.accept]))
-		|| (gamepad_button_check_pressed(global.player_slot[2], global.player_[inp.gp][2][1][action.accept]))
-		|| (gamepad_button_check_pressed(global.player_slot[3], global.player_[inp.gp][3][1][action.accept]))
-		|| (gamepad_button_check_pressed(global.player_slot[4], global.player_[inp.gp][4][1][action.accept]))
-		|| (gamepad_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][2][action.accept]))
-		|| (gamepad_button_check_pressed(global.player_slot[2], global.player_[inp.gp][2][2][action.accept]))
-		|| (gamepad_button_check_pressed(global.player_slot[3], global.player_[inp.gp][3][2][action.accept]))
-		|| (gamepad_button_check_pressed(global.player_slot[4], global.player_[inp.gp][4][2][action.accept]))
+		|| (player_accepts_choice)
 		|| (menu == "continue")
 		&& (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 - 370 - game_over_menu_seperation_distance, get_window_height - game_over_menu_y + 2, get_window_width * 0.5 - 370 + 370 - game_over_menu_seperation_distance, get_window_height - game_over_menu_y + 41))
 		&& (mouse_check_button_released(mb_left))

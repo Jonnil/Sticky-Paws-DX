@@ -2,20 +2,8 @@
 scr_crash_error_handling();
 
 #region /* Things you could change */
-/* The eight-seat Windows router uses DirectInput only to avoid XInput aliases. */
-var local_players_experiment_requested = false;
-if (os_type == os_windows && os_browser == browser_not_a_browser)
-{
-	for (var argument_index = 1; argument_index <= parameter_count(); argument_index++)
-	{
-		if (string_lower(string_trim(parameter_string(argument_index))) == "-local-players=8")
-		{
-			local_players_experiment_requested = true;
-		}
-	}
-}
-global.max_players = scr_local_player_capacity(os_type, os_browser, local_players_experiment_requested);
-global.local_players_experiment = global.max_players == 8;
+/* Read startup parameters before allocating player-dependent state. */
+scr_startup_parameters_read();
 global.company_name = "Jonnil"; /* String of what the company is called */
 global.game_name = "Sticky Paws"; /* String of what the game is called */
 global.game_name_appdata = "Sticky_Paws_DX"; /* String of what the game is called at appdata folder */
@@ -101,7 +89,8 @@ global.max_level_name_lenght = 32; /* There needs to be a limit to how long a le
 
 #region /* Change how menus look and function */
 global.enable_how_to_play_settings = false; /* Enable How to play settings */
-global.enable_multiplayer_settings = false; /* Enable Multiplayer settings */
+global.enable_multiplayer_settings = true; /* Enable Multiplayer settings */
+global.character_select_show_all_slots = true; /* Show every available player slot by default */
 global.enable_controller_settings = true; /* Enable Controller settings */
 global.enable_touch_settings = false; /* Enable Touch settings */
 global.enable_account_settings = true; /* Enable Profile settings */
@@ -934,6 +923,3 @@ part_type_life(global.pt_flare_particles, 30, 30);
 part_type_speed(global.pt_flare_particles, 0, 0, 0, 0);
 part_type_direction(global.pt_flare_particles, 0, 360, 0, 0);
 part_type_gravity(global.pt_flare_particles, 0, 0);
-
-/* Read optional startup requests without skipping resource initialization */
-scr_startup_parameters_read();

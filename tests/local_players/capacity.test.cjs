@@ -1,5 +1,5 @@
-// Run both suites with: node --test tests/local_players/*.test.cjs
-// The extracted GML uses syntax shared with JavaScript. GameMaker still needs testing.
+// Exercise the real startup parser in a JavaScript-compatible harness.
+// GameMaker compilation and runtime testing are still required.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -9,49 +9,105 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '../..');
 const source = fs.readFileSync(path.join(root, 'scripts/scr_startup_parameters/scr_startup_parameters.gml'), 'utf8');
 const boot = fs.readFileSync(path.join(root, 'objects/obj_company_logo/Create_0.gml'), 'utf8');
-const helper = source.match(/function scr_local_player_capacity\([^]*?\n\}/)[0];
-const init = boot.slice(boot.indexOf('/* The eight-seat Windows router'), boot.indexOf('global.company_name'));
 
-function initialize(platform, browser, args, connected = 0) {
+function initialize(platform, browser, args, environment = {}, connected = 0) {
+  const messages = [];
   const context = {
-    os_windows: 1, browser_not_a_browser: -1, os_type: platform, os_browser: browser,
-    global: {}, parameter_count: () => args.length, parameter_string: i => args[i - 1],
+    os_windows: 1, os_macosx: 2, os_linux: 3, browser_not_a_browser: -1,
+    os_type: platform, os_browser: browser, global: {},
+    parameter_count: () => args.length, parameter_string: i => args[i - 1],
+    environment_get_variable: key => environment[key] || '',
+    variable_global_exists: key => Object.hasOwn(context.global, key),
     string_lower: s => s.toLowerCase(), string_trim: s => s.trim(),
+    string_pos: (needle, haystack) => haystack.indexOf(needle) + 1,
+    string_copy: (s, first, count) => s.slice(first - 1, first - 1 + count),
+    string_delete: (s, first, count) => s.slice(0, first - 1) + s.slice(first - 1 + count),
+    string_replace_all: (s, from, to) => s.split(from).join(to),
+    string: String, real: Number, array_length: a => a.length,
+    show_debug_message: message => messages.push(message),
     gamepad_get_device_count: () => connected, gamepad_is_connected: () => connected > 0
   };
-  vm.runInNewContext(helper + '\n' + init, context);
-  return [context.global.max_players, context.global.local_players_experiment];
+  vm.runInNewContext(source, context);
+  const request = context.scr_startup_parameters_read();
+  return { context, request, messages };
 }
 
+for (const [label, args] of [
+  ['equals form', ['-local-players=8']],
+  ['case and whitespace', ['  -LOCAL-PLAYERS=8  ']],
+  ['double dash', ['--local-players=8']],
+  ['separate value', ['-local-players', '8']]
+]) test(`native Windows accepts ${label}`, () => {
+  const { context } = initialize(1, -1, args);
+  assert.equal(context.global.max_players, 8);
+  assert.equal(context.global.local_players_experiment, true);
+});
+
 test('native Windows and other targets default to four', () => {
-  for (const platform of [1, 2, 3, 4, 99]) assert.deepEqual(initialize(platform, -1, []), [4, false]);
+  for (const platform of [1, 2, 3, 4, 99]) {
+    assert.equal(initialize(platform, -1, []).context.global.max_players, 4);
+  }
 });
 
-test('native Windows enables eight only with the experiment flag', () => {
-  assert.deepEqual(initialize(1, -1, ['  -LOCAL-PLAYERS=8  ']), [8, true]);
-});
-
-test('browser and other platforms reject the eight player flag', () => {
+test('browser and other platforms keep four when eight is requested', () => {
   for (const [platform, browser] of [[1, 0], [2, -1], [3, -1], [4, -1], [99, -1]]) {
-    assert.deepEqual(initialize(platform, browser, ['-local-players=8']), [4, false]);
+    const { context, messages } = initialize(platform, browser, ['-local-players=8']);
+    assert.equal(context.global.max_players, 4);
+    assert.match(messages.join('\n'), /only available on native Windows/);
   }
 });
 
-test('unrelated or malformed options retain four', () => {
-  for (const arg of ['-local-players=4', '-local-players=80', '-local-players', '--local-players=8']) {
-    assert.deepEqual(initialize(1, -1, [arg]), [4, false]);
+test('invalid and missing capacity values fall back to four and report the error', () => {
+  for (const args of [['-local-players=80'], ['-local-players'], ['-local-players=']]) {
+    const { context, request } = initialize(1, -1, args);
+    assert.equal(context.global.max_players, 4);
+    assert.equal(request.stage, 'failed');
+    assert.match(request.error, /local-players/);
   }
+});
+
+test('capacity alone does not request a startup destination', () => {
+  const { request } = initialize(1, -1, ['-local-players=8']);
+  assert.equal(request.requested, false);
+  assert.equal(request.stage, 'pending');
+});
+
+test('players chooses the joining count and capacity controls validation', () => {
+  let result = initialize(1, -1, ['-official-level=level1', '-players=8', '-local-players=8']);
+  assert.equal(result.context.global.max_players, 8);
+  assert.equal(result.request.players, 8);
+  assert.equal(result.request.stage, 'pending');
+  result = initialize(1, -1, ['-official-level=level1', '-players=8']);
+  assert.equal(result.context.global.max_players, 4);
+  assert.equal(result.request.stage, 'failed');
+  assert.match(result.request.error, /1 to 4/);
+});
+
+test('existing environment defaults and command-line overrides still work', () => {
+  const { request } = initialize(1, -1, ['-players=3', '-official-level=level2'], {
+    STICKY_PAWS_STARTUP_MODE: 'official-level', STICKY_PAWS_STARTUP_LEVEL: 'level1',
+    STICKY_PAWS_STARTUP_PLAYERS: '2'
+  });
+  assert.equal(request.level, 'level2');
+  assert.equal(request.players, 3);
+});
+
+test('startup help reports the selected capacity regardless of argument order', () => {
+  const { messages } = initialize(1, -1, ['-startup-help', '-local-players=8']);
+  assert.match(messages.join('\n'), /-players=1\.\.8/);
 });
 
 test('controller connection counts do not set capacity', () => {
   for (const count of [0, 1, 4, 8, 12]) {
-    assert.deepEqual(initialize(1, -1, [], count), [4, false]);
-    assert.deepEqual(initialize(1, -1, ['-local-players=8'], count), [8, true]);
+    assert.equal(initialize(1, -1, [], {}, count).context.global.max_players, 4);
+    assert.equal(initialize(1, -1, ['-local-players=8'], {}, count).context.global.max_players, 8);
   }
-  assert.doesNotMatch(helper + init, /gamepad_/);
+  assert.doesNotMatch(source, /gamepad_/);
 });
 
-test('capacity is initialized once before player dependent arrays', () => {
-  assert.equal((boot.match(/global\.max_players\s*=(?!=)/g) || []).length, 1);
-  assert.ok(boot.indexOf('global.max_players =') < boot.indexOf('array_create(max(global.max_players'));
+test('parameters are read before player-dependent arrays and cached', () => {
+  assert.ok(boot.indexOf('scr_startup_parameters_read();') < boot.indexOf('array_create(max(global.max_players'));
+  assert.equal((boot.match(/scr_startup_parameters_read\(\);/g) || []).length, 1);
+  const { context, request } = initialize(1, -1, ['-local-players=8']);
+  assert.equal(context.scr_startup_parameters_read(), request);
 });

@@ -897,6 +897,11 @@ function scr_option_menu()
 				menu = "difficulty_settings";
 			}
 			else
+			if (global.settings_sidebar_menu == "multiplayer_settings")
+			{
+				menu = "character_select_show_all_slots";
+			}
+			else
 			if (global.settings_sidebar_menu == "keyboard_and_mouse_settings")
 			|| (global.settings_sidebar_menu == "controller_settings")
 			{
@@ -1121,6 +1126,7 @@ function scr_option_menu()
 				menu_delay = 3;
 				input_key = false;
 				can_navigate_settings_sidebar = false;
+				menu = "character_select_show_all_slots";
 			}
 			#endregion /* Click Multiplayer END */
 
@@ -2549,8 +2555,10 @@ function scr_option_menu()
 		#region /* Multiplayer Settings */
 		if (global.settings_sidebar_menu == "multiplayer_settings")
 		{
-			draw_set_halign(fa_left);draw_set_valign(fa_middle);
-			scr_draw_text_outlined(410, 20 + (40 * 3), "Change how multiplayer works here", global.default_text_size * 1.1, c_menu_outline, c_menu_fill, 1);
+			global.character_select_show_all_slots = draw_menu_checkmark(390, 140 + menu_y_offset,
+				l10n_text("Show All Player Slots"), "character_select_show_all_slots", global.character_select_show_all_slots, true,
+				l10n_text("Show every player slot. When off, show joined players, connected controllers and players with an assigned keyboard Accept key."));
+			menu_cursor_y_position_end = max(window_get_height() - 200, 140);
 		}
 		#endregion /* Multiplayer Settings END */
 

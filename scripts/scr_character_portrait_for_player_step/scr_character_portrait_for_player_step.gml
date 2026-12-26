@@ -454,7 +454,28 @@ function scr_character_portrait_for_player_step(what_player = 1)
 /* Keep the arrow glyphs and their mouse targets inside each player column. */
 function scr_character_select_layout()
 {
-	var column_width = display_get_gui_width() / global.max_players;
+	/* Keep joined players visible even if their input device disconnects. */
+	character_select_visible = array_create(global.max_players + 1, false);
+	character_select_visible_count = 0;
+	for (var p = 1; p <= global.max_players; p++)
+	{
+		var key1 = global.player_[inp.key][p][1][action.accept];
+		var key2 = global.player_[inp.key][p][2][action.accept];
+		var has_keyboard_join = global.enable_keyboard_and_mouse_settings && ((key1 > 0 && key1 <= 255) || (key2 > 0 && key2 <= 255));
+		character_select_visible[p] = global.character_select_show_all_slots || p == 1
+			|| player_accept_selection[p] >= 0 || player_automatically_join[p]
+			|| (global.player_slot[p] >= 0 && gamepad_is_connected(global.player_slot[p])) || has_keyboard_join;
+		if (character_select_visible[p]) character_select_visible_count++;
+	}
+	var column_width = display_get_gui_width() / max(1, character_select_visible_count);
+	var visible_index = 0;
+	for (var p = 1; p <= global.max_players; p++)
+	{
+		if (!character_select_visible[p]) continue;
+		player_display_x[p] = (visible_index + 0.5) * column_width - display_get_gui_width() * 0.5;
+		player_scale[p] = min(0.85, max(0, (column_width - 8) / sprite_get_width(spr_select_character_background)));
+		visible_index++;
+	}
 	player_action_halfwidth = max(0, min(100, column_width * 0.5 - 4));
 	player_name_halfwidth = max(0, min(150, column_width * 0.5 - 20));
 	var glyph_extent = 32;
@@ -466,14 +487,16 @@ function scr_character_select_layout()
 			glyph_extent = max(glyph_extent, sprite_get_xoffset(glyph), sprite_get_width(glyph) - sprite_get_xoffset(glyph), sprite_get_yoffset(glyph), sprite_get_height(glyph) - sprite_get_yoffset(glyph));
 		}
 	}
-	arrow_glyph_scale = min(0.5, max(0, (column_width - 8) / (4 * glyph_extent)));
-	arrow_hit_radius = glyph_extent * arrow_glyph_scale;
+	player_prompt_glyph_extent = max(glyph_extent, sprite_get_xoffset(spr_keyboard_keys), sprite_get_width(spr_keyboard_keys) - sprite_get_xoffset(spr_keyboard_keys), sprite_get_xoffset(spr_keyboard_keys_none), sprite_get_width(spr_keyboard_keys_none) - sprite_get_xoffset(spr_keyboard_keys_none));
+	arrow_glyph_scale = min(0.5, max(0, (column_width - 8) / (4 * player_prompt_glyph_extent)));
+	arrow_hit_radius = player_prompt_glyph_extent * arrow_glyph_scale;
 	arrow_offset = min(125, max(arrow_hit_radius, column_width * 0.5 - arrow_hit_radius - 4));
 }
 
 /* Use the displayed arrow bounds for focus, activation and hover feedback */
 function scr_character_select_arrow_hovered(what_player, row_y, direction)
 {
+	if (!character_select_visible[what_player]) return false;
 	var arrow_x = display_get_gui_width() * 0.5 + player_display_x[what_player] + direction * arrow_offset;
 	var arrow_y = display_get_gui_height() * 0.5 + row_y;
 	return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), arrow_x - arrow_hit_radius, arrow_y - arrow_hit_radius, arrow_x + arrow_hit_radius, arrow_y + arrow_hit_radius);

@@ -39,6 +39,8 @@ function scr_startup_parameters_read()
 	};
 	global.startup_parameters = request;
 	var players_text = "1";
+	var local_players_text = "4";
+	var show_help = false;
 	var input_error = "";
 
 	/* Desktop environment defaults are optional and command-line values replace them */
@@ -69,7 +71,8 @@ function scr_startup_parameters_read()
 			|| option_name == "-edit-level" || option_name == "-play-level"
 			|| option_name == "-official-level" || option_name == "-level"
 			|| option_name == "-character" || option_name == "-options-page"
-			|| option_name == "-players" || option_name == "-editor-grid";
+			|| option_name == "-players" || option_name == "-local-players"
+			|| option_name == "-editor-grid";
 
 		if (takes_value && !inline_value)
 		{
@@ -117,6 +120,9 @@ function scr_startup_parameters_read()
 			case "-players":
 				players_text = value_text;
 				break;
+			case "-local-players":
+				local_players_text = value_text;
+				break;
 			case "-editor-grid":
 				request.editor_grid = value_text;
 				break;
@@ -144,11 +150,29 @@ function scr_startup_parameters_read()
 				request.editor_grid = "hide";
 				break;
 			case "-startup-help":
-				show_debug_message("[Startup] Destinations: title, main-game, world-map, level-editor, online-levels, options, characters, character-manager, character-editor, edit-level, play-level, official-level.");
-				show_debug_message("[Startup] Use -startup=DESTINATION or a destination flag. -edit-level=FOLDER, -play-level=FOLDER, -official-level=ID. Modifiers: -options-page=PAGE, -character=FOLDER, -players=1.." + string(global.max_players) + ", -editor-grid=show|hide. Both single and double dashes are accepted.");
+				show_help = true;
 				break;
 		}
 		if (input_error != "") break;
+	}
+
+	/* Capacity must be known before any player arrays or startup validation. */
+	if (local_players_text != "4" && local_players_text != "8")
+	{
+		if (input_error == "") input_error = "-local-players must be 4 or 8.";
+		local_players_text = "4";
+	}
+	global.max_players = scr_local_player_capacity(os_type, os_browser, local_players_text == "8");
+	global.local_players_experiment = global.max_players == 8;
+	if (local_players_text == "8" && !global.local_players_experiment)
+	{
+		show_debug_message("[Startup] Eight local players are experimental and only available on native Windows. Using four.");
+	}
+	if (show_help)
+	{
+		show_debug_message("[Startup] Destinations: title, main-game, world-map, level-editor, online-levels, options, characters, character-manager, character-editor, edit-level, play-level, official-level.");
+		show_debug_message("[Startup] Use -startup=DESTINATION or a destination flag. Modifiers: -options-page=PAGE, -character=FOLDER, -players=1.." + string(global.max_players) + ", -editor-grid=show|hide. Both single and double dashes are accepted.");
+		show_debug_message("[Startup] -players selects how many players join a startup destination. -local-players=8 enables the experimental native Windows capacity.");
 	}
 
 	request.destination = string_replace_all(string_lower(string_trim(request.destination)), "_", "-");
