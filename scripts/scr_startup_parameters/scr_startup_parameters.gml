@@ -1,3 +1,10 @@
+/* Keep the public capacity independent of connected controller counts. */
+function scr_local_player_capacity(_platform, _browser, _experiment_requested)
+{
+	if (_platform == os_windows && _browser == browser_not_a_browser && _experiment_requested) return 8;
+	return 4;
+}
+
 /* Stop an invalid request once and leave normal title navigation available */
 function scr_startup_parameters_fail(request, message)
 {

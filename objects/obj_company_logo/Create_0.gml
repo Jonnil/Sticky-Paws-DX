@@ -2,20 +2,20 @@
 scr_crash_error_handling();
 
 #region /* Things you could change */
-global.max_players = 4; /* How many players you want to be able to play */
 /* The eight-seat Windows router uses DirectInput only to avoid XInput aliases. */
-global.local_players_experiment = false;
+var local_players_experiment_requested = false;
 if (os_type == os_windows && os_browser == browser_not_a_browser)
 {
 	for (var argument_index = 1; argument_index <= parameter_count(); argument_index++)
 	{
 		if (string_lower(string_trim(parameter_string(argument_index))) == "-local-players=8")
 		{
-			global.max_players = 8;
+			local_players_experiment_requested = true;
 		}
 	}
-	global.local_players_experiment = global.max_players == 8;
 }
+global.max_players = scr_local_player_capacity(os_type, os_browser, local_players_experiment_requested);
+global.local_players_experiment = global.max_players == 8;
 global.company_name = "Jonnil"; /* String of what the company is called */
 global.game_name = "Sticky Paws"; /* String of what the game is called */
 global.game_name_appdata = "Sticky_Paws_DX"; /* String of what the game is called at appdata folder */
