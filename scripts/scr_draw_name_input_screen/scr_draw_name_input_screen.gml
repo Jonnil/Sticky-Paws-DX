@@ -1,6 +1,10 @@
 function scr_draw_name_input_screen(what_string /* What string to edit */, max_char = 500 /* 500 is max characters on Switch */, box_color, black_rec_alpha /* Black Rectangle Alpha */, can_ok_when_empty /* Can press ok when input is empty */, xx, yy, ok_menu_string, cancel_menu_string, max_char_needed = false, use_script_navigation_code = true, only_big_letter = false)
 {
-	var buttons_x = -185;
+	var name_gui_width = display_get_gui_width();
+	var name_gui_height = display_get_gui_height();
+	var compact_name_dialog = name_gui_width < 400 || name_gui_height < 200;
+	var name_button_width = min(370, max(64, name_gui_width - 16));
+	var buttons_x = -name_button_width * 0.5;
 	var buttons_ok_y = +54;
 	var buttons_cancel_y = buttons_ok_y + 42;
 	var width = 150;
@@ -10,6 +14,9 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	var input_text = string(keyboard_string);
 	var text_width = string_width_ext(input_text, 40, 1000);
 	var text_height = string_height_ext(input_text, 40, 1000);
+	width = min(max(150, text_width * 0.5), max(1, name_gui_width * 0.5 - 8));
+	var name_text_scale = min(global.default_text_size, max(1, width * 2 - 8) / max(1, text_width + string_width("|")));
+	if (compact_name_dialog) name_text_scale = min(name_text_scale, 28 / max(1, text_height));
 
 	/* Opaque transparent black rectangle over whole screen, but underneath name input screen */
 	draw_set_alpha(0.5);
@@ -17,15 +24,8 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	draw_set_alpha(1);
 	
 	#region /* Never draw x too far off screen */
-	if (xx < 200)
-	{
-		xx = 200;
-	}
-	else
-	if (xx > display_get_gui_width() + 200)
-	{
-		xx = display_get_gui_width() + 200;
-	}
+	var name_dialog_margin = min(name_gui_width * 0.5, max(200, width + 4));
+	xx = clamp(xx, name_dialog_margin, name_gui_width - name_dialog_margin);
 	#endregion /* Never draw x too far off screen END */
 
 	#region /* Never draw y too low on screen so it shows up underneath the screen */
@@ -35,6 +35,11 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	{
 		/* Set name input screen to always be above the virtual keyboard */
 		yy = display_get_gui_height() - keyboard_virtual_height() - 160;
+	}
+	else
+	if (compact_name_dialog && name_gui_height < 200)
+	{
+		yy = clamp(yy, 16, max(16, name_gui_height - 139));
 	}
 	else
 	if (steam_utils_is_steam_running_on_steam_deck())
@@ -47,15 +52,6 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 		yy = display_get_gui_height() - 160;
 	}
 	#endregion /* Never draw y too low on screen so it shows up underneath the screen END */
-
-	if (text_width < 300)
-	{
-		width = 150;
-	}
-	else
-	{
-		width = text_width * 0.5;
-	}
 
 	if (global.keyboard_virtual_timer < 6)
 	{
@@ -93,7 +89,11 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	}
 
 	#region /* Box where name is written on */
-	if (text_height > 0)
+	if (compact_name_dialog)
+	{
+		extra_height = 16;
+	}
+	else if (text_height > 0)
 	{
 		extra_height = text_height - 25;
 	}
@@ -127,7 +127,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	
 	draw_set_halign(fa_center);
 	draw_set_valign(fa_bottom);
-	draw_text_ext_transformed_color(xx, yy + 15, string_text, 40, 1000, global.default_text_size, global.default_text_size, 0, c_white, c_white, c_white, c_white, 1);
+	draw_text_ext_transformed_color(xx, yy + 15, string_text, 40, 1000, name_text_scale, name_text_scale, 0, c_white, c_white, c_white, c_white, 1);
 
 	#endregion /* Draw the inputed text END */
 
@@ -156,11 +156,11 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 
 	if (string_length(input_text) >= max_char)
 	{
-		scr_draw_text_outlined(xx + 150, yy + 32, string(max_char) + "/" + string(max_char), global.default_text_size, c_black, c_white, 1);
+		scr_draw_text_outlined(xx + min(150, width), yy + 32, string(max_char) + "/" + string(max_char), global.default_text_size, c_black, c_white, 1);
 	}
 	else
 	{
-		scr_draw_text_outlined(xx + 150, yy + 32, string(string_length(input_text)) + "/" + string(max_char), global.default_text_size, c_black, c_ltgray, 1);
+		scr_draw_text_outlined(xx + min(150, width), yy + 32, string(string_length(input_text)) + "/" + string(max_char), global.default_text_size, c_black, c_ltgray, 1);
 	}
 	#endregion /* Show how many characters a name has and what the max amount of characters is END */
 
@@ -169,8 +169,9 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	|| (os_type == os_switch)
 	|| (steam_utils_is_steam_running_on_steam_deck())
 	{
-		scr_draw_gamepad_buttons(gp_face4, xx + 200, yy + 32, 0.5, c_white, 1, 1, 1, 1);
-		scr_draw_text_outlined(xx + 280, yy + 32, l10n_text("Edit"), global.default_text_size, c_black, c_ltgray, 1);
+		var edit_hint_x = compact_name_dialog ? xx - width + 16 : xx + 200;
+		scr_draw_gamepad_buttons(gp_face4, edit_hint_x, yy + 32, 0.5, c_white, 1, 1, 1, 1);
+		scr_draw_text_outlined(edit_hint_x + 80, yy + 32, l10n_text("Edit"), global.default_text_size, c_black, c_ltgray, 1);
 	}
 	
 	var time_source = noone;
@@ -180,7 +181,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	&& menu_joystick_delay == 0)
 	{
 		if (mouse_check_button_released(mb_left))
-		&& (point_in_rectangle(mouse_gui_x, mouse_gui_y, xx + buttons_x, yy + buttons_cancel_y, xx + buttons_x + 370, yy + buttons_cancel_y + 41))
+		&& (point_in_rectangle(mouse_gui_x, mouse_gui_y, xx + buttons_x, yy + buttons_cancel_y, xx + buttons_x + name_button_width, yy + buttons_cancel_y + 41))
 		&& (menu == cancel_menu_string)
 		|| (keyboard_check_pressed(vk_escape))
 		|| (keyboard_check_pressed(vk_enter)
@@ -223,7 +224,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 		&& (string_length(input_text) == max_char)
 		|| (!max_char_needed)
 		{
-			draw_menu_button(xx + buttons_x, yy + buttons_ok_y, l10n_text("OK"), ok_menu_string, ok_menu_string);
+			draw_menu_button(xx + buttons_x, yy + buttons_ok_y, l10n_text("OK"), ok_menu_string, ok_menu_string, c_lime, 1, name_button_width, noone, 42, compact_name_dialog);
 
 			if (menu != cancel_menu_string)
 			{
@@ -245,7 +246,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 			&& (menu == ok_menu_string)
 			{
 				if (mouse_check_button_released(mb_left))
-				&& (point_in_rectangle(mouse_gui_x, mouse_gui_y, xx + buttons_x, yy + buttons_ok_y, xx + buttons_x + 370, yy + buttons_ok_y + 41))
+				&& (point_in_rectangle(mouse_gui_x, mouse_gui_y, xx + buttons_x, yy + buttons_ok_y, xx + buttons_x + name_button_width, yy + buttons_ok_y + 41))
 				|| (keyboard_check_pressed(vk_enter))
 				|| scr_any_player_gamepad_action_pressed(action.accept)
 				{
@@ -271,7 +272,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 		}
 	}
 
-	draw_menu_button(xx + buttons_x, yy + buttons_cancel_y, l10n_text("Cancel"), cancel_menu_string, cancel_menu_string);
+	draw_menu_button(xx + buttons_x, yy + buttons_cancel_y, l10n_text("Cancel"), cancel_menu_string, cancel_menu_string, c_lime, 1, name_button_width, noone, 42, compact_name_dialog);
 
 	draw_sprite_ext(spr_icon_back, 0, xx + buttons_x + 55, yy + buttons_cancel_y + 21, 1, 1, 0, c_white, 1);
 

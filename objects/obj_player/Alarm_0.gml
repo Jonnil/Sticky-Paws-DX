@@ -485,6 +485,9 @@ selected_skin = global.skin_for_player[player];
 
 #endregion /* Initialize Custom Character END */
 
+/* The next Step runs after all level-object alarms for this frame. */
+join_spawn_ready = true;
+
 /* Get the original player color from your global array */
 var orig_color = global.player_color[player];
 

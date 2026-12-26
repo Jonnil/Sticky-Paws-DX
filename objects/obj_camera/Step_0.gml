@@ -213,6 +213,7 @@ if (!global.goal_active)
 			&& (can_spawn_player[i])
 			&& (global.player_lives >= 1)
 			{
+				var joining_for_first_time = !global.player_can_play[i];
 				if (!global.player_can_play[i])
 				{
 					global.player_can_play[i] = true;
@@ -224,6 +225,7 @@ if (!global.goal_active)
 					selected_voicepack = global.voicepack_for_player[i];
 					selected_skin = global.skin_for_player[i];
 					player = i;
+					find_join_spawn = joining_for_first_time;
 				}
 			}
 			else

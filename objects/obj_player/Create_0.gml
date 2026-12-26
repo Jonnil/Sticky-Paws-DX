@@ -24,6 +24,9 @@ loading_assets = false;
 #region /* What custom character to use, change the character sprites and voice */
 var fixed_player = 1;
 player = fixed_player;
+find_join_spawn = false;
+join_spawn_ready = false;
+join_spawn_only_if_crowded = false;
 custom_character = global.character_for_player[fixed_player];
 selected_voicepack = global.voicepack_for_player[fixed_player];
 selected_skin = global.skin_for_player[fixed_player];

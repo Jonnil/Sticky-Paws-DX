@@ -714,6 +714,8 @@ if (!global.actually_play_edited_level)
 	open_dropdown = false;
 	name_enter_blink = 0;
 	menu_delay = 3;
+	editor_pause_controller_player = 0;
+	editor_pause_controller_port = -1;
 	startup_loading_timer = 0;
 	global.deactivate_timer = 999; /* Don't deactivate all the objects every frame */
 	background_brightness_lerp = 0;

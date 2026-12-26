@@ -14,6 +14,7 @@ if (capture_mode_hides_ui)
 {
 	grouped_control_prompt_states = [];
 	grouped_control_legend_states = [];
+	if (variable_instance_exists(self, "grouped_control_page_count")) grouped_control_page_count = 1;
 }
 
 /* Let zoom notification timers settle even while their graphics are hidden. */

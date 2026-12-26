@@ -56,10 +56,15 @@ function intro_animation_cake_stolen()
 	{
 		/* Handle cake stolen intro animation */
 		intro_animation_sprite = sprite_sitting_eat_closed_mouth;
-		/* Create instances if they don't exist */
-		instance_create_depth(x + 10, y, 0, obj_chair_and_table);
-		instance_create_depth(x + 40, y + 10, 0, obj_cake);
-		instance_create_depth(-27.795226, y, 0, obj_cake_stealing_enemy);
+		/* All players animate, but the camera owns the shared scene objects. */
+		var _camera = instance_nearest(x, y, obj_camera);
+		if (!instance_exists(_camera) || !_camera.intro_scene_initialized)
+		{
+			if (instance_exists(_camera)) _camera.intro_scene_initialized = true;
+			instance_create_depth(x + 10, y, 0, obj_chair_and_table);
+			instance_create_depth(x + 40, y + 10, 0, obj_cake);
+			instance_create_depth(-27.795226, y, 0, obj_cake_stealing_enemy);
+		}
 	}
 	else
 	if (cutscene_time == 60 * 2)
@@ -98,24 +103,29 @@ function intro_animation_ending()
 		x = -16 - sprite_width;
 		intro_animation_sprite = sprite_run;
 		hspeed = 0;
-		instance_create_depth(1697, 745, 0, obj_catlyn_working);
-
-		if (instance_exists(obj_goal))
+		var _camera = instance_nearest(x, y, obj_camera);
+		if (!instance_exists(_camera) || !_camera.intro_scene_initialized)
 		{
-			with (instance_create_depth(instance_nearest(x, y, obj_goal).x, instance_nearest(x, y, obj_goal).bbox_bottom, 0, obj_chair_and_table))
+			if (instance_exists(_camera)) _camera.intro_scene_initialized = true;
+			instance_create_depth(1697, 745, 0, obj_catlyn_working);
+
+			if (instance_exists(obj_goal))
 			{
-				ending = true;
+				with (instance_create_depth(instance_nearest(x, y, obj_goal).x, instance_nearest(x, y, obj_goal).bbox_bottom, 0, obj_chair_and_table))
+				{
+					ending = true;
+				}
+
+				with(obj_goal)
+				{
+					instance_destroy();
+				}
 			}
 
-			with(obj_goal)
+			with (instance_create_depth(-16, y, 0, obj_cake_stealing_enemy))
 			{
-				instance_destroy();
+				time = 60 * 2;
 			}
-		}
-
-		with (instance_create_depth(-16, y, 0, obj_cake_stealing_enemy))
-		{
-			time = 60 * 2;
 		}
 	}
 	else

@@ -4,7 +4,7 @@ function scr_menu_cursor_frame()
 	return floor(current_time * 0.018) mod sprite_get_number(spr_menu_cursor);
 }
 
-function draw_menu_button(x_position, y_position, string_text, menu_index, menu_takes_you_to = "", highlight_color = c_lime, alpha = 1, button_width = 370, icon_sprite = noone, button_height = 42)
+function draw_menu_button(x_position, y_position, string_text, menu_index, menu_takes_you_to = "", highlight_color = c_lime, alpha = 1, button_width = 370, icon_sprite = noone, button_height = 42, cursor_inside = false)
 {
 	var mouse_get_x = device_mouse_x_to_gui(0);
 	var mouse_get_y = device_mouse_y_to_gui(0);
@@ -52,8 +52,9 @@ function draw_menu_button(x_position, y_position, string_text, menu_index, menu_
 		actual_highlight_color = highlight_color;
 		outline_color = c_black;
 		fill_color = c_white;
-		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position - 24, button_center_y - 1, 1, 1, 0, c_white, alpha);
-		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + button_width + 24, button_center_y - 1, 1, 1, 180, c_white, alpha);
+		var cursor_scale = cursor_inside ? 0.4 : 1;
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + (cursor_inside ? 8 : -24), button_center_y - 1, cursor_scale, cursor_scale, 0, c_white, alpha);
+		draw_sprite_ext(spr_menu_cursor, scr_menu_cursor_frame(), x_position + button_width + (cursor_inside ? -8 : 24), button_center_y - 1, cursor_scale, cursor_scale, 180, c_white, alpha);
 	}
 	else
 	{
@@ -64,8 +65,8 @@ function draw_menu_button(x_position, y_position, string_text, menu_index, menu_
 
 	var has_icon = sprite_exists(icon_sprite);
 	var icon_slot_size = 32;
-	var button_text_left = x_position + 12 + (has_icon ? icon_slot_size + 8 : 0);
-	var button_text_right = x_position + button_width - 12;
+	var button_text_left = x_position + (cursor_inside ? 20 : 12) + (has_icon ? icon_slot_size + 8 : 0);
+	var button_text_right = x_position + button_width - (cursor_inside ? 20 : 12);
 	var button_text_width = max(1, button_text_right - button_text_left);
 	var unscaled_text_width = max(1, string_width(string(string_text)) * global.default_text_size);
 	var text_scale = min(1, button_text_width / unscaled_text_width);

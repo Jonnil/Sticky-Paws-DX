@@ -38,26 +38,68 @@ if (global.local_players_experiment && local_player_overlay)
 	var saved_color = draw_get_color();
 	var saved_alpha = draw_get_alpha();
 	var saved_font = draw_get_font();
+	var gui_width = display_get_gui_width();
+	var gui_height = display_get_gui_height();
+	var line_height = min(24, (gui_height - 24) / (global.max_players + 4));
+	var router = variable_global_exists("local_player_router") ? global.local_player_router : undefined;
+	/* Keep diagnostic text inside narrow GUI layouts without wrapping over seats. */
+	var fit_width = max(0, min(gui_width - 48, 852));
+	var fit_line = function(_line, width)
+	{
+		if (string_width(_line) <= width) return _line;
+		if (string_width("...") > width) return "";
+		while (string_length(_line) > 0 && string_width(_line + "...") > width)
+		{
+			_line = string_copy(_line, 1, string_length(_line) - 1);
+		}
+		return _line + "...";
+	};
+	var ignored_xinput = "";
+	var unassigned_direct = "";
+	for (var port = 0; port < 12; port++)
+	{
+		if (!gamepad_is_connected(port)) continue;
+		if (port < 4)
+		{
+			ignored_xinput += (ignored_xinput == "" ? "" : ", ") + string(port);
+			continue;
+		}
+		var assigned = false;
+		if (!is_undefined(router))
+		{
+			for (var p = 1; p <= global.max_players; p++)
+			{
+				if (router.ports[p] == port) assigned = true;
+			}
+		}
+		if (!assigned) unassigned_direct += (unassigned_direct == "" ? "" : ", ") + string(port);
+	}
 	draw_set_font(-1);
 	draw_set_alpha(0.85);
 	draw_set_color(c_black);
-	draw_rectangle(12, 12, min(display_get_gui_width() - 12, 720), 48 + 24 * global.max_players, false);
+	draw_rectangle(12, 12, min(gui_width - 12, 900), min(gui_height - 12, 20 + line_height * (global.max_players + 4)), false);
 	draw_set_alpha(1);
 	draw_set_color(c_white);
 	draw_set_halign(fa_left);
 	draw_set_valign(fa_top);
-	draw_text(24, 20, "Local players | DirectInput | F8 to close | Instances: " + string(instance_number(obj_player)));
+	draw_text(24, 16, fit_line("Local players | F8 to close | Instances: " + string(instance_number(obj_player)), fit_width));
+	draw_text(24, 16 + line_height, fit_line("DirectInput only. Ignored XInput ports: " + (ignored_xinput == "" ? "none" : ignored_xinput), fit_width));
 	for (var p = 1; p <= global.max_players; p++)
 	{
-		var port = global.player_slot[p];
-		var detail = "unassigned / waiting";
+		var port = is_undefined(router) ? -1 : router.ports[p];
+		var detail = "no controller assigned";
 		if (port >= 4 && port < 12)
 		{
-			detail = "port " + string(port) + " | " + gamepad_get_description(port)
-				+ " | " + local_player_last_button[port];
+			if (!gamepad_is_connected(port)) detail = "port " + string(port) + " reserved, disconnected";
+			else if (router.waiting[p]) detail = "port " + string(port) + " reserved, release Start";
+			else if (!router.live[p]) detail = "port " + string(port) + " reserved, awaiting reclaim";
+			else detail = "port " + string(port) + " | " + string_copy(gamepad_get_description(port), 1, 36)
+				+ " | last: " + local_player_last_button[port];
 		}
-		draw_text(24, 24 + 24 * p, "P" + string(p) + (global.player_can_play[p] ? " joined  " : " not joined  ") + detail);
+		draw_text(24, 16 + line_height * (p + 1), fit_line("P" + string(p) + (global.player_can_play[p] ? " joined  " : " not joined  ") + detail, fit_width));
 	}
+	draw_text(24, 16 + line_height * (global.max_players + 2), fit_line("Unassigned DirectInput ports: " + (unassigned_direct == "" ? "none" : unassigned_direct), fit_width));
+	draw_text(24, 16 + line_height * (global.max_players + 3), fit_line(window_has_focus() ? "Ports are not physical device identities." : "Window unfocused: controller state may be stale.", fit_width));
 	draw_set_halign(saved_halign);
 	draw_set_valign(saved_valign);
 	draw_set_color(saved_color);

@@ -35,12 +35,17 @@ function scr_draw_level_editor_pause_menu()
 		{
 
 			#region /* Only quit the pause menu when you're in the first pause menu */
+			var editor_start_pressed = false;
+			for (var player = 1; player <= global.max_players; player++)
+			{
+				var port = global.player_slot[player];
+				if (port >= 0 && gamepad_button_check_pressed(port, gp_start)) editor_start_pressed = true;
+			}
+			/* Preserve the legacy extra-port shortcut on other platforms. Windows
+			   must only use routed ports so a reserved pad cannot close the menu. */
+			if (os_type != os_windows && gamepad_button_check_pressed(4, gp_start)) editor_start_pressed = true;
 			if (keyboard_check_pressed(vk_escape))
-			|| (gamepad_button_check_pressed(global.player_slot[1], gp_start))
-			|| (gamepad_button_check_pressed(global.player_slot[2], gp_start))
-			|| (gamepad_button_check_pressed(global.player_slot[3], gp_start))
-			|| (gamepad_button_check_pressed(global.player_slot[4], gp_start))
-			|| ((os_type != os_windows || global.max_players != 4) && gamepad_button_check_pressed(4, gp_start))
+			|| (editor_start_pressed)
 			|| (key_back_pressed)
 			{
 				if (!input_key)

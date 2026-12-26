@@ -430,11 +430,42 @@ if (!global.actually_play_edited_level)
 	if (!pause)
 	&& (!in_modify_object_menu)
 	{
+		editor_pause_controller_player = 0;
+		editor_pause_controller_port = -1;
 		scr_controls_for_level_editor();
 	}
 	else
 	{
-		scr_menu_navigation_initialization(0, true);
+		if (pause)
+		{
+			var editor_owner_lost = editor_pause_controller_player > 0
+				&& (global.player_slot[editor_pause_controller_player] != editor_pause_controller_port
+				|| !gamepad_is_connected(editor_pause_controller_port));
+			if (editor_owner_lost)
+			{
+				/* Cancel an unfinished capture so another controller can navigate. */
+				input_key = false;
+				can_remap_key = false;
+				menu_delay = max(menu_delay, 3);
+				menu_joystick_delay = max(menu_joystick_delay, 3);
+				editor_pause_controller_player = 0;
+				editor_pause_controller_port = -1;
+			}
+			if (editor_pause_controller_player == 0)
+			{
+				for (var editor_player = 1; editor_player <= global.max_players; editor_player++)
+				{
+					var editor_port = global.player_slot[editor_player];
+					if (editor_port >= 0 && gamepad_is_connected(editor_port))
+					{
+						editor_pause_controller_player = editor_player;
+						editor_pause_controller_port = editor_port;
+						break;
+					}
+				}
+			}
+		}
+		scr_menu_navigation_initialization(0, true, pause ? editor_pause_controller_player : 0);
 	}
 	#endregion /* Need to set the controls early in the step event END */
 

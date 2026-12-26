@@ -71,6 +71,7 @@ if (global.pause_room == rm_leveleditor && !hide_menu_for_clean_screenshots
 #region /* Hide menu for clean screenshots text */
 /* Let the old hints finish leaving when the pause page changes. */
 var controls_top = get_window_height - 22;
+if (hide_menu_for_clean_screenshots && variable_instance_exists(self, "grouped_control_page_count")) grouped_control_page_count = 1;
 if (!hide_menu_for_clean_screenshots && os_type != os_ios && os_type != os_android)
 {
 	var controls_visible = !in_settings && (menu == "continue" || menu == "change_character"

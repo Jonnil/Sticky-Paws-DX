@@ -218,6 +218,46 @@ function scr_draw_control_prompt_text(_x, _y, _text, _scale, _players, _alpha)
 	}
 }
 
+/* Divide tall bands without changing the order of players within an action. */
+function scr_control_prompt_page_number(_previous_count, _started, _count, _now)
+{
+	if (_previous_count != _count) _started = _now;
+	return { started: _started, number: floor(max(0, _now - _started) / 4000) mod _count };
+}
+
+function scr_control_prompt_pages(_bands, _rows_per_page)
+{
+	var _pages = [];
+	var _page = undefined;
+	for (var _b = 0; _b < array_length(_bands); _b++)
+	{
+		var _band = _bands[_b];
+		for (var _first = 0; _first < _band.max_rows; _first += _rows_per_page)
+		{
+			var _rows = min(_rows_per_page, _band.max_rows - _first);
+			if (is_undefined(_page) || _page.rows + _rows > _rows_per_page)
+			{
+				_page = { bands: [], rows: 0 };
+				array_push(_pages, _page);
+			}
+			var _slice = { columns: [], max_rows: _rows, top: 0 };
+			for (var _c = 0; _c < array_length(_band.columns); _c++)
+			{
+				var _column = _band.columns[_c];
+				var _groups = [];
+				for (var _g = _first; _g < min(_first + _rows, array_length(_column.groups)); _g++)
+					array_push(_groups, _column.groups[_g]);
+				if (array_length(_groups) > 0)
+					array_push(_slice.columns, { action_index: _column.action_index, groups: _groups,
+						x: _column.x, scale: _column.scale });
+			}
+			array_push(_page.bands, _slice);
+			_page.rows += _rows;
+		}
+	}
+	return _pages;
+}
+
 /* Merge matching displayed bindings per action, while keeping different keys or glyphs separate. */
 function scr_draw_grouped_controls(_pause, _visible = true)
 {
@@ -361,6 +401,32 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 	var _bottom = display_get_gui_height() - 22;
 	var _total_rows = 0;
 	for (var _b = 0; _b < array_length(_bands); _b++) _total_rows += _bands[_b].max_rows;
+	var _row_capacity = max(1, floor((display_get_gui_height() - 44) / _row_height));
+	var _paged = _total_rows + (_legend_separate && _legend_width > 0 ? 1 : 0) > _row_capacity;
+	var _page_number = 0;
+	var _page_count = 1;
+	if (_paged)
+	{
+		/* Reserve a heading row for the legend and page number. */
+		var _pages = scr_control_prompt_pages(_bands, max(1, _row_capacity - 1));
+		_page_count = array_length(_pages);
+		if (!variable_instance_exists(self, "grouped_control_page_count"))
+		{
+			grouped_control_page_count = 1;
+			grouped_control_page_started = current_time;
+		}
+		var _page_time = scr_control_prompt_page_number(grouped_control_page_count, grouped_control_page_started, _page_count, current_time);
+		grouped_control_page_count = _page_count;
+		grouped_control_page_started = _page_time.started;
+		_page_number = _page_time.number;
+		_bands = _pages[_page_number].bands;
+		_total_rows = _pages[_page_number].rows;
+		_legend_separate = true;
+	}
+	else if (variable_instance_exists(self, "grouped_control_page_count"))
+	{
+		grouped_control_page_count = 1;
+	}
 	var _controls_top = _bottom - max(0, _total_rows - 1) * _row_height;
 	var _band_top = _controls_top;
 	for (var _b = 0; _b < array_length(_bands); _b++)
@@ -374,6 +440,14 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 	{
 		_legend_y = _controls_top - _row_height;
 		_controls_top = _legend_y;
+	}
+	if (_paged)
+	{
+		var _page_y = _bottom - max(0, _total_rows - 1) * _row_height - _row_height;
+		_controls_top = min(_controls_top, _page_y);
+		draw_set_halign(fa_right);
+		scr_draw_text_outlined(_right, _page_y, string(_page_number + 1) + "/" + string(_page_count), _cue_scale, c_black, c_white, _legend_alpha);
+		draw_set_halign(fa_left);
 	}
 	/* Keep outgoing rows until their fade and slide finish, including their original glyphs. */
 	for (var _b = 0; _b < array_length(_bands); _b++)
@@ -455,10 +529,21 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 		}
 		scr_draw_text_outlined(_legend_x, _state.y, ":", _state.scale, c_black, c_white, _state.alpha);
 	}
+	/* Finish fading the previous page before the next page enters the same space. */
+	var _page_transition_wait = false;
+	if (_paged)
+	{
+		for (var _i = 0; _i < array_length(grouped_control_prompt_states); _i++)
+		{
+			var _old_state = grouped_control_prompt_states[_i];
+			if (!_old_state.wanted && _old_state.alpha >= 0.01) { _page_transition_wait = true; break; }
+		}
+	}
 	for (var _i = array_length(grouped_control_prompt_states) - 1; _i >= 0; _i--)
 	{
 		var _state = grouped_control_prompt_states[_i];
 		if (!_state.wanted) { _state.target_alpha = 0; _state.target_y = display_get_gui_height() + 64; }
+		else if (_page_transition_wait) { _state.target_alpha = 0; _state.target_y = display_get_gui_height() + 64; }
 		_state.x = lerp(_state.x, _state.target_x, _motion);
 		_state.y = lerp(_state.y, _state.target_y, _motion);
 		_state.alpha = lerp(_state.alpha, _state.target_alpha, _motion);

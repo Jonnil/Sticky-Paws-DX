@@ -152,7 +152,7 @@ function scr_character_select_player_navigation(what_player = 1)
 
 		#region /* Click on name to input name */
 		if (player_start_game /* Make sure that the "start game" button isn't overlapping the "name input" buttons */
-		&& !point_in_rectangle(mouse_get_x, mouse_get_y, 0, play_the_game_text_y_lerp - 32, get_window_width, play_the_game_text_y_lerp + 32)
+		&& !point_in_rectangle(mouse_get_x, mouse_get_y, 0, play_the_game_text_y_lerp - character_select_play_halfheight, get_window_width, play_the_game_text_y_lerp + character_select_play_halfheight)
 		&& global.controls_used_for_navigation == "mouse"
 		|| !player_start_game)
 		&& (menu_delay == 0 && menu_joystick_delay == 0
@@ -160,7 +160,7 @@ function scr_character_select_player_navigation(what_player = 1)
 		&& player_accept_selection[what_player] >= 0
 		&& !global.clicking_ok_input_screen && !global.clicking_cancel_input_screen)
 		{
-			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - 150, get_window_height * 0.5 + name_y - 16, get_window_width * 0.5 + player_display_x[what_player] + 150, get_window_height * 0.5 + name_y + 16))
+			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_name_halfwidth, player_display_y[what_player] + (character_select_compact ? character_select_row_height * 0.65 : name_y) - character_select_name_halfheight, get_window_width * 0.5 + player_display_x[what_player] + player_name_halfwidth, player_display_y[what_player] + (character_select_compact ? character_select_row_height * 0.65 : name_y) + character_select_name_halfheight))
 			&& (mouse_check_button_released(mb_left))
 			|| (player_menu[what_player] == "select_name")
 			&& (player_key_a_pressed[what_player])

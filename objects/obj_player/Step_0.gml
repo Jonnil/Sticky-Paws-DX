@@ -1,4 +1,10 @@
 /* Platformer Player Part 1 */
+if (find_join_spawn && join_spawn_ready)
+{
+	find_join_spawn = false;
+	/* Intro animations control their own player positions. */
+	if (intro_animation == "" && (!join_spawn_only_if_crowded || scr_player_join_spawn_is_crowded())) scr_player_find_join_spawn();
+}
 ability_jumped_this_step = false;
 
 /* Honor confirmed pause-menu transitions before locking gameplay input. */

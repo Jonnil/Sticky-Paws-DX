@@ -1,4 +1,4 @@
-function scr_key_initialize(key, hold = 0, what_player = 1, this_player_key = action.jump)
+function scr_key_initialize(key, hold = 0, what_player = 1, this_player_key = action.jump, allow_gamepad = true)
 {
 	if (scr_texture_filtering_blocks_modal()) return false;
 	/* Unified input check for keyboard, mouse, gamepad buttons, and joystick axes */
@@ -52,8 +52,8 @@ function scr_key_initialize(key, hold = 0, what_player = 1, this_player_key = ac
 	}
 
 	var mouse = _mouse_input(key1, hold) || _mouse_input(key2, hold);
-	var axis  = _joystick_axis(gp1, slot) || _joystick_axis(gp2, slot);
-	var gpbtn = _gamepad_button(gp1, hold, slot) || _gamepad_button(gp2, hold, slot);
+	var axis  = allow_gamepad && (_joystick_axis(gp1, slot) || _joystick_axis(gp2, slot));
+	var gpbtn = allow_gamepad && (_gamepad_button(gp1, hold, slot) || _gamepad_button(gp2, hold, slot));
 	var kb    = _keyboard_button(key1, hold) || _keyboard_button(key2, hold);
 
 	return mouse || axis || gpbtn || kb;

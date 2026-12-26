@@ -6,9 +6,9 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		return;
 	}
 
-	var skin_y = 192;
-	var voicepack_y = 234;
-	var name_input_y = display_get_gui_height() * 0.5 + name_y;
+	var skin_y = character_select_compact ? character_select_row_height * 0.32 : 192;
+	var voicepack_y = character_select_compact ? character_select_row_height * 0.47 : 234;
+	var name_input_y = player_display_y[what_player] + (character_select_compact ? character_select_row_height * 0.65 : name_y);
 
 	if (keyboard_virtual_status()
 	&& keyboard_virtual_height() != 0
@@ -17,7 +17,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		name_input_y = display_get_gui_height() - keyboard_virtual_height() - 160;
 	}
 	
-	var get_window_height = display_get_gui_height();
+	var get_window_height = player_display_y[what_player] * 2;
 	var get_window_width = display_get_gui_width();
 	var mouse_get_x = device_mouse_x_to_gui(0);
 	var mouse_get_y = device_mouse_y_to_gui(0);
@@ -291,7 +291,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 	#endregion /* Show left and right arrows when selecting character END */
 
 	#region /* Tell the player the inputed name */
-	if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_name_halfwidth, name_input_y - 16, get_window_width * 0.5 + player_display_x[what_player] + player_name_halfwidth, name_input_y + 16))
+	if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_name_halfwidth, name_input_y - character_select_name_halfheight, get_window_width * 0.5 + player_display_x[what_player] + player_name_halfwidth, name_input_y + character_select_name_halfheight))
 	&& (global.controls_used_for_navigation == "mouse")
 	&& (player_accept_selection[what_player] >= 0)
 	&& (menu_delay == 0 && menu_joystick_delay == 0)
@@ -314,7 +314,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 	{
 		if (player_accept_selection[what_player] == 0)
 		{
-			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_action_halfwidth, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[what_player] + player_action_halfwidth, get_window_height * 0.5 + 150 + 20))
+			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_action_halfwidth, get_window_height * 0.5 + character_select_action_y - character_select_action_halfheight, get_window_width * 0.5 + player_display_x[what_player] + player_action_halfwidth, get_window_height * 0.5 + character_select_action_y + character_select_action_halfheight))
 			&& (global.controls_used_for_navigation == "mouse")
 			{
 				player_menu[what_player] = "select_character";
@@ -323,7 +323,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		else
 		if (player_accept_selection[what_player])
 		{
-			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_action_halfwidth, get_window_height * 0.5 + 150 - 20, get_window_width * 0.5 + player_display_x[what_player] + player_action_halfwidth, get_window_height * 0.5 + 150 + 20))
+			if (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 + player_display_x[what_player] - player_action_halfwidth, get_window_height * 0.5 + character_select_action_y - character_select_action_halfheight, get_window_width * 0.5 + player_display_x[what_player] + player_action_halfwidth, get_window_height * 0.5 + character_select_action_y + character_select_action_halfheight))
 			&& (global.controls_used_for_navigation == "mouse")
 			{
 				player_menu[what_player] = "select_character";
@@ -467,13 +467,28 @@ function scr_character_select_layout()
 			|| (global.player_slot[p] >= 0 && gamepad_is_connected(global.player_slot[p])) || has_keyboard_join;
 		if (character_select_visible[p]) character_select_visible_count++;
 	}
-	var column_width = display_get_gui_width() / max(1, character_select_visible_count);
+	var gui_width = display_get_gui_width();
+	var gui_height = display_get_gui_height();
+	character_select_compact = gui_height < 720;
+	var row_count = character_select_compact && character_select_visible_count > 4 ? 2 : 1;
+	var columns = ceil(character_select_visible_count / row_count);
+	var column_width = gui_width / max(1, columns);
+	character_select_column_width = column_width;
+	character_select_row_height = character_select_compact ? max(1, (gui_height - 78) / row_count) : gui_height;
+	character_select_action_y = character_select_compact ? character_select_row_height * 0.17 : 150;
+	character_select_action_halfheight = character_select_compact ? min(20, character_select_row_height * 0.065) : 20;
+	character_select_name_halfheight = character_select_compact ? min(16, character_select_row_height * 0.07) : 16;
+	character_select_play_halfheight = character_select_compact ? 16 : 32;
+	player_display_y = array_create(global.max_players + 1, gui_height * 0.5);
 	var visible_index = 0;
 	for (var p = 1; p <= global.max_players; p++)
 	{
 		if (!character_select_visible[p]) continue;
-		player_display_x[p] = (visible_index + 0.5) * column_width - display_get_gui_width() * 0.5;
-		player_scale[p] = min(0.85, max(0, (column_width - 8) / sprite_get_width(spr_select_character_background)));
+		var row = floor(visible_index / columns);
+		var column = visible_index mod columns;
+		player_display_x[p] = (column + 0.5) * column_width - gui_width * 0.5;
+		if (character_select_compact) player_display_y[p] = 42 + (row + 0.23) * character_select_row_height;
+		player_scale[p] = min(0.85, max(0, (column_width - 8) / sprite_get_width(spr_select_character_background)), character_select_compact ? max(0, (character_select_row_height - 4) / sprite_get_height(spr_select_character_background)) : 0.85);
 		visible_index++;
 	}
 	player_action_halfwidth = max(0, min(100, column_width * 0.5 - 4));
@@ -488,7 +503,7 @@ function scr_character_select_layout()
 		}
 	}
 	player_prompt_glyph_extent = max(glyph_extent, sprite_get_xoffset(spr_keyboard_keys), sprite_get_width(spr_keyboard_keys) - sprite_get_xoffset(spr_keyboard_keys), sprite_get_xoffset(spr_keyboard_keys_none), sprite_get_width(spr_keyboard_keys_none) - sprite_get_xoffset(spr_keyboard_keys_none));
-	arrow_glyph_scale = min(0.5, max(0, (column_width - 8) / (4 * player_prompt_glyph_extent)));
+	arrow_glyph_scale = min(0.5, max(0, (column_width - 8) / (4 * player_prompt_glyph_extent)), character_select_compact ? character_select_row_height * 0.065 / player_prompt_glyph_extent : 0.5);
 	arrow_hit_radius = player_prompt_glyph_extent * arrow_glyph_scale;
 	arrow_offset = min(125, max(arrow_hit_radius, column_width * 0.5 - arrow_hit_radius - 4));
 }
@@ -498,6 +513,6 @@ function scr_character_select_arrow_hovered(what_player, row_y, direction)
 {
 	if (!character_select_visible[what_player]) return false;
 	var arrow_x = display_get_gui_width() * 0.5 + player_display_x[what_player] + direction * arrow_offset;
-	var arrow_y = display_get_gui_height() * 0.5 + row_y;
+	var arrow_y = player_display_y[what_player] + row_y;
 	return point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), arrow_x - arrow_hit_radius, arrow_y - arrow_hit_radius, arrow_x + arrow_hit_radius, arrow_y + arrow_hit_radius);
 }

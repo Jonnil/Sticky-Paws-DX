@@ -1,5 +1,6 @@
 #region /* Debug toggles */
 can_spawn_players = true;
+intro_scene_initialized = false;
 #endregion /* Debug toggles END */
 
 selected_voicepack = noone;
@@ -232,6 +233,11 @@ global.ability_loading_pending = false;
 #region /* Spawn Players */
 if (can_spawn_players)
 {
+	var initial_player_count = 0;
+	for (var player_number = 1; player_number <= global.max_players; player_number++)
+	{
+		if (global.player_can_play[player_number]) initial_player_count++;
+	}
 	for(var i = 1; i <= global.max_players; i += 1)
 	{
 		if (global.player_can_play[i])
@@ -288,6 +294,9 @@ if (can_spawn_players)
 				selected_skin = global.skin_for_player[i];
 				intro_animation = instance_nearest(start_x, start_y, obj_camera).intro_animation;
 				player = i;
+				/* Old levels have four starts. Spread crowded starts in larger parties. */
+				find_join_spawn = (i > 4 || initial_player_count >= 5) && !((global.checkpoint_x > 0 || global.checkpoint_y > 0) && global.actually_play_edited_level);
+				join_spawn_only_if_crowded = i <= 4;
 			}
 		}
 		else

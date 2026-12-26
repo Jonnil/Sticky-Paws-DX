@@ -110,9 +110,10 @@ if (keyboard_check_pressed(vk_anykey)
 }
 #endregion /* Hide menu for clean screenshots END */
 
-for(var i = 1; i <= global.max_players + 1; i += 1)
+for(var i = 1; i <= global.max_players + (os_type == os_windows ? 0 : 1); i += 1)
 {
-	gamepad_set_vibration(scr_controller_player_port(i), 0, 0);
+	var pause_vibration_port = scr_controller_player_port(i);
+	if (pause_vibration_port >= 0) gamepad_set_vibration(pause_vibration_port, 0, 0);
 }
 
 #region /* Set screen size */

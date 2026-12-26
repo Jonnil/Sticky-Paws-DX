@@ -21,25 +21,28 @@ function scr_camera_logic()
 		&& instance_exists(obj_player)
 		&& distance_to_object(obj_boss) < 380)
 		{
-			/* Center camera between boss and player */
-			var target_player = -1;
+			/* Keep the boss weighted equally with the active player group. */
+			var boss_players = 0;
+			var boss_players_x = 0;
+			var boss_players_y = 0;
 			for (var i = 1; i <= global.max_players; i++)
 			{
 				if (player[i] > 0 && instance_exists(player[i]))
 				{
-					target_player = i;
-					break;
+					boss_players++;
+					boss_players_x += player[i].x;
+					boss_players_y += player[i].y;
 				}
 			}
-			if (target_player != -1)
+			if (boss_players > 0)
 			{
 				if (!is_autoscrolling_horizontal)
 				{
-					xx = mean(player[target_player].x, obj_boss.x);
+					xx = mean(boss_players_x / boss_players, obj_boss.x);
 				}
 				if (!is_autoscrolling_vertical)
 				{
-					yy = mean(player[target_player].y, obj_boss.y);
+					yy = mean(boss_players_y / boss_players, obj_boss.y);
 				}
 			}
 		}
