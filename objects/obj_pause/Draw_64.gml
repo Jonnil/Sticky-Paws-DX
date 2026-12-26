@@ -1,6 +1,11 @@
 var get_window_width = display_get_gui_width();
 var get_window_height = display_get_gui_height();
 var quit_to_title_name = "Quit to Title";
+if (hide_menu_for_clean_screenshots)
+{
+	grouped_control_prompt_states = [];
+	grouped_control_legend_states = [];
+}
 
 if (global.go_to_menu_when_going_back_to_title == "online_download_list_load")
 {
@@ -34,7 +39,14 @@ if (!hide_menu_for_clean_screenshots)
 	draw_set_alpha(1);
 }
 #endregion /* Darker Background END */
-if (scr_ability_pause_draw()) exit;
+if (scr_ability_pause_draw())
+{
+	if (!hide_menu_for_clean_screenshots && os_type != os_ios && os_type != os_android)
+	{
+		scr_draw_grouped_controls(true, false);
+	}
+	exit;
+}
 
 #region /* Which player is controlling the pause menu? */
 draw_set_alpha(fade_in_pause_alpha);
@@ -57,6 +69,15 @@ if (global.pause_room == rm_leveleditor && !hide_menu_for_clean_screenshots
 #endregion /* Big Collectibles */
 
 #region /* Hide menu for clean screenshots text */
+/* Let the old hints finish leaving when the pause page changes. */
+var controls_top = get_window_height - 22;
+if (!hide_menu_for_clean_screenshots && os_type != os_ios && os_type != os_android)
+{
+	var controls_visible = !in_settings && (menu == "continue" || menu == "change_character"
+		|| menu == "upgrades_button" || menu == "edit_level" || menu == "options"
+		|| menu == "restart" || menu == "quit" || menu == "report");
+	controls_top = scr_draw_grouped_controls(true, controls_visible);
+}
 if (!hide_menu_for_clean_screenshots)
 && (!in_settings)
 && (os_type != os_ios)
@@ -71,11 +92,6 @@ if (!hide_menu_for_clean_screenshots)
 	|| (menu == "quit")
 	|| (menu == "report")
 	{
-		/* Show Controls when pausing the game, so player can always know how to control the game at any point they pause */
-		if (os_type != os_ios && os_type != os_android) {
-			var controls_top = scr_draw_grouped_controls(true);
-		}
-
 		var hide_menu_for_clean_screenshots_y = controls_top - 42;
 		if (global.controls_used_for_navigation == "gamepad")
 		|| (global.always_show_gamepad_buttons)

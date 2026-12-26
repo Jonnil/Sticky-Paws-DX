@@ -1,7 +1,7 @@
-function scr_draw_gamepad_buttons(what_button = gp_face1, xx, yy, overall_scale = 1, color = c_white, alpha = 1, xscale = 1, yscale = 1, what_player = 1)
+function scr_draw_gamepad_buttons(what_button = gp_face1, xx, yy, overall_scale = 1, color = c_white, alpha = 1, xscale = 1, yscale = 1, what_player = 1, sprite_override = undefined)
 {
 	var what_button_to_display = 0;
-	var what_sprite_to_use = global.what_controller_sprites_to_use[what_player];
+	var what_sprite_to_use = is_undefined(sprite_override) ? global.what_controller_sprites_to_use[what_player] : sprite_override;
 
 	switch (what_button) {
 		case noone: what_sprite_to_use = spr_keyboard_keys_none; what_button_to_display = 0; break;

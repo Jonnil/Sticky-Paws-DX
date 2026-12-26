@@ -219,8 +219,14 @@ function scr_draw_control_prompt_text(_x, _y, _text, _scale, _players, _alpha)
 }
 
 /* Merge matching displayed bindings per action, while keeping different keys or glyphs separate. */
-function scr_draw_grouped_controls(_pause)
+function scr_draw_grouped_controls(_pause, _visible = true)
 {
+	/* Each drawing instance owns its transitions, so pause and gameplay do not share stale prompts. */
+	if (!variable_instance_exists(self, "grouped_control_prompt_states")) grouped_control_prompt_states = [];
+	if (!variable_instance_exists(self, "grouped_control_legend_states")) grouped_control_legend_states = [];
+	var _motion = 1 - power(0.82, clamp(delta_time / (1000000 / 60), 0, 4));
+	for (var _i = 0; _i < array_length(grouped_control_prompt_states); _i++) grouped_control_prompt_states[_i].wanted = false;
+	for (var _i = 0; _i < array_length(grouped_control_legend_states); _i++) grouped_control_legend_states[_i].wanted = false;
 	var _actions = [action.dive, action.jump, action.crouch, action.run, action.left, action.right, action.down, action.up, action.accept];
 	var _labels = ["Dive", "Jump", "Crouch", "Run", "Left", "Right", "Down", "Up", "Join Game"];
 	var _groups = [];
@@ -228,8 +234,8 @@ function scr_draw_grouped_controls(_pause)
 	{
 		for (var _p = 1; _p <= global.max_players; _p++)
 		{
-			if (!global.player_can_play[_p] || (!_pause && global.player_show_controls[_p] == 0)) continue;
-			var _alpha = _pause ? 1 : clamp(player_show_controls_alpha[_p], 0, 1);
+			if (!_visible || !global.player_can_play[_p] || (!_pause && global.player_show_controls[_p] == 0)) continue;
+			var _alpha = _pause ? clamp(fade_in_pause_alpha, 0, 1) : clamp(player_show_controls_alpha[_p], 0, 1);
 			if (_alpha <= 0.01) continue;
 			var _playing = _pause || player[_p] > 0;
 			if (_a == 8)
@@ -369,57 +375,117 @@ function scr_draw_grouped_controls(_pause)
 		_legend_y = _controls_top - _row_height;
 		_controls_top = _legend_y;
 	}
-	if (_legend_width > 0)
-	{
-		var _legend_scale = _cue_scale * min(1, _available_width / _legend_width);
-		_x = _left;
-		scr_draw_text_outlined(_x, _legend_y, "P", _legend_scale, c_black, c_white, _legend_alpha);
-		_x += string_width("P") * _legend_scale;
-		for (var _n = 0; _n < array_length(_legend_players); _n++)
-		{
-			var _number = string(_legend_players[_n]);
-			scr_draw_text_outlined(_x, _legend_y, _number, _legend_scale, c_black,
-				global.player_color[_legend_players[_n]], _legend_alphas[_n]);
-			_x += string_width(_number) * _legend_scale;
-		}
-		scr_draw_text_outlined(_x, _legend_y, ":", _legend_scale, c_black, c_white, _legend_alpha);
-	}
+	/* Keep outgoing rows until their fade and slide finish, including their original glyphs. */
 	for (var _b = 0; _b < array_length(_bands); _b++)
 	{
 		_band = _bands[_b];
 		for (var _c = 0; _c < array_length(_band.columns); _c++)
 		{
 			var _column = _band.columns[_c];
-			var _text = l10n_text(_labels[_column.action_index]);
-			var _text_scale = _scale * _column.scale;
-			var _small_scale = _cue_scale * _column.scale;
 			for (var _g = 0; _g < array_length(_column.groups); _g++)
 			{
 				var _group = _column.groups[_g];
-				var _y = _band.top + _g * _row_height;
-				if (_group.kind == inp.gp)
+				var _identity = string(_column.action_index) + ":" + string(_group.kind) + ":" + string(_group.key) + ":" + string(_group.sprite);
+				for (var _n = 0; _n < array_length(_group.players); _n++) _identity += ":" + string(_group.players[_n]);
+				var _state = undefined;
+				for (var _i = 0; _i < array_length(grouped_control_prompt_states); _i++)
 				{
-					scr_draw_gamepad_buttons(_group.key, _column.x, _y, 0.5 * _column.scale, c_white, _group.alpha, 1, 1, _group.players[0]);
+					if (grouped_control_prompt_states[_i].identity == _identity) { _state = grouped_control_prompt_states[_i]; break; }
 				}
-				else
+				var _target_y = _band.top + _g * _row_height;
+				if (is_undefined(_state))
 				{
-					draw_sprite_ext(spr_keyboard_keys, _group.key, _column.x, _y, 0.5 * _column.scale, 0.5 * _column.scale, 0, c_white, _group.alpha);
+					_state = { identity: _identity, x: _column.x, y: display_get_gui_height() + 64, alpha: 0, scale: _column.scale };
+					array_push(grouped_control_prompt_states, _state);
 				}
-				var _text_x = _column.x + 22 * _column.scale;
-				scr_draw_control_prompt_text(_text_x, _y, _text, _text_scale, _group.players, _group.alpha);
-				if (array_length(_legend_players) > 1 && array_length(_group.players) < array_length(_legend_players))
-				{
-					var _cue_x = _text_x + string_width(_text) * _text_scale + 4 * _column.scale;
-					scr_draw_text_outlined(_cue_x, _y, "P", _small_scale, c_black, c_white, _group.alpha);
-					_cue_x += string_width("P") * _small_scale;
-					for (var _n = 0; _n < array_length(_group.players); _n++)
-					{
-						var _number = string(_group.players[_n]);
-						scr_draw_text_outlined(_cue_x, _y, _number, _small_scale, c_black,
-							global.player_color[_group.players[_n]], _group.alphas[_n]);
-						_cue_x += string_width(_number) * _small_scale;
-					}
-				}
+				_state.wanted = true;
+				_state.target_x = _column.x;
+				_state.target_y = lerp(_target_y, max(_target_y, display_get_gui_height() + 64), 1 - _group.alpha);
+				_state.target_alpha = _group.alpha;
+				_state.target_scale = _column.scale;
+				_state.group = _group;
+				_state.text = l10n_text(_labels[_column.action_index]);
+				_state.show_cue = array_length(_legend_players) > 1 && array_length(_group.players) < array_length(_legend_players);
+			}
+		}
+	}
+
+	if (_legend_width > 0)
+	{
+		var _legend_identity = "";
+		for (var _n = 0; _n < array_length(_legend_players); _n++) _legend_identity += ":" + string(_legend_players[_n]);
+		var _legend_state = undefined;
+		for (var _i = 0; _i < array_length(grouped_control_legend_states); _i++)
+		{
+			if (grouped_control_legend_states[_i].identity == _legend_identity) { _legend_state = grouped_control_legend_states[_i]; break; }
+		}
+		if (is_undefined(_legend_state))
+		{
+			_legend_state = { identity: _legend_identity, x: _left, y: display_get_gui_height() + 64, alpha: 0 };
+			array_push(grouped_control_legend_states, _legend_state);
+		}
+		_legend_state.wanted = true;
+		_legend_state.target_x = _left;
+		_legend_state.target_y = lerp(_legend_y, max(_legend_y, display_get_gui_height() + 64), 1 - _legend_alpha);
+		_legend_state.target_alpha = _legend_alpha;
+		_legend_state.scale = _cue_scale * min(1, _available_width / _legend_width);
+		_legend_state.players = _legend_players;
+		_legend_state.alphas = _legend_alphas;
+	}
+
+	for (var _i = array_length(grouped_control_legend_states) - 1; _i >= 0; _i--)
+	{
+		var _state = grouped_control_legend_states[_i];
+		if (!_state.wanted) { _state.target_alpha = 0; _state.target_y = display_get_gui_height() + 64; }
+		_state.x = lerp(_state.x, _state.target_x, _motion);
+		_state.y = lerp(_state.y, _state.target_y, _motion);
+		_state.alpha = lerp(_state.alpha, _state.target_alpha, _motion);
+		if (!_state.wanted && _state.alpha < 0.01) { array_delete(grouped_control_legend_states, _i, 1); continue; }
+		if (_state.alpha <= 0.001) continue;
+		_controls_top = min(_controls_top, _state.y);
+		var _legend_x = _state.x;
+		scr_draw_text_outlined(_legend_x, _state.y, "P", _state.scale, c_black, c_white, _state.alpha);
+		_legend_x += string_width("P") * _state.scale;
+		for (var _n = 0; _n < array_length(_state.players); _n++)
+		{
+			var _number = string(_state.players[_n]);
+			scr_draw_text_outlined(_legend_x, _state.y, _number, _state.scale, c_black,
+				global.player_color[_state.players[_n]], min(_state.alpha, _state.alphas[_n]));
+			_legend_x += string_width(_number) * _state.scale;
+		}
+		scr_draw_text_outlined(_legend_x, _state.y, ":", _state.scale, c_black, c_white, _state.alpha);
+	}
+	for (var _i = array_length(grouped_control_prompt_states) - 1; _i >= 0; _i--)
+	{
+		var _state = grouped_control_prompt_states[_i];
+		if (!_state.wanted) { _state.target_alpha = 0; _state.target_y = display_get_gui_height() + 64; }
+		_state.x = lerp(_state.x, _state.target_x, _motion);
+		_state.y = lerp(_state.y, _state.target_y, _motion);
+		_state.alpha = lerp(_state.alpha, _state.target_alpha, _motion);
+		_state.scale = lerp(_state.scale, _state.target_scale, _motion);
+		if (!_state.wanted && _state.alpha < 0.01) { array_delete(grouped_control_prompt_states, _i, 1); continue; }
+		if (_state.alpha <= 0.001) continue;
+		_controls_top = min(_controls_top, _state.y);
+		var _group = _state.group;
+		if (_group.kind == inp.gp)
+			scr_draw_gamepad_buttons(_group.key, _state.x, _state.y, 0.5 * _state.scale, c_white, _state.alpha, 1, 1, _group.players[0], _group.sprite);
+		else
+			draw_sprite_ext(spr_keyboard_keys, _group.key, _state.x, _state.y, 0.5 * _state.scale, 0.5 * _state.scale, 0, c_white, _state.alpha);
+		var _text_scale = _scale * _state.scale;
+		var _small_scale = _cue_scale * _state.scale;
+		var _text_x = _state.x + 22 * _state.scale;
+		scr_draw_control_prompt_text(_text_x, _state.y, _state.text, _text_scale, _group.players, _state.alpha);
+		if (_state.show_cue)
+		{
+			var _cue_x = _text_x + string_width(_state.text) * _text_scale + 4 * _state.scale;
+			scr_draw_text_outlined(_cue_x, _state.y, "P", _small_scale, c_black, c_white, _state.alpha);
+			_cue_x += string_width("P") * _small_scale;
+			for (var _n = 0; _n < array_length(_group.players); _n++)
+			{
+				var _number = string(_group.players[_n]);
+				scr_draw_text_outlined(_cue_x, _state.y, _number, _small_scale, c_black,
+					global.player_color[_group.players[_n]], min(_state.alpha, _group.alphas[_n]));
+				_cue_x += string_width(_number) * _small_scale;
 			}
 		}
 	}

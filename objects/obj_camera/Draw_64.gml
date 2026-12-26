@@ -10,6 +10,11 @@ var doing_clear_check_level = global.doing_clear_check_level;
 var doing_clear_check_character = global.doing_clear_check_character;
 var enable_transitions = global.enable_transitions;
 var capture_mode_hides_ui = scr_capture_mode_is_active();
+if (capture_mode_hides_ui)
+{
+	grouped_control_prompt_states = [];
+	grouped_control_legend_states = [];
+}
 
 /* Let zoom notification timers settle even while their graphics are hidden. */
 scr_zoom_camera_draw_gui(10, !capture_mode_hides_ui);
@@ -32,9 +37,9 @@ if (!capture_mode_hides_ui)
 	}
 
 	/* Show Controls */
-	if (os_type != os_ios && os_type != os_android && !global.goal_active)
+	if (os_type != os_ios && os_type != os_android)
 	{
-		scr_draw_grouped_controls(false);
+		scr_draw_grouped_controls(false, !global.goal_active);
 	}
 
 	/* Show input change prompts */
