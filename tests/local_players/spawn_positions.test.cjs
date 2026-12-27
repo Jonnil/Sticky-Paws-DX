@@ -132,7 +132,7 @@ test('uses fallback placement for crowded checkpoints and preserves death respaw
   assert.match(join, /var joining_for_first_time = !global\.player_can_play\[i\]/);
   assert.match(join, /find_join_spawn = joining_for_first_time/);
   assert.ok(alarm.indexOf('sprite_mask = scr_initialize_character_sprite') < alarm.indexOf('join_spawn_ready = true'));
-  assert.match(step, /if \(find_join_spawn && join_spawn_ready\)/);
+  assert.match(step, /if \(find_join_spawn && join_spawn_ready\s*&& \(!join_spawn_wait_for_cake_scene \|\| !scr_player_join_blocked_by_scene\(\)\)\)/);
   assert.match(step, /intro_animation == "" && \(!join_spawn_only_if_crowded \|\| scr_player_join_spawn_is_crowded\(\)\)/);
 });
 
@@ -396,4 +396,50 @@ test('pause replacement moves inside authored bounds even without a wall overlap
   const state = runReplacementRecovery({levelWidth: 500});
   assert.equal(state.result, true);
   assert.deepEqual([state.x, state.y], [494, 500]);
+});
+
+
+function pendingSceneSpawn({waiting = true, scene = true, intro = 'cake_stolen', crowded = true} = {}) {
+  const step = read('objects/obj_player/Step_0.gml');
+  const start = step.indexOf('if (find_join_spawn && join_spawn_ready');
+  const end = step.indexOf('\nability_jumped_this_step', start);
+  assert.ok(start >= 0 && end > start, 'pending spawn block exists');
+  const create = read('objects/obj_camera/Create_0.gml');
+  const playerCreate = read('objects/obj_player/Create_0.gml');
+  assert.match(create, /join_spawn_wait_for_cake_scene = intro_animation == "cake_stolen"/);
+  assert.match(playerCreate, /join_spawn_wait_for_cake_scene = false/);
+  const state = {find_join_spawn: true, join_spawn_ready: true, join_spawn_wait_for_cake_scene: waiting,
+    intro_animation: intro, join_spawn_only_if_crowded: true, scene, calls: 0,
+    scr_player_join_blocked_by_scene() { return state.scene; },
+    scr_player_join_spawn_is_crowded: () => crowded,
+    scr_player_find_join_spawn() { state.calls++; }};
+  state.tick = () => vm.runInNewContext(step.slice(start, end), state);
+  return state;
+}
+test('cake intro keeps initial spacing pending until every scene actor finishes', () => {
+  const state = pendingSceneSpawn();
+  state.tick();
+  assert.equal(state.find_join_spawn, true);
+  assert.equal(state.calls, 0);
+  state.intro_animation = '';
+  state.tick();
+  assert.equal(state.find_join_spawn, true, 'another active scene actor still blocks placement');
+  state.scene = false;
+  state.tick();
+  assert.equal(state.find_join_spawn, false);
+  assert.equal(state.calls, 1);
+  state.tick();
+  assert.equal(state.calls, 1, 'placement is only attempted once');
+});
+test('other scripted scenes keep their previous placement behavior', () => {
+  const state = pendingSceneSpawn({waiting: false, intro: 'ending'});
+  state.tick();
+  assert.equal(state.find_join_spawn, false);
+  assert.equal(state.calls, 0);
+});
+test('the first uncrowded seat remains on its authored start after the scene', () => {
+  const state = pendingSceneSpawn({scene: false, intro: '', crowded: false});
+  state.tick();
+  assert.equal(state.find_join_spawn, false);
+  assert.equal(state.calls, 0);
 });

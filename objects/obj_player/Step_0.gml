@@ -5,7 +5,8 @@ if (pause_replacement_recovery && join_spawn_ready)
 	scr_player_recover_pause_spawn(pause_previous_left, pause_previous_top,
 		pause_previous_right, pause_previous_bottom);
 }
-if (find_join_spawn && join_spawn_ready)
+if (find_join_spawn && join_spawn_ready
+&& (!join_spawn_wait_for_cake_scene || !scr_player_join_blocked_by_scene()))
 {
 	find_join_spawn = false;
 	/* Intro animations control their own player positions. */

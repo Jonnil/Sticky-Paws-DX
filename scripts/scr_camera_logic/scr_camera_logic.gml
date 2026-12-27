@@ -74,6 +74,22 @@ function scr_camera_logic()
 				if (!is_autoscrolling_horizontal)
 				{
 					xx = sum_x / array_length(players_to_follow);
+					if (array_length(players_to_follow) >= 5)
+					{
+						/* Keep every player's mask in view when the party fits. */
+						var left_edge = players_to_follow[0].bbox_left;
+						var right_edge = players_to_follow[0].bbox_right;
+						for (var j = 1; j < array_length(players_to_follow); j++)
+						{
+							left_edge = min(left_edge, players_to_follow[j].bbox_left);
+							right_edge = max(right_edge, players_to_follow[j].bbox_right);
+						}
+						var half_width = camera_get_view_width(view_get_camera(view_current)) * 0.5;
+						var min_center = right_edge + 24 - half_width;
+						var max_center = left_edge - 24 + half_width;
+						if (min_center <= max_center) xx = clamp(xx, min_center, max_center);
+						else xx = (left_edge + right_edge) * 0.5;
+					}
 				}
 				if (!is_autoscrolling_vertical)
 				{
