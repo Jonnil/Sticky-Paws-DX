@@ -39,17 +39,10 @@ function scr_startup_parameters_read()
 	};
 	global.startup_parameters = request;
 	var players_text = "1";
-	/* Read this one preference before allocating arrays. The regular config
-	   loader still runs later, after player-dependent state exists. */
-	global.experimental_eight_player_setting = false;
-	if (os_type == os_windows && os_browser == browser_not_a_browser
-	&& file_exists(game_save_id + "save_file/config.ini"))
-	{
-		ini_open(game_save_id + "save_file/config.ini");
-		global.experimental_eight_player_setting = ini_read_real("config", "experimental_eight_players", 0) == 1;
-		ini_close();
-	}
-	var local_players_text = global.experimental_eight_player_setting ? "8" : "4";
+	/* Seat capacity is chosen once at launch, before player state is created.
+	   Existing four-seat preferences no longer hide the new Windows capacity.
+	   The explicit command-line override remains available for diagnostics. */
+	var local_players_text = "8";
 	var show_help = false;
 	var input_error = "";
 
@@ -170,19 +163,20 @@ function scr_startup_parameters_read()
 	if (local_players_text != "4" && local_players_text != "8")
 	{
 		if (input_error == "") input_error = "-local-players must be 4 or 8.";
-		local_players_text = "4";
+		local_players_text = "8";
 	}
 	global.max_players = scr_local_player_capacity(os_type, os_browser, local_players_text == "8");
 	global.local_players_experiment = global.max_players == 8;
+	global.experimental_eight_player_setting = global.local_players_experiment;
 	if (local_players_text == "8" && !global.local_players_experiment)
 	{
-		show_debug_message("[Startup] Eight local players are experimental and only available on native Windows. Using four.");
+		show_debug_message("[Startup] Eight local players are only available on native Windows. Using four.");
 	}
 	if (show_help)
 	{
 		show_debug_message("[Startup] Destinations: title, main-game, world-map, level-editor, online-levels, options, characters, character-manager, character-editor, edit-level, play-level, official-level.");
 		show_debug_message("[Startup] Use -startup=DESTINATION or a destination flag. Modifiers: -options-page=PAGE, -character=FOLDER, -players=1.." + string(global.max_players) + ", -editor-grid=show|hide. Both single and double dashes are accepted.");
-		show_debug_message("[Startup] -players selects how many players join a startup destination. -local-players=8 enables the experimental native Windows capacity.");
+		show_debug_message("[Startup] -players selects how many players join a startup destination. -local-players=4 or 8 overrides the native Windows capacity for this launch.");
 	}
 
 	request.destination = string_replace_all(string_lower(string_trim(request.destination)), "_", "-");

@@ -45,34 +45,29 @@ for (const [label, args] of [
   assert.equal(context.global.local_players_experiment, true);
 });
 
-test('native Windows and other targets default to four', () => {
-  for (const platform of [1, 2, 3, 4, 99]) {
-    assert.equal(initialize(platform, -1, []).context.global.max_players, 4);
+test('native Windows defaults to eight; other targets remain at four', () => {
+  assert.equal(initialize(1, -1, []).context.global.max_players, 8);
+  for (const [platform, browser] of [[1, 0], [2, -1], [3, -1], [4, -1], [99, -1]])
+    assert.equal(initialize(platform, browser, []).context.global.max_players, 4);
+});
+
+test('legacy saved preferences cannot hide the default Windows capacity', () => {
+  for (const saved of [undefined, 0, 1]) {
+    const result = initialize(1, -1, [], {}, 0, saved);
+    assert.equal(result.context.global.max_players, 8);
+    assert.equal(result.context.global.experimental_eight_player_setting, true);
+    assert.equal(result.request.requested, false);
   }
 });
 
-test('saved experimental setting enables Windows capacity before arrays without a startup argument', () => {
-  let result = initialize(1, -1, [], {}, 0, 1);
-  assert.equal(result.context.global.max_players, 8);
-  assert.equal(result.context.global.experimental_eight_player_setting, true);
-  assert.equal(result.request.requested, false);
-  result = initialize(1, -1, [], {}, 0, 0);
-  assert.equal(result.context.global.max_players, 4);
-  assert.equal(result.context.global.experimental_eight_player_setting, false);
-  for (const [platform, browser] of [[1, 0], [2, -1], [3, -1], [4, -1]])
-    assert.equal(initialize(platform, browser, [], {}, 0, 1).context.global.max_players, 4);
-});
-
-test('explicit local-players overrides the saved preference only for this launch', () => {
+test('explicit local-players still overrides the default only for this launch', () => {
   let result = initialize(1, -1, ['-local-players=4'], {}, 0, 1);
   assert.equal(result.context.global.max_players, 4);
-  assert.equal(result.context.global.experimental_eight_player_setting, true);
+  assert.equal(result.context.global.experimental_eight_player_setting, false);
   result = initialize(1, -1, ['-local-players=8'], {}, 0, 0);
   assert.equal(result.context.global.max_players, 8);
-  assert.equal(result.context.global.experimental_eight_player_setting, false);
-  result = initialize(1, -1, [], {}, 0, 0);
-  result.context.global.experimental_eight_player_setting = true;
-  assert.equal(result.context.global.max_players, 4, 'changing preference does not resize this session');
+  assert.equal(result.context.global.experimental_eight_player_setting, true);
+  assert.equal(initialize(1, -1, [], {}, 0, 0).context.global.max_players, 8);
 });
 
 test('browser and other platforms keep four when eight is requested', () => {
@@ -83,10 +78,10 @@ test('browser and other platforms keep four when eight is requested', () => {
   }
 });
 
-test('invalid and missing capacity values fall back to four and report the error', () => {
+test('invalid and missing capacity values fall back to the default and report the error', () => {
   for (const args of [['-local-players=80'], ['-local-players'], ['-local-players=']]) {
     const { context, request } = initialize(1, -1, args);
-    assert.equal(context.global.max_players, 4);
+    assert.equal(context.global.max_players, 8);
     assert.equal(request.stage, 'failed');
     assert.match(request.error, /local-players/);
   }
@@ -103,7 +98,7 @@ test('players chooses the joining count and capacity controls validation', () =>
   assert.equal(result.context.global.max_players, 8);
   assert.equal(result.request.players, 8);
   assert.equal(result.request.stage, 'pending');
-  result = initialize(1, -1, ['-official-level=level1', '-players=8']);
+  result = initialize(1, -1, ['-official-level=level1', '-players=8', '-local-players=4']);
   assert.equal(result.context.global.max_players, 4);
   assert.equal(result.request.stage, 'failed');
   assert.match(result.request.error, /1 to 4/);
@@ -125,7 +120,7 @@ test('startup help reports the selected capacity regardless of argument order', 
 
 test('controller connection counts do not set capacity', () => {
   for (const count of [0, 1, 4, 8, 12]) {
-    assert.equal(initialize(1, -1, [], {}, count).context.global.max_players, 4);
+    assert.equal(initialize(1, -1, [], {}, count).context.global.max_players, 8);
     assert.equal(initialize(1, -1, ['-local-players=8'], {}, count).context.global.max_players, 8);
   }
   assert.doesNotMatch(source, /gamepad_/);
@@ -136,4 +131,9 @@ test('parameters are read before player-dependent arrays and cached', () => {
   assert.equal((boot.match(/scr_startup_parameters_read\(\);/g) || []).length, 1);
   const { context, request } = initialize(1, -1, ['-local-players=8']);
   assert.equal(context.scr_startup_parameters_read(), request);
+});
+
+test('multiplayer options have no capacity toggle or restart requirement', () => {
+  const menu = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
+  assert.doesNotMatch(menu, /experimental_eight_players|Restart to apply/);
 });

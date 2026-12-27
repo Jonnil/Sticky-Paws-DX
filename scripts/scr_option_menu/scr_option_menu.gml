@@ -12,7 +12,6 @@ function scr_option_menu()
 	var mouse_get_y = device_mouse_y_to_gui(0);
 	var fixed_player = 1;
 	var previous_player_labels_mode = global.player_labels_mode;
-	var previous_experimental_eight_player_setting = global.experimental_eight_player_setting;
 	var previous_presentation = [global.checkbox_default_marker, global.reset_button_style,
 		global.dropdown_default_label_mode, global.show_focus_prompt, global.unfocused_screen_dimming,
 		global.automatically_pause_when_window_is_unfocused];
@@ -2544,16 +2543,9 @@ function scr_option_menu()
 				l10n_text("Show every player slot. When off, show joined players, connected controllers and players with an assigned keyboard Accept key."));
 			global.players_can_collide = draw_menu_checkmark(390, 188 + menu_y_offset, l10n_text("Players Can Collide"), "players_can_collide", global.players_can_collide, false,
 				l10n_text("Allows players to collide with each other in multiplayer mode"));
-			var player_labels_y = 252 + menu_y_offset;
-			if (os_type == os_windows && os_browser == browser_not_a_browser)
-			{
-				global.experimental_eight_player_setting = draw_menu_checkmark(390, player_labels_y,
-					l10n_text("Up to 8 Players"), "experimental_eight_players", global.experimental_eight_player_setting, false,
-					l10n_text("Restart to apply."));
-				/* The dropdown caption is drawn above its button, so leave room for it. */
-				player_labels_y += max(80, 76 - sprite_get_yoffset(spr_menu_button)
-					+ ceil(string_height(l10n_text("Player Labels")) * global.default_text_size * 0.75 * 0.5));
-			}
+			/* Leave space for the label above the dropdown at larger text scales. */
+			var player_labels_y = 188 + menu_y_offset + max(80, 76 - sprite_get_yoffset(spr_menu_button)
+				+ ceil(string_height(l10n_text("Player Labels")) * global.default_text_size * 0.75 * 0.5));
 			scr_set_default_dropdown_description("player_labels_mode", l10n_text("Names"), 0);
 			global.player_labels_mode = draw_menu_dropdown(390, player_labels_y, l10n_text("Player Labels"), "player_labels_mode", global.player_labels_mode,
 				l10n_text("Names"), l10n_text("Player Numbers"), l10n_text("Off"), "", "", "", "", "", "", "", "", false, 0);
@@ -3730,10 +3722,6 @@ function scr_option_menu()
 	{
 		scr_config_save();
 	}
-	if (global.experimental_eight_player_setting != previous_experimental_eight_player_setting)
-	{
-		scr_config_save();
-	}
 	if (variable_instance_exists(self, "menu_setting_reset_dirty") && menu_setting_reset_dirty)
 	{
 		menu_setting_reset_dirty = false;
@@ -3814,7 +3802,6 @@ function scr_option_multiplayer_settings_navigation()
 	|| !can_navigate || input_key || menu_delay != 0 || menu_joystick_delay != 0
 	|| scr_block_menu_input_for_network_request()) return;
 	var rows = ["character_select_show_all_slots", "players_can_collide"];
-	if (os_type == os_windows && os_browser == browser_not_a_browser) array_push(rows, "experimental_eight_players");
 	array_push(rows, "player_labels_mode", "controller_details_header");
 	var reported_ports = scr_multiplayer_reported_ports();
 	for (var index = 0; index < array_length(reported_ports); index++)

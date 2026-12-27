@@ -124,7 +124,7 @@ test('multiplayer settings navigation cycles through the visible rows', () => {
     menu_dropdown_variable_to_change: (oldValue, newValue) => { state.global.player_labels_mode = newValue; }
   };
   vm.runInNewContext(fn, state);
-  for (const expected of ['players_can_collide', 'experimental_eight_players', 'player_labels_mode', 'controller_details_header', 'controller_details_0', 'controller_details_4', 'character_select_show_all_slots']) {
+  for (const expected of ['players_can_collide', 'player_labels_mode', 'controller_details_header', 'controller_details_0', 'controller_details_4', 'character_select_show_all_slots']) {
     state.key_down = true;
     state.menu_delay = 0;
     state.scr_option_multiplayer_settings_navigation();
@@ -156,7 +156,7 @@ test('multiplayer settings navigation cycles through the visible rows', () => {
   state.menu_delay = 0;
   state.key_down = true;
   state.scr_option_multiplayer_settings_navigation();
-  assert.equal(state.menu, 'player_labels_mode', 'unsupported platforms skip experimental Windows option');
+  assert.equal(state.menu, 'player_labels_mode', 'navigation moves directly to the player labels option');
 });
 
 test('new profiles default to configured slots while saved preferences remain authoritative', () => {
@@ -168,10 +168,10 @@ test('new profiles default to configured slots while saved preferences remain au
   assert.match(menu, /"character_select_show_all_slots", global\.character_select_show_all_slots, false/);
 });
 
-test('player labels caption clears the experimental checkbox at larger text scales', () => {
+test('player labels caption clears the previous checkbox at larger text scales', () => {
   const menu = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
-  const expression = menu.match(/player_labels_y \+= ([^;]+);/);
-  assert.ok(expression, 'the dropdown is positioned after the experimental checkbox');
+  const expression = menu.match(/player_labels_y = 188 \+ menu_y_offset \+ ([^;]+);/);
+  assert.ok(expression, 'the dropdown is positioned after the previous checkbox');
   for (const [height, scale, origin] of [[24, 1, 21], [48, 1.5, 21], [96, 2, 21], [48, 1.5, 12]]) {
     const gap = vm.runInNewContext(expression[1], {
       max: Math.max, ceil: Math.ceil, string_height: () => height, l10n_text: value => value,
