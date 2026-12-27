@@ -17,23 +17,21 @@ var get_window_width = display_get_gui_width();
 var mouse_get_x = device_mouse_x_to_gui(0);
 var mouse_get_y = device_mouse_y_to_gui(0);
 
-if (keyboard_check_pressed(global.player_[inp.key][1][1][action.back]))
-|| (keyboard_check_pressed(global.player_[inp.key][1][2][action.back]))
-|| (keyboard_check_pressed(global.player_[inp.key][2][1][action.back]))
-|| (keyboard_check_pressed(global.player_[inp.key][2][2][action.back]))
-|| (keyboard_check_pressed(global.player_[inp.key][3][1][action.back]))
-|| (keyboard_check_pressed(global.player_[inp.key][3][2][action.back]))
-|| (keyboard_check_pressed(global.player_[inp.key][4][1][action.back]))
-|| (keyboard_check_pressed(global.player_[inp.key][4][2][action.back]))
-|| (keyboard_check_pressed(vk_escape))
-|| (gamepad_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][1][action.back]))
-|| (gamepad_button_check_pressed(global.player_slot[2], global.player_[inp.gp][2][1][action.back]))
-|| (gamepad_button_check_pressed(global.player_slot[3], global.player_[inp.gp][3][1][action.back]))
-|| (gamepad_button_check_pressed(global.player_slot[4], global.player_[inp.gp][4][1][action.back]))
-|| (gamepad_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][2][action.back]))
-|| (gamepad_button_check_pressed(global.player_slot[2], global.player_[inp.gp][2][2][action.back]))
-|| (gamepad_button_check_pressed(global.player_slot[3], global.player_[inp.gp][3][2][action.back]))
-|| (gamepad_button_check_pressed(global.player_slot[4], global.player_[inp.gp][4][2][action.back]))
+var back_pressed = keyboard_check_pressed(vk_escape);
+for (var player_number = 1; player_number <= global.max_players; player_number++)
+{
+	var player_port = scr_controller_player_port(player_number);
+	for (var binding = 1; binding <= 2; binding++)
+	{
+		var back_key = global.player_[inp.key][player_number][binding][action.back];
+		var back_button = global.player_[inp.gp][player_number][binding][action.back];
+		if (back_key > 0 && keyboard_check_pressed(back_key)) back_pressed = true;
+		if (player_port >= 0 && gamepad_is_connected(player_port) && back_button != noone
+		&& gamepad_button_check_pressed(player_port, back_button)) back_pressed = true;
+	}
+}
+
+if (back_pressed)
 || (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width - 370, get_window_height - 42, get_window_width, get_window_height))
 && (mouse_check_button_released(mb_left))
 {

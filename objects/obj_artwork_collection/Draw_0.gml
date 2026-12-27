@@ -6,19 +6,11 @@ if (instance_exists(obj_player))
 && (instance_nearest(x, y, obj_player).intro_animation == "")
 && (!can_navigate)
 {
-	what_player_navigate = instance_nearest(x, y, obj_player).player;
+	what_player_navigate = clamp(instance_nearest(x, y, obj_player).player, 1, global.max_players);
 
 	#region /* Draw Enter Gallery Key */
-	if (global.controls_used_for_navigation == "gamepad")
-	&& (gamepad_is_connected(global.player_slot[what_player_navigate - 1]))
-	|| (global.always_show_gamepad_buttons)
-	{
-		scr_draw_gamepad_buttons(gp_padu, x, y - 64, 0.5, c_white, 1, 1, 1, what_player_navigate);
-	}
-	else
-	{
-		draw_sprite_ext(spr_keyboard_keys, vk_up, x, y - 64, 0.5, 0.5, 0, c_white, 1);
-	}
+	var enter_binding = scr_control_prompt_binding(what_player_navigate, action.up);
+	if (!is_undefined(enter_binding)) scr_ability_draw_binding(enter_binding, what_player_navigate, x, y - 64, 0.5, 1);
 	#endregion /* Draw Enter Gallery Key END */
 
 }

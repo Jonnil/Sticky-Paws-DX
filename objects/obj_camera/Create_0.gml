@@ -230,9 +230,20 @@ ability_loading_start = global.ability_loading_pending;
 ability_loading_text = scr_ability_starting_text();
 global.ability_loading_pending = false;
 
+/* Capture pending seat changes only while this level is paused. */
+pause_join_pending = false;
+pause_join_previous = array_create(global.max_players + 1, false);
+pause_join_x = x;
+pause_join_y = y;
+pause_join_left = 0;
+pause_join_top = 0;
+pause_join_right = 0;
+pause_join_bottom = 0;
+
 #region /* Spawn Players */
 if (can_spawn_players)
 {
+	var checkpoint_start = global.actually_play_edited_level && (global.checkpoint_x > 0 || global.checkpoint_y > 0);
 	var initial_player_count = 0;
 	for (var player_number = 1; player_number <= global.max_players; player_number++)
 	{
@@ -266,9 +277,7 @@ if (can_spawn_players)
 			
 			var start_x, start_y;
 			
-			if (global.checkpoint_x > 0
-			&& global.checkpoint_y > 0
-			&& global.actually_play_edited_level)
+			if (checkpoint_start)
 			{
 				start_x = global.checkpoint_x;
 				start_y = global.checkpoint_y;
@@ -292,11 +301,11 @@ if (can_spawn_players)
 				custom_character = global.character_for_player[i];
 				selected_voicepack = global.voicepack_for_player[i];
 				selected_skin = global.skin_for_player[i];
-				intro_animation = instance_nearest(start_x, start_y, obj_camera).intro_animation;
+				intro_animation = checkpoint_start ? "" : instance_nearest(start_x, start_y, obj_camera).intro_animation;
 				player = i;
-				/* Old levels have four starts. Spread crowded starts in larger parties. */
-				find_join_spawn = (i > 4 || initial_player_count >= 5) && !((global.checkpoint_x > 0 || global.checkpoint_y > 0) && global.actually_play_edited_level);
-				join_spawn_only_if_crowded = i <= 4;
+				/* Keep checkpoint and authored starts unless another player is too close. */
+				find_join_spawn = checkpoint_start ? initial_player_count > 1 : (i > 4 || initial_player_count >= 5);
+				join_spawn_only_if_crowded = checkpoint_start || i <= 4;
 			}
 		}
 		else

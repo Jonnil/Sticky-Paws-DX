@@ -81,3 +81,117 @@ test('capture and clean-screenshot hiding reset the paging state', () => {
   assert.match(camera, /if \(capture_mode_hides_ui\)[\s\S]*?grouped_control_page_count = 1;/);
   assert.match(pause, /if \(hide_menu_for_clean_screenshots[^\n]*\) grouped_control_page_count = 1;/);
 });
+
+function joinPromptFixture() {
+  const noone = -4;
+  const actions = {dive: 0, jump: 1, crouch: 2, run: 3, left: 4, right: 5, down: 6, up: 7, accept: 8, crouch_toggle: 9, run_toggle: 10};
+  const inputs = {key: 0, gp: 1};
+  const bindings = Array.from({length: 2}, () => Array.from({length: 9}, () => Array.from({length: 3}, () => Array(11).fill(noone))));
+  const slots = [-1, 0, 4, 5, -1, -1, -1, -1, -1];
+  const connected = new Set([0, 4, 5]);
+  for (const p of [1, 2, 3]) { bindings[1][p][1][actions.accept] = 100; bindings[1][p][1][actions.jump] = 101; }
+  bindings[0][4][1][actions.accept] = 90;
+  const objPlayer = Symbol('obj_player'), objDoor = Symbol('obj_door');
+  const alive = new Set([101]);
+  const actors = new Map([[101, {intro_animation: '', spawned_from_checkpoint: false}]]), doors = [];
+  const globals = {max_players: 8, player_: bindings, pause: false, goal_active: false, player_lives: 3,
+    controls_used_for_navigation: 'keyboard', always_show_gamepad_buttons: false,
+    player_can_play: [false, true, true, false, false, false, false, false, false],
+    player_show_controls: Array(9).fill(1), player_run_toggle: Array(9).fill(false),
+    what_controller_sprites_to_use: Array(9).fill(5)};
+  const ctx = { global: globals, inp: inputs, action: actions, noone, obj_player: objPlayer, obj_door: objDoor,
+    instance_number: type => type === objPlayer ? alive.size : doors.length,
+    instance_find: (type, index) => type === objPlayer ? actors.get(Array.from(alive)[index]) : doors[index],
+    player: [-4, 101, 202, -4, -4, -4, -4, -4, -4], can_spawn_player: Array(9).fill(true),
+    player_show_controls_alpha: Array(9).fill(1), fade_in_pause_alpha: 1, delta_time: 1000000 / 60, self: {},
+    spr_keyboard_keys: 8, scr_ability_notice_blocks_players: () => false,
+    scr_controller_player_port: p => slots[p], gamepad_is_connected: p => connected.has(p),
+    scr_device_is_connected: p => connected.has(p), instance_exists: id => id === objPlayer ? alive.size > 0 : alive.has(id),
+    variable_instance_exists: () => false, is_undefined: v => v === undefined,
+    array_length: a => a.length, array_push: (a, v) => a.push(v), array_create: (n, v) => Array(n).fill(v),
+    min: Math.min, max: Math.max, power: Math.pow, clamp: (v, a, b) => Math.max(a, Math.min(b, v))};
+  const helperStart = source.indexOf('function scr_player_join_blocked_by_scene(');
+  const helperEnd = source.indexOf("/* Use each player's colors", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  vm.runInNewContext(source.slice(helperStart, helperEnd), ctx);
+  const groupStart = source.indexOf('function scr_draw_grouped_controls(');
+  const groupEnd = source.indexOf('\n\tdraw_set_halign(fa_left);', groupStart);
+  assert.ok(groupStart >= 0 && groupEnd > groupStart);
+  vm.runInNewContext(source.slice(groupStart, groupEnd) + '\nreturn _groups;\n}', ctx);
+  return {ctx, globals, connected, slots, alive, actors, doors, objPlayer, actions, bindings};
+}
+
+test('stale positive player IDs show Join Game and share identical controller prompts', () => {
+  const f = joinPromptFixture();
+  assert.equal(f.ctx.scr_can_player_join_level(2), true);
+  const groups = Array.from(f.ctx.scr_draw_grouped_controls(false));
+  const joins = groups.filter(g => g.action_index === 8);
+  assert.equal(joins.length, 2, 'identical gamepads share one row and a keyboard uses a separate row');
+  assert.deepEqual(Array.from(joins[0].players), [2, 3]);
+  assert.deepEqual(Array.from(joins[1].players), [4]);
+  assert.equal(joins[0].kind, 1, 'connected P2 can see the gamepad even while keyboard navigation is active');
+  assert.equal(groups.some(g => g.action_index === 1 && Array.from(g.players).includes(2)), false);
+});
+test('join prompts require a usable accept binding, a live player, lives and an open spawn gate', () => {
+  const f = joinPromptFixture();
+  assert.equal(f.ctx.scr_can_player_join_level(1), false, 'already spawned');
+  assert.equal(f.ctx.scr_can_player_join_level(5), false, 'no input configured');
+  f.connected.delete(4);
+  assert.equal(f.ctx.scr_can_player_join_level(2), false, 'disconnected pad and no keyboard');
+  f.connected.add(4); f.ctx.can_spawn_player[2] = false;
+  assert.equal(f.ctx.scr_can_player_join_level(2), false, 'spawn gate');
+  f.ctx.can_spawn_player[2] = true; f.globals.player_lives = 0;
+  assert.equal(f.ctx.scr_can_player_join_level(2), false, 'no lives');
+  f.globals.player_lives = 3; f.globals.goal_active = true;
+  assert.equal(f.ctx.scr_can_player_join_level(2), false, 'goal active');
+  f.globals.goal_active = false; f.alive.clear();
+  assert.equal(f.ctx.scr_can_player_join_level(2), false, 'no player available as spawn anchor');
+});
+
+test('an active scene blocks joining and the prompt until every actor is finished', () => {
+  const f = joinPromptFixture();
+  const actor = f.actors.get(101);
+  for (const scene of ['cake_stolen', 'ending', 'ending_chair', 'ending_chair_eating']) {
+    actor.intro_animation = scene;
+    assert.equal(f.ctx.scr_can_player_join_level(2), false, scene);
+    assert.equal(Array.from(f.ctx.scr_draw_grouped_controls(false)).some(g => g.action_index === 8), false, scene);
+  }
+  actor.intro_animation = '';
+  assert.equal(f.ctx.scr_can_player_join_level(2), true, 'joining resumes after the scene');
+  assert.equal(Array.from(f.ctx.scr_draw_grouped_controls(false)).some(g => g.action_index === 8), true);
+  f.alive.add(102);
+  f.actors.set(102, {intro_animation: 'cake_stolen', spawned_from_checkpoint: false});
+  assert.equal(f.ctx.scr_can_player_join_level(2), false, 'another player can own the scene');
+  f.alive.delete(102);
+  assert.equal(f.ctx.scr_can_player_join_level(2), true, 'a removed actor does not leave a stale lock');
+  actor.intro_animation = 'cake_stolen';
+  actor.spawned_from_checkpoint = true;
+  assert.equal(f.ctx.scr_can_player_join_level(2), true, 'checkpoint spawns skip intro animations');
+});
+test('door transitions block joining only while the door is open', () => {
+  const f = joinPromptFixture();
+  f.doors.push({open_door: true});
+  assert.equal(f.ctx.scr_can_player_join_level(2), false);
+  assert.equal(Array.from(f.ctx.scr_draw_grouped_controls(false)).some(g => g.action_index === 8), false);
+  f.doors[0].open_door = false;
+  assert.equal(f.ctx.scr_can_player_join_level(2), true);
+});
+
+test('camera checks the same eligibility as the hint instead of testing a numeric instance ID', () => {
+  const camera = fs.readFileSync(path.join(__dirname, '../../objects/obj_camera/Step_0.gml'), 'utf8');
+  assert.match(camera, /if \(scr_can_player_join_level\(i\)\)/);
+  assert.doesNotMatch(camera, /if \(player\[i\] <= 0\)/);
+});
+
+test('join prompt selects the valid secondary keyboard key and accepts joystick bindings', () => {
+  const f = joinPromptFixture();
+  f.bindings[0][4][1][f.actions.accept] = 13234;
+  f.bindings[0][4][2][f.actions.accept] = 81;
+  assert.equal(f.ctx.scr_can_player_join_level(4), true);
+  assert.equal(f.ctx.scr_control_prompt_binding(4, f.actions.accept).key, 81);
+  f.bindings[0][4][2][f.actions.accept] = -4;
+  assert.equal(f.ctx.scr_can_player_join_level(4), false, 'a mouse code is not a keyboard key');
+  const camera = fs.readFileSync(path.join(__dirname, '../../objects/obj_camera/Step_0.gml'), 'utf8');
+  assert.match(camera, /_joystick_axis\(global\.player_\[inp\.gp\]\[i\]\[1\]\[action\.accept\]/);
+  assert.match(camera, /_joystick_axis\(global\.player_\[inp\.gp\]\[i\]\[2\]\[action\.accept\]/);
+});

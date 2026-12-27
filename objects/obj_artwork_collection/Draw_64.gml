@@ -4,27 +4,17 @@ var mouse_get_x = device_mouse_x_to_gui(0);
 var mouse_get_y = device_mouse_y_to_gui(0);
 
 #region /* Keyboard Controls */
-var key_left = (keyboard_check_pressed(vk_left))
-|| (keyboard_check_pressed(ord("A")))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_padl))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_padl))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_padl))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_padl))
-|| (gamepad_axis_value(global.player_slot[1], gp_axislh) < -0.3)
-|| (gamepad_axis_value(global.player_slot[2], gp_axislh) < -0.3)
-|| (gamepad_axis_value(global.player_slot[3], gp_axislh) < -0.3)
-|| (gamepad_axis_value(global.player_slot[4], gp_axislh) < -0.3);
-
-var key_right = (keyboard_check_pressed(vk_right))
-|| (keyboard_check_pressed(ord("D")))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_padr))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_padr))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_padr))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_padr))
-|| (gamepad_axis_value(global.player_slot[1], gp_axislh) > +0.3)
-|| (gamepad_axis_value(global.player_slot[2], gp_axislh) > +0.3)
-|| (gamepad_axis_value(global.player_slot[3], gp_axislh) > +0.3)
-|| (gamepad_axis_value(global.player_slot[4], gp_axislh) > +0.3);
+var key_left = keyboard_check_pressed(vk_left) || keyboard_check_pressed(ord("A"));
+var key_right = keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D"));
+for (var player_number = 1; player_number <= global.max_players; player_number++)
+{
+	var player_port = scr_controller_player_port(player_number);
+	if (player_port < 0 || !gamepad_is_connected(player_port)) continue;
+	key_left = key_left || gamepad_button_check_pressed(player_port, gp_padl)
+		|| gamepad_axis_value(player_port, gp_axislh) < -0.3;
+	key_right = key_right || gamepad_button_check_pressed(player_port, gp_padr)
+		|| gamepad_axis_value(player_port, gp_axislh) > +0.3;
+}
 #endregion /* Keyboard Controls END */
 
 xx = lerp(xx, get_window_width * 0.5, 0.1);
@@ -188,12 +178,13 @@ draw_set_valign(fa_middle);
 scr_draw_text_outlined(+ 32, get_window_height - 32, "< " + l10n_text("Artwork") + " " + string(image_index + 1) + "/" + string(image_number) + " >", global.default_text_size * 2, c_black, c_white, 1);
 #endregion /* Draw what artwork is selected END */
 
-if (gamepad_is_connected(global.player_slot[1]))
-&& (global.controls_used_for_navigation == "gamepad")
-|| (global.always_show_gamepad_buttons)
+var prompt_player = clamp(what_player_navigate, 1, global.max_players);
+var prompt_port = scr_controller_player_port(prompt_player);
+if ((prompt_port >= 0 && gamepad_is_connected(prompt_port)
+&& global.controls_used_for_navigation == "gamepad") || global.always_show_gamepad_buttons)
 {
-	scr_draw_gamepad_buttons(gp_padl, 128, get_window_height * 0.5, 1, c_white, 1, 1, 1, what_player_navigate);
-	scr_draw_gamepad_buttons(gp_padr, get_window_width - 128, get_window_height * 0.5, 1, c_white, 1, 1, 1, what_player_navigate);
+	scr_draw_gamepad_buttons(gp_padl, 128, get_window_height * 0.5, 1, c_white, 1, 1, 1, prompt_player);
+	scr_draw_gamepad_buttons(gp_padr, get_window_width - 128, get_window_height * 0.5, 1, c_white, 1, 1, 1, prompt_player);
 }
 else
 {
@@ -261,15 +252,18 @@ draw_menu_button(get_window_width - 370, get_window_height - 42, l10n_text("Back
 draw_sprite_ext(spr_icon_back, 0, get_window_width - 370 + 20, get_window_height - 42 + 21, 1, 1, 0, c_white, 1);
 
 #region /* Draw Back Key */
-if (gamepad_is_connected(global.player_slot[what_player_navigate]))
-&& (global.controls_used_for_navigation == "gamepad")
-|| (global.always_show_gamepad_buttons)
+if ((prompt_port >= 0 && gamepad_is_connected(prompt_port)
+&& global.controls_used_for_navigation == "gamepad") || global.always_show_gamepad_buttons)
 {
-	scr_draw_gamepad_buttons(global.player_[inp.gp][1][1][action.back], get_window_width - 32, get_window_height -21, 0.5, c_white, 1, 1, 1, what_player_navigate);
+	var prompt_button = global.player_[inp.gp][prompt_player][1][action.back];
+	if (prompt_button == noone) prompt_button = global.player_[inp.gp][prompt_player][2][action.back];
+	if (prompt_button != noone) scr_draw_gamepad_buttons(prompt_button, get_window_width - 32, get_window_height -21, 0.5, c_white, 1, 1, 1, prompt_player);
 }
 else
 {
-	draw_sprite_ext(spr_keyboard_keys, global.player_[inp.key][1][1][action.back], get_window_width - 32, get_window_height -21, 0.5, 0.5, 0, c_white, 1);
+	var prompt_key = global.player_[inp.key][prompt_player][1][action.back];
+	if (prompt_key <= 0) prompt_key = global.player_[inp.key][prompt_player][2][action.back];
+	if (prompt_key > 0) draw_sprite_ext(spr_keyboard_keys, prompt_key, get_window_width - 32, get_window_height -21, 0.5, 0.5, 0, c_white, 1);
 }
 #endregion /* Draw Back key END */
 

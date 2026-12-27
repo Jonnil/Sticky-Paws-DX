@@ -156,7 +156,7 @@ for(var i = 1; i <= global.max_players; i += 1)
 		}
 	}
 	else
-	if (global.player_can_play[i])
+	if (global.player_can_play[i] || scr_can_player_join_level(i))
 	{
 		player_show_controls_alpha[i] = lerp(player_show_controls_alpha[i], 1, 0.1);
 	}
@@ -196,6 +196,9 @@ for(var i = 1; i <= global.max_players; i += 1)
 
 }
 
+/* Spawn newly selected seats after the paused room has resumed. */
+scr_pause_reconcile_players();
+
 #region /* Spawn Players in multiplayer */
 if (!global.goal_active)
 && (!scr_ability_notice_blocks_players())
@@ -205,13 +208,13 @@ if (!global.goal_active)
 	{
 		if (gamepad_is_connected(global.player_slot[i])
 		&& (gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.accept])
-		|| gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.accept])))
+		|| gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.accept])
+		|| _joystick_axis(global.player_[inp.gp][i][1][action.accept], global.player_slot[i])
+		|| _joystick_axis(global.player_[inp.gp][i][2][action.accept], global.player_slot[i])))
 		|| (keyboard_check_pressed(global.player_[inp.key][i][1][action.accept]))
 		|| (keyboard_check_pressed(global.player_[inp.key][i][2][action.accept]))
 		{
-			if (player[i] <= 0)
-			&& (can_spawn_player[i])
-			&& (global.player_lives >= 1)
+			if (scr_can_player_join_level(i))
 			{
 				var joining_for_first_time = !global.player_can_play[i];
 				if (!global.player_can_play[i])

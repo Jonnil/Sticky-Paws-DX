@@ -1,4 +1,10 @@
 /* Platformer Player Part 1 */
+if (pause_replacement_recovery && join_spawn_ready)
+{
+	pause_replacement_recovery = false;
+	scr_player_recover_pause_spawn(pause_previous_left, pause_previous_top,
+		pause_previous_right, pause_previous_bottom);
+}
 if (find_join_spawn && join_spawn_ready)
 {
 	find_join_spawn = false;

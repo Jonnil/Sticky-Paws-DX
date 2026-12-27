@@ -158,6 +158,38 @@ function scr_draw_show_controls(what_player = 1, yy = show_player_controls_y[wha
 
 }
 
+/* A scripted scene or door transition must finish before another player joins. */
+function scr_player_join_blocked_by_scene()
+{
+	for (var _i = 0; _i < instance_number(obj_player); _i++)
+	{
+		var _scene_player = instance_find(obj_player, _i);
+		if (!_scene_player.spawned_from_checkpoint && _scene_player.intro_animation != "") return true;
+	}
+	for (var _i = 0; _i < instance_number(obj_door); _i++)
+	{
+		var _door = instance_find(obj_door, _i);
+		if (_door.open_door) return true;
+	}
+	return false;
+}
+
+/* Match the gameplay join path and only advertise configured input. */
+function scr_can_player_join_level(_player)
+{
+	if (global.pause || global.goal_active || scr_ability_notice_blocks_players()
+	|| scr_player_join_blocked_by_scene() || global.player_lives < 1 || !can_spawn_player[_player]
+	|| instance_exists(player[_player]) || !instance_exists(obj_player)) return false;
+	var _key1 = global.player_[inp.key][_player][1][action.accept];
+	var _key2 = global.player_[inp.key][_player][2][action.accept];
+	var _keyboard = (_key1 > 0 && _key1 <= 255) || (_key2 > 0 && _key2 <= 255);
+	var _port = scr_controller_player_port(_player);
+	var _gamepad = _port >= 0 && gamepad_is_connected(_port)
+		&& (global.player_[inp.gp][_player][1][action.accept] != noone
+		|| global.player_[inp.gp][_player][2][action.accept] != noone);
+	return _keyboard || _gamepad;
+}
+
 /* Resolve the same primary, secondary and toggle bindings used by the single-player prompt. */
 function scr_control_prompt_binding(_player, _action)
 {
@@ -179,7 +211,13 @@ function scr_control_prompt_binding(_player, _action)
 	var _keyboard = _key != noone ? _key : _key2;
 	var _port = scr_controller_player_port(_player);
 	var _connected = _port >= 0 && gamepad_is_connected(_port);
-	if (_button != noone && ((global.controls_used_for_navigation == "gamepad" && _connected) || global.always_show_gamepad_buttons))
+	var _join = _action == action.accept;
+	if (_join)
+	{
+		_keyboard = (_key > 0 && _key <= 255) ? _key : ((_key2 > 0 && _key2 <= 255) ? _key2 : noone);
+	}
+	if (_button != noone && ((_join && _connected && (global.controls_used_for_navigation == "gamepad" || _keyboard == noone || global.always_show_gamepad_buttons))
+	|| (!_join && ((global.controls_used_for_navigation == "gamepad" && _connected) || global.always_show_gamepad_buttons))))
 	{
 		return { kind: inp.gp, key: _button, sprite: global.what_controller_sprites_to_use[_player] };
 	}
@@ -269,18 +307,25 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 	for (var _i = 0; _i < array_length(grouped_control_legend_states); _i++) grouped_control_legend_states[_i].wanted = false;
 	var _actions = [action.dive, action.jump, action.crouch, action.run, action.left, action.right, action.down, action.up, action.accept];
 	var _labels = ["Dive", "Jump", "Crouch", "Run", "Left", "Right", "Down", "Up", "Join Game"];
+	var _join_eligible = array_create(global.max_players + 1, false);
+	if (!_pause && _visible)
+	{
+		for (var _p = 1; _p <= global.max_players; _p++) _join_eligible[_p] = scr_can_player_join_level(_p);
+	}
 	var _groups = [];
 	for (var _a = 0; _a < array_length(_actions); _a++)
 	{
 		for (var _p = 1; _p <= global.max_players; _p++)
 		{
-			if (!_visible || !global.player_can_play[_p] || (!_pause && global.player_show_controls[_p] == 0)) continue;
+			if (!_visible || (!_pause && global.player_show_controls[_p] == 0)) continue;
+			var _can_join = _join_eligible[_p];
+			if (!global.player_can_play[_p] && !_can_join) continue;
 			var _alpha = _pause ? clamp(fade_in_pause_alpha, 0, 1) : clamp(player_show_controls_alpha[_p], 0, 1);
 			if (_alpha <= 0.01) continue;
-			var _playing = _pause || player[_p] > 0;
+			var _playing = _pause || instance_exists(player[_p]);
 			if (_a == 8)
 			{
-				if (_playing || global.player_lives == 0 || !can_spawn_player[_p]) continue;
+				if (!_can_join) continue;
 			}
 			else
 			{

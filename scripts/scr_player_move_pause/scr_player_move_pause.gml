@@ -56,6 +56,19 @@ function scr_player_move_pause()
 		}
 		else
 		{
+			/* Keep the current position and seats for players selected during pause. */
+			obj_camera.pause_join_pending = true;
+			obj_camera.pause_join_x = x;
+			obj_camera.pause_join_y = y;
+			obj_camera.pause_join_left = bbox_left - x;
+			obj_camera.pause_join_top = bbox_top - y;
+			obj_camera.pause_join_right = bbox_right - x;
+			obj_camera.pause_join_bottom = bbox_bottom - y;
+			for (var seat = 1; seat <= global.max_players; seat++)
+			{
+				obj_camera.pause_join_previous[seat] = global.player_can_play[seat];
+			}
+
 			/* Handle normal pause logic */
 			global.pause = true;
 
@@ -115,4 +128,55 @@ function scr_player_move_pause()
 	{
 		room_persistent = false; /* Turn OFF Room Persistency */
 	}
+}
+
+/* Called by the persistent level camera after returning from pause. */
+function scr_pause_reconcile_players()
+{
+	if (!pause_join_pending || global.pause || scr_ability_notice_blocks_players()
+	|| scr_player_join_blocked_by_scene()) return;
+	if (global.goal_active)
+	{
+		pause_join_pending = false;
+		return;
+	}
+	if (global.player_lives < 1) return;
+
+	var retry = false;
+	for (var seat = 1; seat <= global.max_players; seat++)
+	{
+		if (pause_join_previous[seat] || !global.player_can_play[seat]
+		|| instance_exists(player[seat])) continue;
+		if (!can_spawn_player[seat])
+		{
+			retry = true;
+			continue;
+		}
+
+		var has_player = instance_exists(obj_player);
+		var start_x = pause_join_x;
+		var start_y = pause_join_y;
+		if (has_player)
+		{
+			var anchor = instance_nearest(start_x, start_y, obj_player);
+			start_x = anchor.x;
+			start_y = anchor.y;
+		}
+		var joined_player = instance_create_depth(start_x, start_y, 0, obj_player);
+		player[seat] = joined_player;
+		joined_player.custom_character = global.character_for_player[seat];
+		joined_player.selected_voicepack = global.voicepack_for_player[seat];
+		joined_player.selected_skin = global.skin_for_player[seat];
+		joined_player.player = seat;
+		joined_player.find_join_spawn = has_player;
+		if (!has_player)
+		{
+			joined_player.pause_replacement_recovery = true;
+			joined_player.pause_previous_left = pause_join_left;
+			joined_player.pause_previous_top = pause_join_top;
+			joined_player.pause_previous_right = pause_join_right;
+			joined_player.pause_previous_bottom = pause_join_bottom;
+		}
+	}
+	pause_join_pending = retry;
 }

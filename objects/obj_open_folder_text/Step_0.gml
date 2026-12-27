@@ -97,15 +97,33 @@ if (show_copy_to_clipboard_button)
 }
 
 #region /* Close the open folder text by pressing any close button */
+var gamepad_back = false;
+var gamepad_accept = false;
+var keyboard_back = false;
+var keyboard_accept = false;
+for (var player_number = 1; player_number <= global.max_players; player_number++)
+{
+	var player_port = scr_controller_player_port(player_number);
+	for (var binding = 1; binding <= 2; binding++)
+	{
+		var back_key = global.player_[inp.key][player_number][binding][action.back];
+		var accept_key = global.player_[inp.key][player_number][binding][action.accept];
+		if (back_key > 0 && keyboard_check_pressed(back_key)) keyboard_back = true;
+		if (accept_key > 0 && keyboard_check_pressed(accept_key)) keyboard_accept = true;
+		if (player_port < 0 || !gamepad_is_connected(player_port)) continue;
+		var back_button = global.player_[inp.gp][player_number][binding][action.back];
+		var accept_button = global.player_[inp.gp][player_number][binding][action.accept];
+		if (back_button != noone && gamepad_button_check(player_port, back_button)) gamepad_back = true;
+		if (accept_button != noone && gamepad_button_check(player_port, accept_button)) gamepad_accept = true;
+	}
+}
 if (keyboard_check_pressed(ord("X")))
 || (keyboard_check_pressed(vk_backspace))
 || (keyboard_check_pressed(vk_escape))
 || (mouse_check_button_released(mb_right))
 || (mouse_check_button_released(mb_side1))
-|| (gamepad_button_check(global.player_slot[1], global.player_[inp.gp][1][1][action.back]))
-|| (gamepad_button_check(global.player_slot[2], global.player_[inp.gp][2][1][action.back]))
-|| (gamepad_button_check(global.player_slot[3], global.player_[inp.gp][2][1][action.back]))
-|| (gamepad_button_check(global.player_slot[4], global.player_[inp.gp][2][1][action.back]))
+|| (gamepad_back)
+|| (keyboard_back)
 
 || (menu == "back_open_folder_text")
 && (keyboard_check_pressed(ord("Z")))
@@ -114,13 +132,9 @@ if (keyboard_check_pressed(ord("X")))
 || (menu == "back_open_folder_text")
 && (keyboard_check_pressed(vk_enter))
 || (menu == "back_open_folder_text")
-&& (gamepad_button_check(global.player_slot[1], global.player_[inp.gp][1][1][action.accept]))
+&& (gamepad_accept)
 || (menu == "back_open_folder_text")
-&& (gamepad_button_check(global.player_slot[2], global.player_[inp.gp][2][1][action.accept]))
-|| (menu == "back_open_folder_text")
-&& (gamepad_button_check(global.player_slot[3], global.player_[inp.gp][3][1][action.accept]))
-|| (menu == "back_open_folder_text")
-&& (gamepad_button_check(global.player_slot[4], global.player_[inp.gp][4][1][action.accept]))
+&& (keyboard_accept)
 
 || (point_in_rectangle(mouse_get_x, mouse_get_y, get_window_width * 0.5 - 185, get_window_height * 0.5 + 42 + 42, get_window_width * 0.5 - 185 + 370, get_window_height * 0.5 + 42 + 39 + 42))
 && (global.controls_used_for_navigation == "mouse")
