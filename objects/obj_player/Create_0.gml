@@ -25,6 +25,7 @@ loading_assets = false;
 var fixed_player = 1;
 player = fixed_player;
 find_join_spawn = false;
+join_spawn_wait_for_cake_scene = false;
 join_spawn_ready = false;
 join_spawn_only_if_crowded = false;
 pause_replacement_recovery = false;

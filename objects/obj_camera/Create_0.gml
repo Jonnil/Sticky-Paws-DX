@@ -305,6 +305,7 @@ if (can_spawn_players)
 				player = i;
 				/* Keep checkpoint and authored starts unless another player is too close. */
 				find_join_spawn = checkpoint_start ? initial_player_count > 1 : (i > 4 || initial_player_count >= 5);
+				join_spawn_wait_for_cake_scene = intro_animation == "cake_stolen";
 				join_spawn_only_if_crowded = checkpoint_start || i <= 4;
 			}
 		}
