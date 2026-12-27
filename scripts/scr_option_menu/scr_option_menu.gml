@@ -3847,19 +3847,7 @@ function scr_option_multiplayer_settings_navigation()
 		key_down = false;
 		menu_delay = 3;
 	}
-	if (!open_dropdown && (key_left || key_right) && scr_multiplayer_can_assign_ports())
-	{
-		for (var index = 0; index < array_length(reported_ports); index++)
-		{
-			var entry = reported_ports[index];
-			if (menu != "controller_details_" + string(entry.port) || !entry.connected) continue;
-			scr_multiplayer_change_port_assignment(entry.port, key_right ? 1 : -1);
-			key_left = false;
-			key_right = false;
-			menu_delay = 3;
-			return;
-		}
-	}
+
 }
 
 function scr_multiplayer_can_assign_ports()
@@ -3871,26 +3859,15 @@ function scr_multiplayer_can_assign_ports()
 /* A preference is different from the port the automatic router happens to use. */
 function scr_multiplayer_port_assignment_choice(_port)
 {
-	for (var p = 1; p <= global.max_players; p++)
-	{
-		if (scr_windows_get_player_port_preference(p) == _port) return p;
-	}
-	return 0;
+	return scr_windows_get_port_player_preference(_port);
 }
 
 /* Keep a rejected choice visible so the player can continue to another seat. */
-function scr_multiplayer_change_port_assignment(_port, _step)
+function scr_multiplayer_change_port_assignment(_port, _choice)
 {
-	var current = scr_multiplayer_port_assignment_choice(_port);
-	if (!variable_instance_exists(id, "controller_port_choice_port") || controller_port_choice_port != _port)
-	{
-		controller_port_choice_port = _port;
-		controller_port_choice = current;
-	}
-	controller_port_choice = (controller_port_choice + _step + global.max_players + 1) mod (global.max_players + 1);
-	var success = controller_port_choice == 0
-		? (current == 0 || scr_windows_set_player_port(current, -1))
-		: scr_windows_set_player_port(controller_port_choice, _port);
+	controller_port_choice_port = _port;
+	controller_port_choice = _choice;
+	var success = scr_windows_set_port_player(_port, _choice);
 	controller_port_assignment_error = success ? "" : scr_windows_get_player_port_error();
 }
 
@@ -3958,7 +3935,7 @@ function scr_multiplayer_wrap_details(_text, _width)
 
 function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_x, _mouse_y)
 {
-	var _draw_x = 432;
+	var _draw_x = min(432, max(64, _gui_width - 200));
 	var scale = global.default_text_size;
 	var text_width = max(40, (_gui_width - _draw_x - 40) / scale);
 	var rows = scr_multiplayer_reported_ports();
@@ -4004,35 +3981,45 @@ function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_
 		{
 			status = l10n_text(entry.reserved ? "Reserved for" : (global.player_can_play[entry.player] ? "Assigned to" : "Available to"))
 				+ " " + l10n_text("Player") + " " + string(entry.player);
-			if (entry.reserved && entry.connected) status += " - " + l10n_text("Release and press Start to reconnect");
+			if (entry.reserved && entry.connected)
+				status += " - " + l10n_text(scr_windows_player_port_waiting_neutral(entry.player)
+					? "Release controls to activate" : "Release and press Start to reconnect");
 		}
-		if (entry.connected && scr_multiplayer_can_assign_ports())
+		if (entry.connected && !entry.ignored && scr_multiplayer_can_assign_ports())
 		{
 			var requested_player = scr_multiplayer_port_assignment_choice(port);
-			if (requested_player > 0 && scr_windows_player_port_waiting(requested_player))
+			if (requested_player > 0 && scr_windows_get_player_port_preference(requested_player) >= 0
+			&& scr_windows_get_player_port_preference(requested_player) != port)
+				status = l10n_text("Not used: player has another port");
+			if (requested_player > 0 && scr_windows_get_player_port_preference(requested_player) == port
+			&& scr_windows_player_port_waiting(requested_player))
 				status = l10n_text("Reserved for") + " " + l10n_text("Player") + " " + string(requested_player)
-					+ " - " + l10n_text("Release, press and release Start to activate");
+					+ " - " + l10n_text(scr_windows_player_port_waiting_neutral(requested_player)
+						? "Release controls to activate" : "Release and press Start to reconnect");
 		}
 		var line = l10n_text("Port") + " " + string(port) + (type == "" ? "" : " (" + type + ")") + ": " + string(name) + " - " + status;
 		line = scr_multiplayer_wrap_details(line, text_width);
 		var can_assign = entry.connected && scr_multiplayer_can_assign_ports();
-		var selection_label = "";
 		var selection = "";
 		var selection_height = 0;
+		var choice = 0;
+		var selection_width = max(40, _gui_width - _draw_x - 76);
+		var selection_arrow_x = 0;
 		if (can_assign)
 		{
-			var choice = scr_multiplayer_port_assignment_choice(port);
+			choice = scr_multiplayer_port_assignment_choice(port);
 			if (variable_instance_exists(id, "controller_port_choice_port") && controller_port_choice_port == port
 			&& variable_instance_exists(id, "controller_port_assignment_error") && controller_port_assignment_error != "")
 				choice = controller_port_choice;
-			selection_label = scr_multiplayer_wrap_details(l10n_text("Assignment") + ":", text_width);
 			var choice_text = choice == 0 ? l10n_text("Automatic") : l10n_text("Player") + " " + string(choice);
-			selection = "< " + choice_text + " >";
-			if (string_width(selection) > text_width)
-				selection = "<   >\n" + scr_multiplayer_wrap_details(choice_text, text_width);
-			if (choice != scr_multiplayer_port_assignment_choice(port))
-				selection += "\n" + scr_multiplayer_wrap_details("(" + l10n_text("Not applied") + ")", text_width);
-			selection_height = ceil(string_height(selection_label) * scale) + ceil(string_height(selection) * scale) + 8;
+			selection = scr_multiplayer_wrap_details(l10n_text("Assignment") + ": " + choice_text, selection_width / (scale * 1.1));
+			var selection_lines = string_split(selection, "\n");
+			var selection_text_width = 0;
+			for (var line_index = 0; line_index < array_length(selection_lines); line_index++)
+				selection_text_width = max(selection_text_width, string_width(selection_lines[line_index]) * scale * 1.1);
+			selection_arrow_x = min(selection_width + 16, max(72, ceil(selection_text_width) + 24));
+			selection_height = max(40, ceil(string_height(selection) * scale * 1.1) + 8);
+			if (choice != scr_multiplayer_port_assignment_choice(port)) selection_height += ceil(string_height(l10n_text("Not applied")) * scale) + 4;
 		}
 		var row_height = ceil(string_height(line) * scale) + selection_height + 16;
 		var row_menu = "controller_details_" + string(port);
@@ -4059,26 +4046,18 @@ function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_
 			scr_draw_text_outlined(_draw_x, _draw_y, line, scale, c_menu_outline, c_menu_fill, 1);
 			if (can_assign)
 			{
-				var selection_label_y = _draw_y + ceil(string_height(line) * scale) + 4;
-				var selection_y = selection_label_y + ceil(string_height(selection_label) * scale);
-				scr_draw_text_outlined(_draw_x, selection_label_y, selection_label, scale, c_menu_outline, c_menu_fill, 1);
-				scr_draw_text_outlined(_draw_x, selection_y, selection, scale, c_menu_outline, c_menu_fill, 1);
-				var right_arrow = string_pos(">", selection);
-				var left_end = _draw_x + string_width("<") * scale;
-				var right_start = _draw_x + string_width(string_copy(selection, 1, right_arrow - 1)) * scale;
-				var right_end = right_start + string_width(">") * scale;
-				if (!input_key && can_navigate && menu_delay == 0 && menu_joystick_delay == 0
-				&& global.controls_used_for_navigation == "mouse" && mouse_check_button_released(mb_left))
-				{
-					var arrow_bottom = selection_y + ceil(string_height("<") * scale);
-					var left_clicked = point_in_rectangle(_mouse_x, _mouse_y, _draw_x - 4, selection_y, left_end + 4, arrow_bottom);
-					var right_clicked = point_in_rectangle(_mouse_x, _mouse_y, right_start - 4, selection_y, right_end + 4, arrow_bottom);
-					if (left_clicked || right_clicked)
-					{
-						scr_multiplayer_change_port_assignment(port, right_clicked ? 1 : -1);
-						menu_delay = 3;
-					}
-				}
+				var selection_y = _draw_y + ceil(string_height(line) * scale) + 4;
+				var selection_center = selection_y + max(20, ceil(string_height(selection) * scale * 1.1) * 0.5 + 4);
+				var selection_color = choice > 0 ? global.player_color[choice] : c_menu_fill;
+				var new_choice = draw_menu_left_right_buttons(_draw_x, selection_center - 20,
+					selection_arrow_x, "", choice, row_menu, 1, false, 0, global.max_players,
+					undefined, true, "", selection, selection_color, choice > 0 ? c_black : c_menu_outline,
+					false, false, can_navigate);
+				draw_set_valign(fa_top);
+				if (new_choice != choice) scr_multiplayer_change_port_assignment(port, new_choice);
+				if (choice != scr_multiplayer_port_assignment_choice(port))
+					scr_draw_text_outlined(_draw_x, selection_y + selection_height - ceil(string_height(l10n_text("Not applied")) * scale) - 4,
+						l10n_text("Not applied"), scale, c_menu_outline, c_menu_fill, 1);
 			}
 		}
 		_draw_y += row_height;

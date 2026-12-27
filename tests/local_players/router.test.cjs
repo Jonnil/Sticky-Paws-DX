@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../scripts/scr_debug/scr_debug.gml'), 'utf8');
 const marked = source.split('// BEGIN LOCAL PLAYER ROUTER')[1].split('// END LOCAL PLAYER ROUTER')[0];
-const context = { array_length: a => a.length, array_create: (n, v) => Array(n).fill(v) };
+const context = { array_length: a => a.length, array_create: (n, v) => Array(n).fill(v), variable_struct_exists: (obj, key) => Object.hasOwn(obj, key) };
 vm.runInNewContext(marked, context);
 const route = context.scr_windows_experimental_route;
 function setup(count = 8, first = 4, end = 12) {
@@ -131,8 +131,9 @@ test('manual reservation survives disconnect and waits for neutral before activa
   const s = setup(); s.plug(4, 'A'); s.tick();
   s.state.preferences[1] = 4; s.state.live[1] = false;
   s.unplug(4); s.tick(); assert.equal(s.state.ports[1], 4);
-  s.plug(4, 'A'); s.tick(); s.confirm[4] = true; s.tick();
-  s.confirm[4] = false; s.neutral[4] = false;
+  s.plug(4, 'A'); s.neutral[4] = false; s.tick();
+  s.confirm[4] = true; s.tick();
+  s.confirm[4] = false;
   assert.equal(s.tick()[1], -1, 'held controls must not leak on activation');
   s.neutral[4] = true; assert.equal(s.tick()[1], 4);
   s.unplug(4); s.tick(); s.plug(9, 'A');
@@ -148,6 +149,7 @@ function manualRouter() {
     player_can_play: Array(9).fill(false), player_slot: Array(9).fill(-1) };
   const ctx = { global: globals, os_windows: 1, os_type: 1,
     variable_global_exists: name => Object.hasOwn(globals, name),
+    variable_struct_exists: (obj, key) => Object.hasOwn(obj, key),
     array_length: a => a.length, array_create: (n, v) => Array(n).fill(v),
     window_has_focus: () => true, gamepad_is_connected: p => connected[p],
     gamepad_get_guid: p => ids[p], string_length: s => s.length };
@@ -158,7 +160,7 @@ function manualRouter() {
   globals.local_player_router = state;
   return { ctx, state, globals, connected, ids };
 }
-test('manual transfer reserves one port and waits for an explicit Start cycle', () => {
+test('manual transfer reserves one port and waits for neutral controls', () => {
   const { ctx, state, globals, connected } = manualRouter();
   connected[4] = connected[5] = true;
   state.ports[1] = 4; state.live[1] = true; globals.player_can_play[1] = true;
@@ -233,4 +235,144 @@ test('Auto releases an unjoined pending transfer for automatic allocation', () =
   assert.equal(ctx.scr_windows_set_player_port(2, -1), true);
   assert.equal(state.ports[2], -1); assert.equal(state.preferences[2], -1);
   assert.equal(ctx.scr_windows_player_port_waiting(2), false);
+});
+
+
+test('manual port choices persist across families and can name the same player', () => {
+  const { ctx, state, connected } = manualRouter(); connected[0] = connected[4] = true;
+  assert.equal(ctx.scr_windows_set_port_player(4, 1), true);
+  assert.equal(ctx.scr_windows_set_port_player(0, 1), true);
+  assert.equal(ctx.scr_windows_get_port_player_preference(4), 1);
+  assert.equal(ctx.scr_windows_get_port_player_preference(0), 1);
+  assert.equal(state.family, 0); assert.equal(state.ports[1], 0);
+  assert.equal(ctx.scr_windows_set_port_player(4, 2), true);
+  assert.equal(ctx.scr_windows_get_port_player_preference(0), 1);
+  assert.equal(ctx.scr_windows_get_port_player_preference(4), 2);
+  assert.equal(state.family, 1); assert.equal(state.ports[2], 4);
+  assert.equal(ctx.scr_windows_set_port_player(4, 0), true);
+  assert.equal(ctx.scr_windows_get_port_player_preference(0), 1);
+  assert.equal(ctx.scr_windows_get_port_player_preference(4), 0);
+});
+
+test('manual choice activates without Start when neutral and protects held controls', () => {
+  const s = setup(); s.plug(4, 'A'); s.tick();
+  s.state.preferences[1] = 4; s.state.live[1] = false; s.neutral[4] = false;
+  s.state.quick = Array(9).fill(false); s.state.quick[1] = true;
+  assert.equal(s.tick()[1], -1);
+  s.neutral[4] = true; assert.equal(s.tick()[1], 4);
+  s.active[1] = true; s.unplug(4); s.tick(); s.plug(4, 'A');
+  assert.equal(s.tick()[1], -1, 'reconnection still requires deliberate reclaim');
+  s.confirm[4] = true; s.tick(); s.confirm[4] = false;
+  assert.equal(s.tick()[1], 4);
+});
+
+test('extra ports manually configured for a player are not allocated to other seats', () => {
+  const s = setup(); s.plug(4, 'A'); s.plug(5, 'B');
+  s.state.port_preferences = Array(12).fill(0);
+  s.state.port_preferences[4] = s.state.port_preferences[5] = 1;
+  s.state.ports[1] = 5; s.state.preferences[1] = 5; s.state.waiting[1] = true;
+  s.state.quick = Array(9).fill(false); s.state.quick[1] = true;
+  assert.deepEqual(s.tick().slice(1, 4), [5, -1, -1]);
+});
+
+test('returning to a family restores its other player choices without disturbing them', () => {
+  const { ctx, state, connected } = manualRouter(); connected[0] = connected[4] = connected[5] = true;
+  assert.equal(ctx.scr_windows_set_port_player(4, 1), true);
+  assert.equal(ctx.scr_windows_set_port_player(5, 2), true);
+  assert.equal(ctx.scr_windows_set_port_player(0, 3), true);
+  assert.equal(ctx.scr_windows_set_port_player(4, 1), true);
+  assert.equal(ctx.scr_windows_get_port_player_preference(5), 2);
+  assert.equal(state.ports[1], 4); assert.equal(state.ports[2], 5);
+  assert.equal(ctx.scr_windows_get_port_player_preference(0), 3);
+});
+
+
+test('automatic family switches restore inactive per-port choices safely', () => {
+  const { ctx, state, globals, connected } = manualRouter();
+  const constants = ['gp_start','gp_face1','gp_face2','gp_face3','gp_face4','gp_padu','gp_padd','gp_padl','gp_padr',
+    'gp_select','gp_shoulderl','gp_shoulderr','gp_shoulderlb','gp_shoulderrb','gp_stickl','gp_stickr',
+    'gp_axislh','gp_axislv','gp_axisrh','gp_axisrv'];
+  constants.forEach((name, i) => { ctx[name] = i; });
+  const held = Array.from({length: 12}, () => new Set());
+  Object.assign(ctx, { gamepad_set_axis_deadzone: () => {}, gamepad_button_check: (p, b) => held[p].has(b),
+    gamepad_axis_value: () => 0, abs: Math.abs, room: 0, rm_pause: 1,
+    show_debug_message: () => {}, set_controller_sprites_to_use: () => {}, string: String });
+  globals.pause = false;
+  vm.runInNewContext(marked, ctx);
+  const routing = 'function scr_windows_route_experimental_slots' + source.split('function scr_windows_route_experimental_slots')[1].split('function scr_windows_route_controller_slots')[0];
+  vm.runInNewContext(routing, ctx);
+  connected[0] = connected[4] = true;
+  assert.equal(ctx.scr_windows_set_port_player(4, 2), true); ctx.scr_windows_route_experimental_slots();
+  assert.equal(globals.player_slot[2], 4);
+  assert.equal(ctx.scr_windows_set_port_player(0, 1), true); ctx.scr_windows_route_experimental_slots();
+  assert.equal(globals.player_slot[1], 0); assert.equal(globals.player_slot[2], -1);
+  assert.equal(ctx.scr_windows_set_port_player(0, 0), true);
+  connected[0] = false; ctx.scr_windows_route_experimental_slots();
+  assert.equal(state.family, 1); assert.equal(state.ports[2], 4);
+  assert.equal(ctx.scr_windows_get_port_player_preference(4), 2);
+  assert.equal(globals.player_slot[2], 4, 'continuously connected restored choice activates without Start');
+});
+
+test('fresh choice waits for a held Start to be released before activating', () => {
+  const s = setup(); s.plug(4, 'A'); s.tick();
+  s.state.preferences[1] = 4; s.state.live[1] = false;
+  s.state.quick = Array(9).fill(false); s.state.quick[1] = true; s.confirm[4] = true;
+  assert.equal(s.tick()[1], -1);
+  s.confirm[4] = false; assert.equal(s.tick()[1], 4);
+});
+
+
+test('a remembered port observed disconnected still requires a reclaim after family restore', () => {
+  const { ctx, state, connected } = manualRouter(); connected[4] = true;
+  state.port_preferences = Array(12).fill(0); state.port_preferences[4] = 2;
+  state.quick = Array(9).fill(false); state.connected[4] = false;
+  ctx.scr_windows_restore_port_preferences(state, 1, -1, true);
+  assert.equal(state.ports[2], 4); assert.equal(state.quick[2], false);
+  assert.equal(state.live[2], false); assert.equal(state.waiting[2], false);
+});
+
+
+function fullRoutingFixture() {
+  const f = manualRouter();
+  const constants = ['gp_start','gp_face1','gp_face2','gp_face3','gp_face4','gp_padu','gp_padd','gp_padl','gp_padr',
+    'gp_select','gp_shoulderl','gp_shoulderr','gp_shoulderlb','gp_shoulderrb','gp_stickl','gp_stickr',
+    'gp_axislh','gp_axislv','gp_axisrh','gp_axisrv'];
+  constants.forEach((name, i) => { f.ctx[name] = i; });
+  f.held = Array.from({length: 12}, () => new Set()); f.focused = true;
+  Object.assign(f.ctx, { window_has_focus: () => f.focused, gamepad_set_axis_deadzone: () => {},
+    gamepad_button_check: (p, b) => f.held[p].has(b), gamepad_axis_value: () => 0, abs: Math.abs,
+    room: 0, rm_pause: 1, show_debug_message: () => {}, set_controller_sprites_to_use: () => {}, string: String });
+  f.globals.pause = false;
+  vm.runInNewContext(marked, f.ctx);
+  const routing = 'function scr_windows_route_experimental_slots' + source.split('function scr_windows_route_experimental_slots')[1].split('function scr_windows_route_controller_slots')[0];
+  vm.runInNewContext(routing, f.ctx);
+  f.tick = () => f.ctx.scr_windows_route_experimental_slots();
+  return f;
+}
+
+test('disconnect while a family is inactive invalidates continuity even after replug', () => {
+  const f = fullRoutingFixture(); f.connected[0] = f.connected[4] = true;
+  f.ctx.scr_windows_set_port_player(4, 2); f.tick();
+  f.ctx.scr_windows_set_port_player(0, 1); f.tick();
+  f.connected[4] = false; f.tick(); f.connected[4] = true; f.tick();
+  assert.equal(f.state.port_continuous[4], false);
+  f.ctx.scr_windows_set_port_player(0, 0); f.connected[0] = false; f.tick();
+  assert.equal(f.state.family, 1); assert.equal(f.state.ports[2], 4);
+  assert.equal(f.globals.player_slot[2], -1, 'replug must not silently activate');
+  f.held[4].add(f.ctx.gp_start); f.tick(); f.held[4].delete(f.ctx.gp_start); f.tick();
+  assert.equal(f.globals.player_slot[2], 4);
+});
+
+test('focus loss invalidates remembered continuity and fresh neutral wait', () => {
+  const f = fullRoutingFixture(); f.connected[0] = f.connected[4] = true;
+  f.ctx.scr_windows_set_port_player(4, 2); f.tick();
+  f.ctx.scr_windows_set_port_player(0, 1);
+  assert.equal(f.state.quick[1], true);
+  f.focused = false; f.tick(); f.focused = true; f.tick();
+  assert.equal(f.state.port_continuous[4], false);
+  assert.equal(f.globals.player_slot[1], -1, 'a pending choice cannot activate after unobserved focus loss');
+  f.ctx.scr_windows_set_port_player(0, 0); f.connected[0] = false; f.tick();
+  assert.equal(f.state.family, 1); assert.equal(f.globals.player_slot[2], -1);
+  f.held[4].add(f.ctx.gp_start); f.tick(); f.held[4].delete(f.ctx.gp_start); f.tick();
+  assert.equal(f.globals.player_slot[2], 4);
 });

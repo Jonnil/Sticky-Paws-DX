@@ -159,34 +159,6 @@ test('multiplayer settings navigation cycles through the visible rows', () => {
   assert.equal(state.menu, 'player_labels_mode', 'unsupported platforms skip experimental Windows option');
 });
 
-test('a focused controller row accepts and consumes left or right menu input', () => {
-  const menuSource = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
-  const fn = extract(menuSource, 'scr_option_multiplayer_settings_navigation').replace(/\bmod\b/g, '%');
-  const changes = [];
-  const state = {
-    global: {settings_sidebar_menu: 'multiplayer_settings', max_players: 8, local_players_experiment: true},
-    can_navigate_settings_sidebar: false, can_navigate: true, input_key: false,
-    menu_delay: 0, menu_joystick_delay: 0, open_dropdown: false,
-    menu: 'controller_details_4', key_up: false, key_down: false, key_left: false, key_right: true,
-    os_type: 1, os_windows: 1, os_browser: -1, browser_not_a_browser: -1,
-    scr_block_menu_input_for_network_request: () => false,
-    scr_multiplayer_reported_ports: () => [{port: 4, connected: true}],
-    scr_multiplayer_can_assign_ports: () => true,
-    scr_multiplayer_change_port_assignment: (port, step) => changes.push([port, step]),
-    string: String, string_pos: (needle, haystack) => haystack.indexOf(needle) + 1,
-    array_length: a => a.length, array_push: (a, ...values) => a.push(...values)
-  };
-  vm.runInNewContext(fn, state);
-  state.scr_option_multiplayer_settings_navigation();
-  assert.deepEqual(changes, [[4, 1]]);
-  assert.equal(state.key_right, false);
-  state.menu_delay = 0;
-  state.key_left = true;
-  state.scr_option_multiplayer_settings_navigation();
-  assert.deepEqual(changes, [[4, 1], [4, -1]]);
-  assert.equal(state.key_left, false);
-});
-
 test('new profiles default to configured slots while saved preferences remain authoritative', () => {
   const init = fs.readFileSync(path.join(root, 'objects/obj_company_logo/Create_0.gml'), 'utf8');
   const load = fs.readFileSync(path.join(root, 'scripts/scr_config_load/scr_config_load.gml'), 'utf8');

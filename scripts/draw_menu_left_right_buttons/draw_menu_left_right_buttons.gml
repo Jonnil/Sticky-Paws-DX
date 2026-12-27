@@ -1,4 +1,4 @@
-function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text, lrb_variable, lrb_menu, scale_increment = 1, lrb_can_go_below_0 = false, variable_offset = 0, max_value = 65535 /* 16-bit: maximum representable value = 65,535 */, authored_default = undefined, reset_available = true, reset_unavailable_description = "")
+function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text, lrb_variable, lrb_menu, scale_increment = 1, lrb_can_go_below_0 = false, variable_offset = 0, max_value = 65535 /* 16-bit: maximum representable value = 65,535 */, authored_default = undefined, reset_available = true, reset_unavailable_description = "", lrb_display_override = undefined, lrb_text_fill_override = undefined, lrb_text_outline_override = undefined, lrb_allow_fast_increment = true, lrb_show_cursor = true, lrb_input_enabled = true)
 {
 	/* LRB is short for "Left Right Buttons" */
 	var size_of_button_offset = 29;
@@ -16,9 +16,11 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 	{
 		lrb_menu_fill = c_menu_fill;
 	}
+	if (!is_undefined(lrb_text_fill_override)) lrb_menu_fill = lrb_text_fill_override;
+	if (!is_undefined(lrb_text_outline_override)) lrb_menu_outline = lrb_text_outline_override;
 
 	var text_input_active = variable_instance_exists(self, "input_key") && input_key;
-	var input_available = !text_input_active && !scr_block_menu_input_for_network_request();
+	var input_available = lrb_input_enabled && !text_input_active && !scr_block_menu_input_for_network_request();
 	/* Content and transient selectors keep their old behavior unless a default is supplied. */
 	if (!is_undefined(authored_default)
 	&& scr_menu_setting_reset(lrb_x + lrb_right_arrow_x + 28, lrb_y + 4, string(lrb_menu), lrb_variable, authored_default, reset_available))
@@ -94,7 +96,8 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 	#region /* Draw Text */
 	draw_set_halign(fa_left);
 	draw_set_valign(fa_middle);
-	scr_draw_text_outlined(lrb_x, 20 + (lrb_y), string(lrb_text) + ": " + string(lrb_variable + variable_offset), global.default_text_size * 1.1, lrb_menu_outline, lrb_menu_fill, 1);
+	var lrb_display = is_undefined(lrb_display_override) ? string(lrb_text) + ": " + string(lrb_variable + variable_offset) : string(lrb_display_override);
+	scr_draw_text_outlined(lrb_x, 20 + (lrb_y), lrb_display, global.default_text_size * 1.1, lrb_menu_outline, lrb_menu_fill, 1);
 	#endregion /* Draw Text END */
 
 	if (point_in_rectangle(mouse_get_x, mouse_get_y, lrb_x - 32 - 16, 20 + (lrb_y) - 16, lrb_x + lrb_right_arrow_x + 16, 20 + (lrb_y) + 16))
@@ -105,7 +108,7 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 		menu = string(lrb_menu);
 		menu_cursor_y_position = lrb_y;
 	}
-	if (menu == string(lrb_menu))
+	if (menu == string(lrb_menu) && lrb_show_cursor)
 	{
 		menu_cursor_y_position = lrb_y;
 		draw_sprite(spr_menu_cursor, scr_menu_cursor_frame(), lrb_x - 32 - 32, 20 + (lrb_y));
@@ -127,10 +130,8 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 				&& (lrb_variable > 0)
 				&& (!open_dropdown)
 				{
-					if (keyboard_check(vk_control))
-					&& (!can_navigate_settings_sidebar)
-					|| (gamepad_button_check(global.player_slot[1], gp_face3))
-					&& (!can_navigate_settings_sidebar)
+					if (lrb_allow_fast_increment && !can_navigate_settings_sidebar
+					&& (keyboard_check(vk_control) || gamepad_button_check(global.player_slot[1], gp_face3)))
 					{
 						menu_delay = 3;
 						lrb_variable -= (scale_increment * 10);
@@ -156,10 +157,8 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 
 			if (lrb_variable < max_value)
 			{
-				if (keyboard_check(vk_control))
-				&& (!can_navigate_settings_sidebar)
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
-				&& (!can_navigate_settings_sidebar)
+				if (lrb_allow_fast_increment && !can_navigate_settings_sidebar
+				&& (keyboard_check(vk_control) || gamepad_button_check(global.player_slot[1], gp_face3)))
 				{
 					menu_delay = 3;
 					lrb_variable += (scale_increment * 10);

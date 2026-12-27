@@ -1081,6 +1081,8 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 	var _waiting = _state.waiting;
 	var _armed = _state.armed;
 	var _preferences = _state.preferences;
+	if (!variable_struct_exists(_state, "quick")) _state.quick = array_create(_count + 1, false);
+	var _quick = _state.quick;
 	var _used = array_create(12, false);
 
 	/* Drop unjoined seats on disconnect. Joined seats retain their ownership. */
@@ -1091,7 +1093,11 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 		var _same = _connected[_port] && (_owners[_p] == "" || _guid[_port] == _owners[_p]);
 		if (!_same)
 		{
-			if (_live[_p] || _waiting[_p]) _armed[_p] = -1;
+			if (_live[_p] || _waiting[_p])
+			{
+				_armed[_p] = -1;
+				_quick[_p] = false;
+			}
 			_live[_p] = false;
 			_waiting[_p] = false;
 			if (!_active[_p] && _preferences[_p] < 0)
@@ -1138,7 +1144,18 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 			_armed[_p] = -1;
 			continue;
 		}
-		/* A button held during reconnection is not a deliberate reclaim.
+		/* A port explicitly chosen in the menu needs no confirmation press.
+		   Wait for neutral controls so the selection cannot leak a held input. */
+		if (_quick[_p] && _preferences[_p] == _candidate && _candidate == _port)
+		{
+			_used[_candidate] = true;
+			_live[_p] = !_confirm[_candidate] && _neutral[_candidate];
+			_waiting[_p] = !_live[_p];
+			if (_live[_p]) _quick[_p] = false;
+			_armed[_p] = -1;
+			continue;
+		}
+		/* A button held during automatic reconnection is not a deliberate reclaim.
 		   Observe Start released on this exact port before accepting a press. */
 		if (!_confirm[_candidate])
 		{
@@ -1164,6 +1181,7 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 		{
 			_live[_p] = true;
 			_waiting[_p] = false;
+			_quick[_p] = false;
 		}
 	}
 
@@ -1171,6 +1189,9 @@ function scr_windows_experimental_route(_state, _active, _connected, _guid, _con
 	for (var _s = _first; _s < _end; _s++)
 	{
 		if (!_connected[_s] || _used[_s]) continue;
+		/* A manually configured port cannot be assigned to a different seat,
+		   even when another port is currently active for its chosen player. */
+		if (variable_struct_exists(_state, "port_preferences") && _state.port_preferences[_s] > 0) continue;
 		for (var _p = 1; _p <= _count; _p++)
 		{
 			if (_ports[_p] >= 0 || _preferences[_p] >= 0) continue;
@@ -1229,6 +1250,41 @@ function scr_windows_player_port_waiting(_player)
 		&& _state.preferences[_player] >= 0 && !_state.live[_player];
 }
 
+/* True only while a fresh menu choice is waiting for held inputs to clear. */
+function scr_windows_player_port_waiting_neutral(_player)
+{
+	if (!variable_global_exists("local_player_router")) return false;
+	var _state = global.local_player_router;
+	return variable_struct_exists(_state, "quick") && _player >= 1
+		&& _player < array_length(_state.quick) && _state.quick[_player] && !_state.live[_player];
+}
+
+/* A remembered port that stayed connected may activate after neutral input.
+   A port observed disconnecting still requires a deliberate reclaim. */
+function scr_windows_restore_port_preferences(_state, _family, _skip_player, _quick_activation)
+{
+	if (!variable_struct_exists(_state, "port_preferences")) return;
+	var _first = _family == 0 ? 0 : 4;
+	var _end = _family == 0 ? 4 : 12;
+	for (var _s = _first; _s < _end; _s++)
+	{
+		var _preferred_player = _state.port_preferences[_s];
+		if (_preferred_player < 1 || _preferred_player > global.max_players
+		|| _preferred_player == _skip_player || _state.preferences[_preferred_player] >= 0) continue;
+		_state.preferences[_preferred_player] = _s;
+		_state.ports[_preferred_player] = _s;
+		if (gamepad_is_connected(_s))
+		{
+			var _restore_id = gamepad_get_guid(_s);
+			if (string_length(_restore_id) == 32 && _restore_id != "00000000000000000000000000000000") _state.owners[_preferred_player] = _restore_id;
+			var _continuous = _quick_activation && variable_struct_exists(_state, "port_continuous")
+				&& _state.port_continuous[_s];
+			_state.waiting[_preferred_player] = _continuous;
+			_state.quick[_preferred_player] = _continuous;
+		}
+	}
+}
+
 /* The established four-seat router stays unchanged until a manual choice. */
 function scr_windows_prepare_manual_router()
 {
@@ -1239,6 +1295,9 @@ function scr_windows_prepare_manual_router()
 		family: global.player_slot[1] < 4 ? 0 : 1,
 		ports: array_create(_count, -1),
 		preferences: array_create(_count, -1),
+		port_preferences: array_create(12, 0),
+		port_continuous: array_create(12, false),
+		quick: array_create(_count, false),
 		owners: array_create(_count, ""),
 		live: array_create(_count, false),
 		waiting: array_create(_count, false),
@@ -1301,6 +1360,7 @@ function scr_windows_set_player_port(_player, _port)
 			_state.ports[_player] = -1;
 			_state.owners[_player] = "";
 			_state.waiting[_player] = false;
+			if (variable_struct_exists(_state, "quick")) _state.quick[_player] = false;
 			_state.armed[_player] = -1;
 		}
 		return true;
@@ -1342,6 +1402,8 @@ function scr_windows_set_player_port(_player, _port)
 		_state.live = array_create(global.max_players + 1, false);
 		_state.waiting = array_create(global.max_players + 1, false);
 		_state.armed = array_create(global.max_players + 1, -1);
+		_state.quick = array_create(global.max_players + 1, false);
+		scr_windows_restore_port_preferences(_state, _family, _player, true);
 	}
 	else
 	{
@@ -1355,6 +1417,7 @@ function scr_windows_set_player_port(_player, _port)
 				_state.owners[_p] = "";
 				_state.live[_p] = false;
 				_state.waiting[_p] = false;
+				if (variable_struct_exists(_state, "quick")) _state.quick[_p] = false;
 				_state.armed[_p] = -1;
 			}
 		}
@@ -1363,23 +1426,83 @@ function scr_windows_set_player_port(_player, _port)
 	_state.ports[_player] = _port;
 	_state.preferences[_player] = _port;
 	_state.owners[_player] = (string_length(_id) == 32 && _id != "00000000000000000000000000000000") ? _id : "";
-	/* A fresh Start release, press and release confirms a deliberate transfer. */
+	/* Activate on the next routing step once controls are neutral. */
 	_state.live[_player] = false;
-	_state.waiting[_player] = false;
+	_state.waiting[_player] = true;
+	if (!variable_struct_exists(_state, "quick")) _state.quick = array_create(global.max_players + 1, false);
+	_state.quick[_player] = true;
 	_state.armed[_player] = -1;
 	global.local_player_manual_router_enabled = true;
 	return true;
 }
 
+/* Keep a choice for each runner port, including inactive input families.
+   These session choices do not establish physical identity across APIs. */
+function scr_windows_get_port_player_preference(_port)
+{
+	if (_port < 0 || _port >= 12 || !variable_global_exists("local_player_router")) return 0;
+	var _state = global.local_player_router;
+	if (!variable_struct_exists(_state, "port_preferences")) return 0;
+	return _state.port_preferences[_port];
+}
+
+function scr_windows_set_port_player(_port, _player)
+{
+	if (_port < 0 || _port >= 12 || _player < 0 || _player > global.max_players) return false;
+	if (_player == 0)
+	{
+		if (!variable_global_exists("local_player_router")) return true;
+		var _state = global.local_player_router;
+		if (!variable_struct_exists(_state, "port_preferences")) return true;
+		var _old_player = _state.port_preferences[_port];
+		_state.port_preferences[_port] = 0;
+		if (variable_struct_exists(_state, "port_continuous")) _state.port_continuous[_port] = false;
+		if (_old_player > 0 && _state.preferences[_old_player] == _port)
+		{
+			return scr_windows_set_player_port(_old_player, -1);
+		}
+		return true;
+	}
+	if (!scr_windows_set_player_port(_player, _port)) return false;
+	var _state = global.local_player_router;
+	if (!variable_struct_exists(_state, "port_preferences")) _state.port_preferences = array_create(12, 0);
+	_state.port_preferences[_port] = _player;
+	if (!variable_struct_exists(_state, "port_continuous")) _state.port_continuous = array_create(12, false);
+	_state.port_continuous[_port] = true;
+	return true;
+}
+
 function scr_windows_route_experimental_slots()
 {
-	if (!window_has_focus()) return;
+	if (!window_has_focus())
+	{
+		/* We cannot observe an unplug/replug while the window is unfocused. */
+		if (variable_global_exists("local_player_router"))
+		{
+			var _unfocused_state = global.local_player_router;
+			_unfocused_state.port_continuous = array_create(12, false);
+			if (variable_struct_exists(_unfocused_state, "quick"))
+			{
+				for (var _p = 1; _p < array_length(_unfocused_state.quick); _p++)
+				{
+					if (!_unfocused_state.quick[_p]) continue;
+					_unfocused_state.quick[_p] = false;
+					_unfocused_state.waiting[_p] = false;
+					_unfocused_state.armed[_p] = -1;
+				}
+			}
+		}
+		return;
+	}
 	if (!variable_global_exists("local_player_router"))
 	{
 		global.local_player_router = {
 			family: -1,
 			ports: array_create(global.max_players + 1, -1),
 			preferences: array_create(global.max_players + 1, -1),
+			port_preferences: array_create(12, 0),
+			port_continuous: array_create(12, false),
+			quick: array_create(global.max_players + 1, false),
 			owners: array_create(global.max_players + 1, ""),
 			live: array_create(global.max_players + 1, false),
 			waiting: array_create(global.max_players + 1, false),
@@ -1396,6 +1519,7 @@ function scr_windows_route_experimental_slots()
 	for (var _s = 0; _s < 12; _s++)
 	{
 		_connected[_s] = gamepad_is_connected(_s);
+		if (!_connected[_s] && variable_struct_exists(_state, "port_continuous")) _state.port_continuous[_s] = false;
 		if (_connected[_s])
 		{
 			if (!_state.connected[_s]) gamepad_set_axis_deadzone(_s, 0.5);
@@ -1429,6 +1553,9 @@ function scr_windows_route_experimental_slots()
 		_state.live = array_create(global.max_players + 1, false);
 		_state.waiting = array_create(global.max_players + 1, false);
 		_state.armed = array_create(global.max_players + 1, -1);
+		_state.quick = array_create(global.max_players + 1, false);
+		_state.preferences = array_create(global.max_players + 1, -1);
+		scr_windows_restore_port_preferences(_state, _family, -1, true);
 	}
 	var _first = _family == 0 ? 0 : 4;
 	var _end = _family == 0 ? 4 : 12;

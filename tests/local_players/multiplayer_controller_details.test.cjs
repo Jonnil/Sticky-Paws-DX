@@ -10,10 +10,10 @@ function extract(name) {
   assert.ok(match, `${name} exists`);
   return match[0];
 }
-function harness({connected = [], family = 1, ports = [], live = [], active = [], eight = true, width = 960, dropdown = false, preferences = {}, waiting = []} = {}) {
+function harness({connected = [], family = 1, ports = [], live = [], active = [], eight = true, width = 960, dropdown = false, preferences = {}, waiting = [], waitingNeutral = []} = {}) {
   const global = { max_players: eight ? 8 : 4, local_players_experiment: eight,
     player_can_play: Array(9).fill(false), default_text_size: 1, controls_used_for_navigation: 'keyboard',
-    player_slot: [0, 4, 5, 6, 7] };
+    player_slot: [0, 4, 5, 6, 7], player_color: [0, 101, 102, 103, 104, 105, 106, 107, 108] };
   Object.assign(global.player_can_play, active);
   if (eight) {
     global.local_player_router = { family, ports: Array(9).fill(-1), live: Array(9).fill(false) };
@@ -22,6 +22,8 @@ function harness({connected = [], family = 1, ports = [], live = [], active = []
   }
   const lines = [];
   const draws = [];
+  const selectors = [];
+  let verticalAlignment = 0;
   const ctx = { global, os_type: 1, os_windows: 1, os_browser: 0, browser_not_a_browser: 0,
     is_undefined: x => x === undefined, variable_global_exists: key => Object.hasOwn(global, key),
     gamepad_is_connected: p => connected.includes(p), gamepad_get_device_count: () => 12,
@@ -35,16 +37,19 @@ function harness({connected = [], family = 1, ports = [], live = [], active = []
     can_navigate: true, menu_delay: 0, menu_joystick_delay: 0, mb_left: 0,
     mouse_check_button_released: () => false,
     variable_instance_exists: (id, key) => Object.hasOwn(ctx, key),
-    scr_windows_get_player_port_preference: p => preferences[p] ?? -1,
-    scr_windows_set_player_port: (p, port) => { preferences[p] = port; return true; },
+    scr_windows_get_port_player_preference: port => preferences[port] ?? 0,
+    scr_windows_get_player_port_preference: player => Number(Object.keys(preferences).find(port => preferences[port] === player) ?? -1),
+    scr_windows_player_port_waiting_neutral: player => waitingNeutral.includes(player),
+    scr_windows_set_port_player: (port, p) => { preferences[port] = p; return true; },
     scr_windows_get_player_port_error: () => 'Unavailable',
     scr_windows_player_port_waiting: p => waiting.includes(p),
-    c_white: 0, c_menu_outline: 0, c_menu_fill: 0, fa_left: 0, fa_top: 0, fa_middle: 0,
-    draw_set_halign: () => {}, draw_set_valign: () => {}, draw_sprite_ext: () => {},
-    scr_draw_text_outlined: (x, y, text, scale) => { lines.push(text); draws.push({x, y, text, scale}); }, point_in_rectangle: () => false,
-    scr_menu_cursor_frame: () => 0, spr_menu_cursor: 0, display_get_gui_width: () => width };
+    c_white: 0, c_black: 0, c_menu_outline: 0, c_menu_fill: 0, fa_left: 0, fa_top: 0, fa_middle: 1,
+    draw_set_halign: () => {}, draw_set_valign: v => { verticalAlignment = v; }, draw_sprite_ext: () => {},
+    scr_draw_text_outlined: (x, y, text, scale) => { lines.push(text); draws.push({x, y, text, scale, verticalAlignment}); }, point_in_rectangle: () => false,
+    scr_menu_cursor_frame: () => 0, spr_menu_cursor: 0, display_get_gui_width: () => width, floor: Math.floor,
+    draw_menu_left_right_buttons: (...args) => { selectors.push(args); verticalAlignment = 1; return args[4]; } };
   vm.runInNewContext(['scr_multiplayer_can_assign_ports', 'scr_multiplayer_port_assignment_choice', 'scr_multiplayer_change_port_assignment', 'scr_multiplayer_reported_ports', 'scr_multiplayer_wrap_details', 'scr_option_multiplayer_controller_details'].map(extract).join('\n').replace(/\bmod\b/g, '%'), ctx);
-  return { ctx, lines, draws, global };
+  return { ctx, lines, draws, global, selectors };
 }
 test('reports live DirectInput and ignored XInput without treating two ports as one device', () => {
   const { ctx, lines } = harness({connected: [0, 4], ports: {1: 4}, live: {1: true}, active: {1: true}});
@@ -76,41 +81,131 @@ test('empty state, dropdown ownership, and wrapped long names keep the menu boun
   const narrow = harness({connected: [4], width: 480});
   narrow.ctx.gamepad_get_description = () => 'AReallyLongControllerNameWithoutAnySpaces';
   narrow.ctx.scr_option_multiplayer_controller_details(420, 480, 0, 0);
-  assert.ok(narrow.draws.every(d => d.text.split('\n').every(s => s.length * 8 * d.scale <= 40)));
+  assert.ok(narrow.draws.every(d => d.x + Math.max(...d.text.split('\n').map(s => s.length * 8 * d.scale)) <= 460));
 });
 
 test('four-seat keyboard players do not imply reservations for parked unconnected ports', () => {
   const { ctx } = harness({connected: [], eight: false, active: {1: true}});
   assert.equal(ctx.scr_multiplayer_reported_ports().length, 0);
 });
-test('manual selection is distinct from automatic mapping and reports the activation step', () => {
-  const { ctx, lines } = harness({connected: [4], ports: {1: 4}, preferences: {1: 4}, waiting: [1]});
+test('independent port choices use the shared selector and player colors', () => {
+  const { ctx, selectors } = harness({connected: [0, 4], preferences: {0: 1, 4: 1}});
   ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
-  const text = lines.join(' ').replace(/\n/g, ' ');
-  assert.match(text, /Reserved for Player 1 - Release, press and release Start to activate/);
-  assert.match(text, /< Player 1 >/);
-  ctx.scr_multiplayer_change_port_assignment(4, -1);
-  assert.equal(ctx.scr_multiplayer_port_assignment_choice(4), 0);
+  assert.equal(ctx.scr_multiplayer_port_assignment_choice(0), 1);
+  assert.equal(ctx.scr_multiplayer_port_assignment_choice(4), 1);
+  assert.equal(selectors.length, 2);
+  assert.match(selectors[0][13], /Assignment: Player 1/);
+  assert.equal(selectors[0][14], 101);
+  assert.equal(selectors[0][16], false, 'player choices do not jump ten positions');
+  ctx.scr_multiplayer_change_port_assignment(0, 2);
+  assert.equal(ctx.scr_multiplayer_port_assignment_choice(4), 1);
+  assert.equal(ctx.scr_multiplayer_port_assignment_choice(0), 2);
 });
 test('a refused choice remains visible and permits trying the next player', () => {
-  const { ctx, lines } = harness({connected: [0]});
-  ctx.scr_windows_set_player_port = (p) => p > 1;
+  const { ctx, lines, selectors } = harness({connected: [0]});
+  ctx.scr_windows_set_port_player = (port, p) => p > 1;
   ctx.scr_multiplayer_change_port_assignment(0, 1);
   ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
-  assert.match(lines.join(' ').replace(/\n/g, ' '), /< Player 1 > \(Not applied\)/);
+  assert.match(selectors[0][13], /Assignment: Player 1/);
+  assert.match(lines.join(' '), /Not applied/);
   assert.equal(ctx.controller_port_assignment_error, 'Unavailable');
-  ctx.scr_multiplayer_change_port_assignment(0, 1);
+  ctx.scr_multiplayer_change_port_assignment(0, 2);
   assert.equal(ctx.controller_port_choice, 2);
   assert.equal(ctx.controller_port_assignment_error, '');
 });
-test('mouse clicks the visible right arrow instead of a screen midpoint', () => {
-  const { ctx, draws } = harness({connected: [0]});
+test('right arrow follows the measured label and stays within the available width', () => {
+  const normal = harness({connected: [4], preferences: {4: 1}, width: 1920});
+  normal.ctx.scr_option_multiplayer_controller_details(420, 1920, 0, 0);
+  const selector = normal.selectors[0];
+  const labelWidth = Math.max(...selector[13].split('\n').map(line => line.length * 8 * 1.1));
+  assert.ok(selector[2] >= labelWidth + 16, 'arrow clears the text');
+  assert.ok(selector[2] <= labelWidth + 25, 'arrow stays near the text on a wide screen');
+  const narrow = harness({connected: [4], preferences: {4: 1}, width: 480});
+  narrow.ctx.l10n_text = text => text === 'Assignment' ? 'Very long translated assignment label' : text;
+  narrow.ctx.scr_option_multiplayer_controller_details(420, 480, 0, 0);
+  const smallSelector = narrow.selectors[0];
+  assert.ok(smallSelector[13].includes('\n'), 'long translation wraps');
+  assert.ok(smallSelector[0] + smallSelector[2] + 16 <= 480, 'arrow stays on screen');
+  const longestLine = Math.max(...smallSelector[13].split('\n').map(line => line.length * 8 * 1.1));
+  assert.ok(smallSelector[2] >= longestLine + 16, 'arrow clears wrapped text');
+});
+test('inactive preferences explain when the player is using another port', () => {
+  const { ctx, lines } = harness({connected: [4, 5], ports: {1: 5}, preferences: {4: 1, 5: 1}});
+  ctx.scr_windows_get_player_port_preference = () => 5;
   ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
-  const selection = draws.find(d => d.text === '< Automatic >');
-  assert.ok(selection);
-  ctx.global.controls_used_for_navigation = 'mouse';
-  ctx.mouse_check_button_released = () => true;
-  ctx.point_in_rectangle = (x, y, x1, y1, x2, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
-  ctx.scr_option_multiplayer_controller_details(420, 960, selection.x + 8 * 12 + 3, selection.y + 10);
+  assert.match(lines.join(' ').replace(/\n/g, ' '), /Port 4 .* Not used: player has another port/);
+});
+test('inactive families keep their input type explanation', () => {
+  const { ctx, lines } = harness({connected: [0, 4], preferences: {0: 1, 4: 1}});
+  ctx.scr_windows_get_player_port_preference = () => 4;
+  ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
+  assert.match(lines.join(' ').replace(/\n/g, ' '), /Port 0 .* Not used: another input type is selected/);
+});
+test('pending manual and restored ports report the action actually needed', () => {
+  const pending = harness({connected: [4], ports: {1: 4}, preferences: {4: 1}, waiting: [1], waitingNeutral: [1]});
+  pending.ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
+  assert.match(pending.lines.join(' ').replace(/\n/g, ' '), /Release controls to activate/);
+  assert.doesNotMatch(pending.lines.join(' '), /press Start/);
+  const reconnect = harness({connected: [4], ports: {1: 4}, preferences: {4: 1}, waiting: [1]});
+  reconnect.ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
+  assert.match(reconnect.lines.join(' ').replace(/\n/g, ' '), /Release and press Start to reconnect/);
+});
+test('controller descriptions retain top alignment after drawing the shared selector', () => {
+  const { ctx, draws } = harness({connected: [0, 4], preferences: {0: 1}});
+  ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
+  const secondPort = draws.find(d => d.text.startsWith('Port 4'));
+  assert.ok(secondPort);
+  assert.equal(secondPort.verticalAlignment, ctx.fa_top);
+});
+test('shared selector changes the port when it returns a new value', () => {
+  const { ctx } = harness({connected: [0]});
+  ctx.draw_menu_left_right_buttons = (...args) => args[4] + 1;
+  ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
   assert.equal(ctx.scr_multiplayer_port_assignment_choice(0), 1);
+});
+
+// Exercise the shared GameMaker selector itself, including its real arrow hitboxes.
+test('shared arrow buttons step by one and respect player limits', () => {
+  const helper = fs.readFileSync(path.join(__dirname, '../../scripts/draw_menu_left_right_buttons/draw_menu_left_right_buttons.gml'), 'utf8');
+  const ctx = {
+    global: {controls_used_for_navigation: 'mouse', default_text_size: 1, player_slot: [0, 0]},
+    self: {}, menu: '', menu_delay: 0, menu_joystick_delay: 0, menu_cursor_y_position: 0,
+    can_navigate_settings_sidebar: false, key_left: false, key_right: false,
+    open_dropdown: false, mouseX: 0, mouseY: 0, click: true,
+    c_white: 1, c_black: 0, fa_left: 0, fa_middle: 0, spr_keyboard_keys: 0, spr_menu_cursor: 0,
+    vk_left: 37, vk_right: 39, vk_control: 17, gp_face3: 0, mb_left: 0,
+    is_undefined: x => x === undefined, string: String,
+    variable_instance_exists: () => false, scr_block_menu_input_for_network_request: () => false,
+    device_mouse_x_to_gui: () => ctx.mouseX, device_mouse_y_to_gui: () => ctx.mouseY,
+    mouse_check_button_released: () => ctx.click,
+    point_in_rectangle: (x,y,x1,y1,x2,y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2,
+    draw_sprite_ext: () => {}, draw_sprite: () => {}, draw_set_alpha: () => {}, draw_rectangle_color: () => {},
+    draw_set_halign: () => {}, draw_set_valign: () => {}, scr_draw_text_outlined: () => {},
+    scr_menu_cursor_frame: () => 0, keyboard_check: () => true, gamepad_button_check: () => true
+  };
+  const executable = helper.replace(/^\s*#(?:end)?region.*$/gm, '')
+    .replace(/if \(([^\n]+)\)\r?\n(\s*(?:&&|\|\|)[\s\S]*?)\r?\n(\s*)\{/g, 'if (($1)\n$2)\n$3{');
+  vm.runInNewContext(executable, ctx);
+  function select(value, x, y = 120) {
+    ctx.mouseX = x; ctx.mouseY = y; ctx.menu_delay = 0;
+    return ctx.draw_menu_left_right_buttons(432, 100, 400, '', value, 'row', 1, false, 0, 8,
+      undefined, true, '', 'Assignment: Player', 101, 0, false, false, true);
+  }
+  assert.equal(select(0, 832), 1, 'right arrow increases by one even with fast modifier held');
+  assert.equal(select(8, 832), 8, 'right arrow does not exceed maximum');
+  assert.equal(select(0, 400), 0, 'left arrow does not go below automatic');
+  assert.equal(select(1, 400), 0, 'left arrow returns to automatic');
+  assert.equal(select(1, 832, 160), 1, 'a neighboring row does not receive this click');
+  ctx.global.controls_used_for_navigation = 'keyboard';
+  ctx.click = false; ctx.menu = 'row'; ctx.menu_delay = 0; ctx.key_right = true;
+  assert.equal(ctx.draw_menu_left_right_buttons(432, 100, 400, '', 1, 'row', 1, false, 0, 8,
+    undefined, true, '', 'Assignment: Player', 101, 0, false, false, true), 2);
+  assert.equal(ctx.menu_delay, 3, 'keyboard input observes the shared menu delay');
+  ctx.menu_delay = 0; ctx.key_right = false; ctx.key_left = true;
+  assert.equal(ctx.draw_menu_left_right_buttons(432, 100, 400, '', 2, 'row', 1, false, 0, 8,
+    undefined, true, '', 'Assignment: Player', 101, 0, false, false, true), 1);
+  ctx.menu_delay = 0; ctx.menu = 'other';
+  assert.equal(ctx.draw_menu_left_right_buttons(432, 100, 400, '', 2, 'row', 1, false, 0, 8,
+    undefined, true, '', 'Assignment: Player', 101, 0, false, false, true), 2,
+    'keyboard input affects only the focused row');
 });
