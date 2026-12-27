@@ -32,6 +32,7 @@ audio_listener_velocity(hspeed, vspeed, 0);
 
 if (!scr_ability_notice_blocks_players()) scr_player_move_save_whole_level_as_screenshot();
 scr_start_intro_animations();
+if (scr_player_finish_scene_departure()) exit;
 scr_player_move_restart();
 scr_player_move_quit();
 

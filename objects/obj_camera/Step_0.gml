@@ -197,7 +197,46 @@ for(var i = 1; i <= global.max_players; i += 1)
 }
 
 /* Spawn newly selected seats after the paused room has resumed. */
+var join_axis_pause_return = pause_join_pending;
 scr_pause_reconcile_players();
+
+/* A stick direction used for Accept must cross its threshold after a neutral
+   sample. Keep sampling while joining is blocked so a held direction cannot
+   join when a cutscene, pause or door transition ends. */
+if (!variable_instance_exists(id, "join_axis_states")) join_axis_states = [];
+var join_axis_pressed = array_create(global.max_players + 1, false);
+var join_axis_focused = !scr_window_focus_options_available() || window_has_focus();
+var join_axis_scene_open = !join_axis_pause_return && !global.pause && !global.goal_active
+	&& !scr_ability_notice_blocks_players() && !scr_player_join_blocked_by_scene() && instance_exists(obj_player);
+for (var join_player = 1; join_player <= global.max_players; join_player++)
+{
+	if (array_length(join_axis_states) <= join_player)
+	{
+		join_axis_states[join_player] = [
+			{port: -1, binding: noone, armed: false, eligible: false},
+			{port: -1, binding: noone, armed: false, eligible: false}
+		];
+	}
+	var join_port = scr_controller_player_port(join_player);
+	var join_connected = join_axis_focused && join_port >= 0 && gamepad_is_connected(join_port);
+	var join_eligible = join_axis_scene_open;
+	var join_bindings = join_axis_states[join_player];
+	for (var join_binding = 1; join_binding <= 2; join_binding++)
+	{
+		var join_axis_binding = global.player_[inp.gp][join_player][join_binding][action.accept];
+		var join_axis_held = join_connected && _joystick_axis(join_axis_binding, join_port);
+		var join_axis_previous = join_bindings[join_binding - 1];
+		var join_axis_same = join_connected && join_axis_previous.port == join_port
+			&& join_axis_previous.binding == join_axis_binding;
+		if (join_axis_same && join_axis_previous.armed && join_axis_previous.eligible
+		&& join_eligible && join_axis_held) join_axis_pressed[join_player] = true;
+		join_axis_previous.port = join_connected ? join_port : -1;
+		join_axis_previous.binding = join_axis_binding;
+		join_axis_previous.armed = join_connected && !join_axis_held;
+		join_axis_previous.eligible = join_connected && join_eligible;
+	}
+	join_axis_states[join_player] = join_bindings;
+}
 
 #region /* Spawn Players in multiplayer */
 if (!global.goal_active)
@@ -206,11 +245,11 @@ if (!global.goal_active)
 {
 	for(var i = 1; i <= global.max_players; i += 1)
 	{
-		if (gamepad_is_connected(global.player_slot[i])
-		&& (gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.accept])
-		|| gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.accept])
-		|| _joystick_axis(global.player_[inp.gp][i][1][action.accept], global.player_slot[i])
-		|| _joystick_axis(global.player_[inp.gp][i][2][action.accept], global.player_slot[i])))
+		var join_button_port = scr_controller_player_port(i);
+		if (join_button_port >= 0 && gamepad_is_connected(join_button_port)
+		&& (gamepad_button_check_pressed(join_button_port, global.player_[inp.gp][i][1][action.accept])
+		|| gamepad_button_check_pressed(join_button_port, global.player_[inp.gp][i][2][action.accept])
+		|| join_axis_pressed[i]))
 		|| (keyboard_check_pressed(global.player_[inp.key][i][1][action.accept]))
 		|| (keyboard_check_pressed(global.player_[inp.key][i][2][action.accept]))
 		{

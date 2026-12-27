@@ -7,7 +7,15 @@ for(var i = 1; i <= global.max_players; i += 1)
 	if (player == i && controller_connected && !gamepad_is_connected(global.player_slot[i]))
 	|| (player == i && !global.player_can_play[i])
 	{
+		/* A departing scene actor must finish the scene before replacement. */
+		if (!spawned_from_checkpoint && intro_animation != "")
+		{
+			scene_departure_pending = true;
+			if (!gamepad_is_connected(global.player_slot[i])) controller_connected = false;
+			exit;
+		}
 		instance_destroy();
+		exit;
 	}
 }
 #endregion /* When you go from pause menu to level again, game should destroy players that are not connected anymore END */

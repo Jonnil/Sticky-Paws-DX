@@ -271,6 +271,28 @@ test('pause reconciliation resumes after the scene ends', () => {
   assert.equal(result.ctx.pause_join_pending, false);
 });
 
+test('a scene actor anchors pause reconciliation until the selected replacement spawns', () => {
+  const {ctx, present, slots} = pauseReconcile({previous: [1], selected: [2], existing: [{seat: 1}], scene: true});
+  assert.equal(ctx.pause_join_pending, true);
+  assert.equal(present.length, 1);
+  ctx.scr_player_join_blocked_by_scene = () => false;
+  const pauseSource = read('scripts/scr_player_move_pause/scr_player_move_pause.gml');
+  const start = pauseSource.indexOf('function scr_player_finish_scene_departure()');
+  const end = pauseSource.indexOf('/* Called by the persistent level camera', start);
+  const camera = {player: slots};
+  const actor = {global: ctx.global, obj_camera: camera, player: 1, scene_departure_pending: true, scene_departure_scene_lock: false, scene_departure_restore_move: false,
+    intro_animation: '', can_move: false, scr_player_join_blocked_by_scene: () => false,
+    instance_exists: value => value === camera || present.includes(value),
+    instance_destroy: () => { actor.destroyed = true; }};
+  vm.runInNewContext(pauseSource.slice(start, end), actor);
+  assert.equal(actor.scr_player_finish_scene_departure(), false, 'keep the only actor while P2 is absent');
+  ctx.scr_pause_reconcile_players();
+  assert.equal(present.length, 2);
+  assert.equal(slots[2].player, 2);
+  assert.equal(actor.scr_player_finish_scene_departure(), true);
+  assert.equal(actor.destroyed, true);
+});
+
 test('temporarily blocked newly selected seat retries without another player present', () => {
   const {ctx, present, slots} = pauseReconcile({blocked: [2]});
   assert.equal(present.length, 0);

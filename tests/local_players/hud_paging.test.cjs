@@ -192,6 +192,84 @@ test('join prompt selects the valid secondary keyboard key and accepts joystick 
   f.bindings[0][4][2][f.actions.accept] = -4;
   assert.equal(f.ctx.scr_can_player_join_level(4), false, 'a mouse code is not a keyboard key');
   const camera = fs.readFileSync(path.join(__dirname, '../../objects/obj_camera/Step_0.gml'), 'utf8');
-  assert.match(camera, /_joystick_axis\(global\.player_\[inp\.gp\]\[i\]\[1\]\[action\.accept\]/);
-  assert.match(camera, /_joystick_axis\(global\.player_\[inp\.gp\]\[i\]\[2\]\[action\.accept\]/);
+  assert.match(camera, /join_binding = 1; join_binding <= 2/);
+  assert.match(camera, /_joystick_axis\(join_axis_binding, join_port\)/);
+  assert.match(camera, /join_axis_pressed\[i\]/);
+});
+
+function joinAxisFixture() {
+  const camera = fs.readFileSync(path.join(__dirname, '../../objects/obj_camera/Step_0.gml'), 'utf8');
+  const begin = camera.indexOf('if (!variable_instance_exists(id, "join_axis_states"))');
+  const end = camera.indexOf('#region /* Spawn Players in multiplayer */', begin);
+  assert.ok(begin >= 0 && end > begin);
+  const bindings = Array.from({length: 9}, () => [[], [10], [11]]);
+  const f = {connected: new Set([0, 1, 2, 3, 4, 5, 6, 7]), held: new Set(), ports: {},
+    focused: true, blocked: false, paused: false, pauseReturn: false};
+  const ctx = {id: 1, noone: -4, inp: {gp: 0}, action: {accept: 0}, obj_player: 1,
+    global: {max_players: 8, player_: [bindings], pause: false, goal_active: false},
+    join_axis_pause_return: false, array_create: (n, v) => Array(n).fill(v), array_length: a => a.length,
+    scr_window_focus_options_available: () => true, window_has_focus: () => f.focused,
+    scr_ability_notice_blocks_players: () => false, scr_player_join_blocked_by_scene: () => f.blocked,
+    instance_exists: () => true, scr_controller_player_port: p => f.ports[p] ?? p - 1,
+    gamepad_is_connected: p => f.connected.has(p), _joystick_axis: (binding, port) => f.held.has(`${port}:${binding}`)};
+  ctx.variable_instance_exists = (_, name) => Object.hasOwn(ctx, name);
+  vm.createContext(ctx);
+  f.bindings = bindings;
+  f.tick = () => {
+    ctx.global.pause = f.paused;
+    ctx.join_axis_pause_return = f.pauseReturn;
+    vm.runInContext(camera.slice(begin, end), ctx);
+    return Array.from(ctx.join_axis_pressed);
+  };
+  return f;
+}
+
+test('joystick accept requires a fresh threshold crossing and never repeats while held', () => {
+  const f = joinAxisFixture();
+  assert.equal(f.tick()[8], false);
+  f.held.add('7:10');
+  assert.equal(f.tick()[8], true);
+  assert.equal(f.tick()[8], false);
+  f.held.delete('7:10');
+  assert.equal(f.tick()[8], false);
+  f.held.add('7:10');
+  assert.equal(f.tick()[8], true);
+});
+test('holding a joystick through a cutscene, door or pause does not join', () => {
+  const f = joinAxisFixture();
+  f.blocked = true;
+  f.tick();
+  f.held.add('7:10');
+  assert.equal(f.tick()[8], false);
+  f.blocked = false;
+  assert.equal(f.tick()[8], false);
+  f.held.delete('7:10'); f.tick(); f.held.add('7:10');
+  assert.equal(f.tick()[8], true);
+  f.held.delete('7:10'); f.tick();
+  f.pauseReturn = true; f.held.add('7:10');
+  assert.equal(f.tick()[8], false);
+  f.pauseReturn = false;
+  assert.equal(f.tick()[8], false);
+});
+test('joystick accept resets after disconnect, remap, port change and focus loss', () => {
+  for (const change of ['disconnect', 'remap', 'port', 'focus']) {
+    const f = joinAxisFixture(); f.tick();
+    if (change === 'disconnect') { f.connected.delete(7); f.tick(); f.connected.add(7); }
+    if (change === 'remap') f.bindings[8][1][0] = 12;
+    if (change === 'port') { f.ports[8] = 11; f.connected.add(11); }
+    if (change === 'focus') { f.focused = false; f.tick(); f.focused = true; }
+    const port = f.ports[8] ?? 7, key = f.bindings[8][1][0];
+    f.held.add(`${port}:${key}`);
+    assert.equal(f.tick()[8], false, `${change} while held`);
+    f.held.delete(`${port}:${key}`); f.tick(); f.held.add(`${port}:${key}`);
+    assert.equal(f.tick()[8], true, `${change} after release`);
+  }
+});
+test('seats and secondary joystick bindings get independent join edges', () => {
+  const f = joinAxisFixture(); f.tick();
+  f.held.add('4:11'); f.held.add('7:10');
+  const pressed = f.tick();
+  assert.equal(pressed[5], true);
+  assert.equal(pressed[8], true);
+  assert.equal(pressed[6], false);
 });

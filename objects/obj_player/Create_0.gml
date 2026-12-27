@@ -47,6 +47,9 @@ full_level_map_screenshot_timer = 0;
 
 #region /* Intro Animation Variables */
 intro_animation = ""; /* This determines the intro animation to play when you first enter a level */
+scene_departure_pending = false; /* Keep a departing player until their scripted scene has finished. */
+scene_departure_scene_lock = false;
+scene_departure_restore_move = false;
 cutscene_time = 0; /* Timer that determines what will happen in the intro animation */
 intro_animation_sprite = noone; /* When there is a intro animation, the sprites for the into animation gets stored here, and the normal sprites for gameplay are hidden so the into sprites can play out correctly */
 #endregion /* Intro Animation Variables END */

@@ -56,18 +56,8 @@ function scr_player_move_pause()
 		}
 		else
 		{
-			/* Keep the current position and seats for players selected during pause. */
-			obj_camera.pause_join_pending = true;
-			obj_camera.pause_join_x = x;
-			obj_camera.pause_join_y = y;
-			obj_camera.pause_join_left = bbox_left - x;
-			obj_camera.pause_join_top = bbox_top - y;
-			obj_camera.pause_join_right = bbox_right - x;
-			obj_camera.pause_join_bottom = bbox_bottom - y;
-			for (var seat = 1; seat <= global.max_players; seat++)
-			{
-				obj_camera.pause_join_previous[seat] = global.player_can_play[seat];
-			}
+			/* Keep the first snapshot while a deferred seat is still waiting. */
+			scr_pause_capture_join_state();
 
 			/* Handle normal pause logic */
 			global.pause = true;
@@ -128,6 +118,58 @@ function scr_player_move_pause()
 	{
 		room_persistent = false; /* Turn OFF Room Persistency */
 	}
+}
+
+/* Capture the pausing player and seats until pending changes are resolved. */
+function scr_pause_capture_join_state()
+{
+	if (obj_camera.pause_join_pending) return;
+	obj_camera.pause_join_pending = true;
+	obj_camera.pause_join_x = x;
+	obj_camera.pause_join_y = y;
+	obj_camera.pause_join_left = bbox_left - x;
+	obj_camera.pause_join_top = bbox_top - y;
+	obj_camera.pause_join_right = bbox_right - x;
+	obj_camera.pause_join_bottom = bbox_bottom - y;
+	for (var seat = 1; seat <= global.max_players; seat++)
+	{
+		obj_camera.pause_join_previous[seat] = global.player_can_play[seat];
+	}
+}
+
+/* Keep a departed scene actor as an anchor until a selected replacement exists. */
+function scr_player_finish_scene_departure()
+{
+	if (!scene_departure_pending || intro_animation != "") return false;
+	if (scr_player_join_blocked_by_scene())
+	{
+		if (!scene_departure_scene_lock) scene_departure_restore_move = can_move;
+		scene_departure_scene_lock = true;
+		can_move = false;
+		return true;
+	}
+	if (scene_departure_scene_lock)
+	{
+		scene_departure_scene_lock = false;
+		if (!global.goal_active) can_move = scene_departure_restore_move;
+	}
+	if (global.player_can_play[player])
+	{
+		scene_departure_pending = false;
+		return false;
+	}
+	if (instance_exists(obj_camera))
+	{
+		for (var seat = 1; seat <= global.max_players; seat++)
+		{
+			if (seat != player && global.player_can_play[seat] && instance_exists(obj_camera.player[seat]))
+			{
+				instance_destroy();
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 /* Called by the persistent level camera after returning from pause. */
