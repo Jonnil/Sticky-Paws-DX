@@ -81,7 +81,11 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 	if (!is_undefined(authored_default))
 	{
 		if (lrb_variable == authored_default)
+		{
+			draw_set_halign(fa_center);
+			draw_set_valign(fa_middle);
 			draw_menu_default_badge(lrb_x + lrb_right_arrow_x + 28, lrb_y + 12);
+		}
 		if (menu == string(lrb_menu))
 		{
 			scr_set_default_option_description(string(lrb_menu), string(authored_default + variable_offset));

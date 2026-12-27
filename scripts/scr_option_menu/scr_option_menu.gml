@@ -3935,8 +3935,10 @@ function scr_multiplayer_wrap_details(_text, _width)
 
 function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_x, _mouse_y)
 {
-	var _draw_x = min(432, max(64, _gui_width - 200));
 	var scale = global.default_text_size;
+	/* Leave room for the localized default badge and its outline after the right arrow. */
+	var badge_width = max(52, string_width(l10n_text("Default")) * scale * 0.42 + 20) + 2;
+	var _draw_x = min(432, max(64, _gui_width - max(200, badge_width + 118)));
 	var text_width = max(40, (_gui_width - _draw_x - 40) / scale);
 	var rows = scr_multiplayer_reported_ports();
 	var _draw_y = _start_y;
@@ -4001,9 +4003,10 @@ function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_
 		line = scr_multiplayer_wrap_details(line, text_width);
 		var can_assign = entry.connected && scr_multiplayer_can_assign_ports();
 		var selection = "";
+		var assignment_error = "";
 		var selection_height = 0;
 		var choice = 0;
-		var selection_width = max(40, _gui_width - _draw_x - 76);
+		var selection_width = max(40, _gui_width - _draw_x - badge_width - 46);
 		var selection_arrow_x = 0;
 		if (can_assign)
 		{
@@ -4019,7 +4022,14 @@ function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_
 				selection_text_width = max(selection_text_width, string_width(selection_lines[line_index]) * scale * 1.1);
 			selection_arrow_x = min(selection_width + 16, max(72, ceil(selection_text_width) + 24));
 			selection_height = max(40, ceil(string_height(selection) * scale * 1.1) + 8);
-			if (choice != scr_multiplayer_port_assignment_choice(port)) selection_height += ceil(string_height(l10n_text("Not applied")) * scale) + 4;
+			if (choice != scr_multiplayer_port_assignment_choice(port))
+			{
+				assignment_error = l10n_text("Not applied");
+				if (variable_instance_exists(id, "controller_port_assignment_error") && controller_port_assignment_error != "")
+					assignment_error += ": " + l10n_text(controller_port_assignment_error);
+				assignment_error = scr_multiplayer_wrap_details(assignment_error, text_width);
+				selection_height += ceil(string_height(assignment_error) * scale) + 4;
+			}
 		}
 		var row_height = ceil(string_height(line) * scale) + selection_height + 16;
 		var row_menu = "controller_details_" + string(port);
@@ -4051,13 +4061,24 @@ function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_
 				var selection_color = choice > 0 ? global.player_color[choice] : c_menu_fill;
 				var new_choice = draw_menu_left_right_buttons(_draw_x, selection_center - 20,
 					selection_arrow_x, "", choice, row_menu, 1, false, 0, global.max_players,
-					undefined, true, "", selection, selection_color, choice > 0 ? c_black : c_menu_outline,
+					0, can_navigate, "", selection, selection_color, choice > 0 ? c_black : c_menu_outline,
 					false, false, can_navigate);
+				if (menu == row_menu)
+				{
+					if (variable_instance_exists(id, "controller_port_choice_port") && controller_port_choice_port == port
+					&& variable_instance_exists(id, "controller_port_assignment_error") && controller_port_assignment_error != "")
+					{
+						global.option_default = -1;
+						global.option_description = l10n_text(controller_port_assignment_error);
+					}
+					else scr_set_default_option_description(row_menu, l10n_text("Automatic"),
+						l10n_text("Use left and right to assign a player. Changes last until the game closes."));
+				}
 				draw_set_valign(fa_top);
 				if (new_choice != choice) scr_multiplayer_change_port_assignment(port, new_choice);
-				if (choice != scr_multiplayer_port_assignment_choice(port))
-					scr_draw_text_outlined(_draw_x, selection_y + selection_height - ceil(string_height(l10n_text("Not applied")) * scale) - 4,
-						l10n_text("Not applied"), scale, c_menu_outline, c_menu_fill, 1);
+				if (assignment_error != "")
+					scr_draw_text_outlined(_draw_x, selection_y + selection_height - ceil(string_height(assignment_error) * scale) - 4,
+						assignment_error, scale, c_menu_outline, c_menu_fill, 1);
 			}
 		}
 		_draw_y += row_height;
