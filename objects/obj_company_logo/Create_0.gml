@@ -1,4 +1,4 @@
-// A safe terminal handler is available even before settings bootstrap.
+/* A safe terminal handler is available even before settings bootstrap */
 scr_crash_error_handling();
 
 #region /* Things you could change */
