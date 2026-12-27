@@ -2081,6 +2081,7 @@
     {"id":{"name":"libxprocess","path":"extensions/libxprocess/libxprocess.yy",},},
     {"id":{"name":"Steamworks","path":"extensions/Steamworks/Steamworks.yy",},},
     {"id":{"name":"TelemetryCrypto","path":"extensions/TelemetryCrypto/TelemetryCrypto.yy",},},
+    {"id":{"name":"GameInputBridge","path":"extensions/GameInputBridge/GameInputBridge.yy",},},
     {"id":{"name":"obj_ability_notice","path":"objects/obj_ability_notice/obj_ability_notice.yy",},},
     {"id":{"name":"obj_ability_upgrade","path":"objects/obj_ability_upgrade/obj_ability_upgrade.yy",},},
     {"id":{"name":"obj_air_bubbles_spawner","path":"objects/obj_air_bubbles_spawner/obj_air_bubbles_spawner.yy",},},

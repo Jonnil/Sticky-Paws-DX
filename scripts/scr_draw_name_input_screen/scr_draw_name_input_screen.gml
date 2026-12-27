@@ -71,7 +71,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	|| (point_in_rectangle(mouse_gui_x, mouse_gui_y, xx - width, yy - 16, xx + width, yy + 16))
 	&& (mouse_check_button_released(mb_left))
 	&& (global.keyboard_virtual_timer >= 5)
-	|| (gamepad_button_check_pressed(global.player_slot[1], gp_face4))
+	|| (scr_device_button_check_pressed(global.player_slot[1], gp_face4))
 	&& (global.keyboard_virtual_timer >= 5)
 	{
 		menu_delay = 3;
@@ -228,7 +228,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 
 			if (menu != cancel_menu_string)
 			{
-				if (gamepad_is_connected(global.player_slot[1]))
+				if (scr_device_is_connected(global.player_slot[1]))
 				&& (global.controls_used_for_navigation == "gamepad")
 				|| (global.always_show_gamepad_buttons)
 				{
@@ -278,7 +278,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 
 	if (menu != cancel_menu_string)
 	{
-		if (gamepad_is_connected(global.player_slot[1]))
+		if (scr_device_is_connected(global.player_slot[1]))
 		&& (global.controls_used_for_navigation == "gamepad")
 		|| (global.always_show_gamepad_buttons)
 		{
@@ -292,7 +292,7 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	else
 	if (menu == cancel_menu_string)
 	{
-		if (gamepad_is_connected(global.player_slot[1]))
+		if (scr_device_is_connected(global.player_slot[1]))
 		&& (global.controls_used_for_navigation == "gamepad")
 		|| (global.always_show_gamepad_buttons)
 		{
@@ -317,8 +317,8 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 	&& (use_script_navigation_code)
 	{
 		if (keyboard_check_pressed(vk_up)
-		|| gamepad_button_check_pressed(global.player_slot[1], gp_padu)
-		|| gamepad_axis_value(global.player_slot[1], gp_axislv) < -0.3)
+		|| scr_device_button_check_pressed(global.player_slot[1], gp_padu)
+		|| scr_device_axis_value(global.player_slot[1], gp_axislv) < -0.3)
 		&& (menu == cancel_menu_string)
 		{
 			menu_delay = 3;
@@ -326,8 +326,8 @@ function scr_draw_name_input_screen(what_string /* What string to edit */, max_c
 		}
 		else
 		if (keyboard_check_pressed(vk_down)
-		|| gamepad_button_check_pressed(global.player_slot[1], gp_padd)
-		|| gamepad_axis_value(global.player_slot[1], gp_axislv) > +0.3)
+		|| scr_device_button_check_pressed(global.player_slot[1], gp_padd)
+		|| scr_device_axis_value(global.player_slot[1], gp_axislv) > +0.3)
 		&& (menu == ok_menu_string)
 		{
 			menu_delay = 3;

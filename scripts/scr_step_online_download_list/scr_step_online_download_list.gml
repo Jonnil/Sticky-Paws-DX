@@ -403,7 +403,7 @@ function scr_step_online_download_list()
 		|| ((menu == "download_online_search_id")
 		&& (point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), 0, 42, 370, 84))
 		&& mouse_check_button_released(mb_left))
-		|| (gamepad_button_check_pressed(global.player_slot[1], gp_face4)))
+		|| (scr_device_button_check_pressed(global.player_slot[1], gp_face4)))
 		{
 			menu_delay = 3;
 			in_online_download_list_menu = false; show_debug_message("[scr_step_online_download_list] 'In online download list menu' is set to false");

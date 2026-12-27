@@ -110,11 +110,11 @@ for (var player_number = 1; player_number <= global.max_players; player_number++
 		var accept_key = global.player_[inp.key][player_number][binding][action.accept];
 		if (back_key > 0 && keyboard_check_pressed(back_key)) keyboard_back = true;
 		if (accept_key > 0 && keyboard_check_pressed(accept_key)) keyboard_accept = true;
-		if (player_port < 0 || !gamepad_is_connected(player_port)) continue;
+		if (player_port < 0 || !scr_device_is_connected(player_port)) continue;
 		var back_button = global.player_[inp.gp][player_number][binding][action.back];
 		var accept_button = global.player_[inp.gp][player_number][binding][action.accept];
-		if (back_button != noone && gamepad_button_check(player_port, back_button)) gamepad_back = true;
-		if (accept_button != noone && gamepad_button_check(player_port, accept_button)) gamepad_accept = true;
+		if (back_button != noone && scr_device_button_check(player_port, back_button)) gamepad_back = true;
+		if (accept_button != noone && scr_device_button_check(player_port, accept_button)) gamepad_accept = true;
 	}
 }
 if (keyboard_check_pressed(ord("X")))

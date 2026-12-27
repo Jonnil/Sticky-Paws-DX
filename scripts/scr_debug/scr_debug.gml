@@ -928,8 +928,8 @@ function scr_debug_toggle_screen()
 	/* Use parentheses to group conditions for clarity */
 	if (keyboard_check_pressed(vk_f3))
 	|| (GM_build_type == "run"
-	&& gamepad_button_check(global.player_slot[1], gp_stickl)
-	&& gamepad_button_check_pressed(global.player_slot[1], gp_stickr))
+	&& scr_device_button_check(global.player_slot[1], gp_stickl)
+	&& scr_device_button_check_pressed(global.player_slot[1], gp_stickr))
 	{
 		global.debug_screen = !global.debug_screen;
 		show_debug_message("[scr_debug_toggle_screen] 'debug screen' is set to: " + string(global.debug_screen));
@@ -1226,7 +1226,7 @@ function scr_any_player_gamepad_action_pressed(_action)
 		for (var _binding = 1; _binding <= 2; _binding++)
 		{
 			var _button = global.player_[inp.gp][_p][_binding][_action];
-			if (_button != noone && gamepad_button_check_pressed(_port, _button)) return true;
+			if (_button != noone && scr_device_button_check_pressed(_port, _button)) return true;
 		}
 	}
 	return false;
@@ -1273,10 +1273,10 @@ function scr_windows_restore_port_preferences(_state, _family, _skip_player, _qu
 		|| _preferred_player == _skip_player || _state.preferences[_preferred_player] >= 0) continue;
 		_state.preferences[_preferred_player] = _s;
 		_state.ports[_preferred_player] = _s;
-		if (gamepad_is_connected(_s))
+		if (scr_device_is_connected(_s))
 		{
-			var _restore_id = gamepad_get_guid(_s);
-			if (string_length(_restore_id) == 32 && _restore_id != "00000000000000000000000000000000") _state.owners[_preferred_player] = _restore_id;
+			var _restore_id = scr_device_get_guid(_s);
+			if ((string_length(_restore_id) == 32 || (scr_device_native_enabled() && string_length(_restore_id) == 64)) && _restore_id != "00000000000000000000000000000000" && _restore_id != "0000000000000000000000000000000000000000000000000000000000000000") _state.owners[_preferred_player] = _restore_id;
 			var _continuous = _quick_activation && variable_struct_exists(_state, "port_continuous")
 				&& _state.port_continuous[_s];
 			_state.waiting[_preferred_player] = _continuous;
@@ -1289,7 +1289,7 @@ function scr_windows_restore_port_preferences(_state, _family, _skip_player, _qu
 function scr_windows_prepare_manual_router()
 {
 	if (variable_global_exists("local_player_router")
-	&& (global.local_players_experiment || (variable_global_exists("local_player_manual_router_enabled") && global.local_player_manual_router_enabled))) return;
+	&& (scr_device_native_enabled() || global.local_players_experiment || (variable_global_exists("local_player_manual_router_enabled") && global.local_player_manual_router_enabled))) return;
 	var _count = global.max_players + 1;
 	var _state = {
 		family: global.player_slot[1] < 4 ? 0 : 1,
@@ -1309,7 +1309,7 @@ function scr_windows_prepare_manual_router()
 	{
 		var _port = global.player_slot[_p];
 		if (_port < 0 || _port >= 12) continue;
-		var _connected = gamepad_is_connected(_port);
+		var _connected = scr_device_is_connected(_port);
 		var _reserved = variable_global_exists("local_player_legacy_reserved") && global.local_player_legacy_reserved[_p];
 		if (!_connected && !_reserved) continue;
 		_state.ports[_p] = _port;
@@ -1317,8 +1317,8 @@ function scr_windows_prepare_manual_router()
 		_state.live[_p] = _connected;
 		if (_connected)
 		{
-			var _id = gamepad_get_guid(_port);
-			if (string_length(_id) == 32 && _id != "00000000000000000000000000000000") _state.owners[_p] = _id;
+			var _id = scr_device_get_guid(_port);
+			if ((string_length(_id) == 32 || (scr_device_native_enabled() && string_length(_id) == 64)) && _id != "00000000000000000000000000000000" && _id != "0000000000000000000000000000000000000000000000000000000000000000") _state.owners[_p] = _id;
 			_state.output[_p] = _port;
 		}
 	}
@@ -1365,13 +1365,13 @@ function scr_windows_set_player_port(_player, _port)
 		}
 		return true;
 	}
-	if (!window_has_focus() || !gamepad_is_connected(_port))
+	if (!window_has_focus() || !scr_device_is_connected(_port))
 	{
 		global.local_player_port_error = "Choose a connected controller.";
 		return false;
 	}
-	var _family = _port < 4 ? 0 : 1;
-	if (_family != _state.family)
+	var _family = scr_device_native_enabled() ? 2 : (_port < 4 ? 0 : 1);
+	if (_family != _state.family && !scr_device_native_enabled())
 	{
 		for (var _p = 1; _p <= global.max_players; _p++)
 		{
@@ -1393,7 +1393,7 @@ function scr_windows_set_player_port(_player, _port)
 			}
 		}
 	}
-	if (_family != _state.family)
+	if (_family != _state.family && !scr_device_native_enabled())
 	{
 		_state.family = _family;
 		_state.ports = array_create(global.max_players + 1, -1);
@@ -1422,10 +1422,10 @@ function scr_windows_set_player_port(_player, _port)
 			}
 		}
 	}
-	var _id = gamepad_get_guid(_port);
+	var _id = scr_device_get_guid(_port);
 	_state.ports[_player] = _port;
 	_state.preferences[_player] = _port;
-	_state.owners[_player] = (string_length(_id) == 32 && _id != "00000000000000000000000000000000") ? _id : "";
+	_state.owners[_player] = ((string_length(_id) == 32 || (scr_device_native_enabled() && string_length(_id) == 64)) && _id != "00000000000000000000000000000000" && _id != "0000000000000000000000000000000000000000000000000000000000000000") ? _id : "";
 	/* Activate on the next routing step once controls are neutral. */
 	_state.live[_player] = false;
 	_state.waiting[_player] = true;
@@ -1518,22 +1518,22 @@ function scr_windows_route_experimental_slots()
 	var _neutral = array_create(12, true);
 	for (var _s = 0; _s < 12; _s++)
 	{
-		_connected[_s] = gamepad_is_connected(_s);
+		_connected[_s] = scr_device_is_connected(_s);
 		if (!_connected[_s] && variable_struct_exists(_state, "port_continuous")) _state.port_continuous[_s] = false;
 		if (_connected[_s])
 		{
-			if (!_state.connected[_s]) gamepad_set_axis_deadzone(_s, 0.5);
-			var _id = gamepad_get_guid(_s);
-			if (string_length(_id) == 32 && _id != "00000000000000000000000000000000") _guid[_s] = _id;
-			_confirm[_s] = gamepad_button_check(_s, gp_start);
+			if (!_state.connected[_s]) scr_device_set_axis_deadzone(_s, 0.5);
+			var _id = scr_device_get_guid(_s);
+			if ((string_length(_id) == 32 || (scr_device_native_enabled() && string_length(_id) == 64)) && _id != "00000000000000000000000000000000" && _id != "0000000000000000000000000000000000000000000000000000000000000000") _guid[_s] = _id;
+			_confirm[_s] = scr_device_button_check(_s, gp_start);
 			var _buttons = [gp_face1, gp_face2, gp_face3, gp_face4, gp_padu, gp_padd, gp_padl, gp_padr,
 				gp_select, gp_shoulderl, gp_shoulderr, gp_shoulderlb, gp_shoulderrb, gp_stickl, gp_stickr];
 			for (var _b = 0; _b < array_length(_buttons); _b++)
 			{
-				if (gamepad_button_check(_s, _buttons[_b])) _neutral[_s] = false;
+				if (scr_device_button_check(_s, _buttons[_b])) _neutral[_s] = false;
 			}
-			if (abs(gamepad_axis_value(_s, gp_axislh)) > 0.3 || abs(gamepad_axis_value(_s, gp_axislv)) > 0.3
-			|| abs(gamepad_axis_value(_s, gp_axisrh)) > 0.3 || abs(gamepad_axis_value(_s, gp_axisrv)) > 0.3) _neutral[_s] = false;
+			if (abs(scr_device_axis_value(_s, gp_axislh)) > 0.3 || abs(scr_device_axis_value(_s, gp_axislv)) > 0.3
+			|| abs(scr_device_axis_value(_s, gp_axisrh)) > 0.3 || abs(scr_device_axis_value(_s, gp_axisrv)) > 0.3) _neutral[_s] = false;
 		}
 	}
 	var _manual_family_reserved = false;
@@ -1541,8 +1541,8 @@ function scr_windows_route_experimental_slots()
 	{
 		if (_state.preferences[_p] >= 0) _manual_family_reserved = true;
 	}
-	var _family = _manual_family_reserved ? _state.family
-		: scr_windows_select_controller_family(_state.family, _state.ports, global.player_can_play, _connected);
+	var _family = scr_device_native_enabled() ? 2 : (_manual_family_reserved ? _state.family
+		: scr_windows_select_controller_family(_state.family, _state.ports, global.player_can_play, _connected));
 	if (_family != _state.family)
 	{
 		/* Selection changes only after every joined controller has let go of
@@ -1555,9 +1555,9 @@ function scr_windows_route_experimental_slots()
 		_state.armed = array_create(global.max_players + 1, -1);
 		_state.quick = array_create(global.max_players + 1, false);
 		_state.preferences = array_create(global.max_players + 1, -1);
-		scr_windows_restore_port_preferences(_state, _family, -1, true);
+		if (_family != 2) scr_windows_restore_port_preferences(_state, _family, -1, true);
 	}
-	var _first = _family == 0 ? 0 : 4;
+	var _first = _family == 1 ? 4 : 0;
 	var _end = _family == 0 ? 4 : 12;
 	scr_windows_experimental_route(_state, global.player_can_play, _connected, _guid, _confirm, _neutral, _first, _end);
 	var _changed = false;
@@ -1625,7 +1625,7 @@ function scr_windows_route_controller_slots()
 	}
 	for (var _slot = 0; _slot < 12; _slot++)
 	{
-		_connected[_slot] = gamepad_is_connected(_slot);
+		_connected[_slot] = scr_device_is_connected(_slot);
 		if (_connected[_slot] != _seen[_slot]) _changed = true;
 	}
 	global.local_player_legacy_reserved = _reserved;
@@ -1636,9 +1636,9 @@ function scr_windows_route_controller_slots()
 	for (var _slot = 4; _slot < 12; _slot++)
 	{
 		if (!_connected[_slot]) continue;
-		if (!_seen[_slot]) gamepad_set_axis_deadzone(_slot, 0.5);
-		var _id = gamepad_get_guid(_slot);
-		if (string_length(_id) == 32 && _id != "00000000000000000000000000000000") _guid[_slot] = _id;
+		if (!_seen[_slot]) scr_device_set_axis_deadzone(_slot, 0.5);
+		var _id = scr_device_get_guid(_slot);
+		if ((string_length(_id) == 32 || (scr_device_native_enabled() && string_length(_id) == 64)) && _id != "00000000000000000000000000000000" && _id != "0000000000000000000000000000000000000000000000000000000000000000") _guid[_slot] = _id;
 	}
 
 	var _ports = scr_windows_reconnect_slots(global.player_slot, _reserved, _owner_guid, _guid, _seen, _connected);
@@ -1710,37 +1710,37 @@ function scr_debug_handle_controller_ports()
 	if (os_type == os_switch)
 	{
 		/* If gamepad 0 is "Handheld", then assign gamepad 0 as player 1 */
-		if (gamepad_get_description(0) == "Handheld")
+		if (scr_device_get_description(0) == "Handheld")
 		{
 			global.player_slot[0] = 1;
 
 			/* Check which gamepad is active and assign it to player 1 */
 			if (global.player_slot[1] != 0)
 			{
-				if (gamepad_button_check(0, gp_face1)
-				|| gamepad_button_check(0, gp_face2)
-				|| gamepad_button_check(0, gp_face3)
-				|| gamepad_button_check(0, gp_face4)
-				|| gamepad_button_check(0, gp_padd)
-				|| gamepad_button_check(0, gp_padl)
-				|| gamepad_button_check(0, gp_padr)
-				|| gamepad_button_check(0, gp_padu)
-				|| gamepad_button_check(0, gp_select)
-				|| gamepad_button_check(0, gp_shoulderl)
-				|| gamepad_button_check(0, gp_shoulderlb)
-				|| gamepad_button_check(0, gp_shoulderr)
-				|| gamepad_button_check(0, gp_shoulderrb)
-				|| gamepad_button_check(0, gp_start)
-				|| gamepad_button_check(0, gp_stickl)
-				|| gamepad_button_check(0, gp_stickr)
-				|| (gamepad_axis_value(0, gp_axislh) < -0.3)
-				|| (gamepad_axis_value(0, gp_axislv) < -0.3)
-				|| (gamepad_axis_value(0, gp_axisrh) < -0.3)
-				|| (gamepad_axis_value(0, gp_axisrv) < -0.3)
-				|| (gamepad_axis_value(0, gp_axislh) > 0.3)
-				|| (gamepad_axis_value(0, gp_axislv) > 0.3)
-				|| (gamepad_axis_value(0, gp_axisrh) > 0.3)
-				|| (gamepad_axis_value(0, gp_axisrv) > 0.3))
+				if (scr_device_button_check(0, gp_face1)
+				|| scr_device_button_check(0, gp_face2)
+				|| scr_device_button_check(0, gp_face3)
+				|| scr_device_button_check(0, gp_face4)
+				|| scr_device_button_check(0, gp_padd)
+				|| scr_device_button_check(0, gp_padl)
+				|| scr_device_button_check(0, gp_padr)
+				|| scr_device_button_check(0, gp_padu)
+				|| scr_device_button_check(0, gp_select)
+				|| scr_device_button_check(0, gp_shoulderl)
+				|| scr_device_button_check(0, gp_shoulderlb)
+				|| scr_device_button_check(0, gp_shoulderr)
+				|| scr_device_button_check(0, gp_shoulderrb)
+				|| scr_device_button_check(0, gp_start)
+				|| scr_device_button_check(0, gp_stickl)
+				|| scr_device_button_check(0, gp_stickr)
+				|| (scr_device_axis_value(0, gp_axislh) < -0.3)
+				|| (scr_device_axis_value(0, gp_axislv) < -0.3)
+				|| (scr_device_axis_value(0, gp_axisrh) < -0.3)
+				|| (scr_device_axis_value(0, gp_axisrv) < -0.3)
+				|| (scr_device_axis_value(0, gp_axislh) > 0.3)
+				|| (scr_device_axis_value(0, gp_axislv) > 0.3)
+				|| (scr_device_axis_value(0, gp_axisrh) > 0.3)
+				|| (scr_device_axis_value(0, gp_axisrv) > 0.3))
 				{
 					global.player_slot[1] = 0;
 				}
@@ -1748,30 +1748,30 @@ function scr_debug_handle_controller_ports()
 			else
 			if (global.player_slot[1] != 1)
 			{
-				if (gamepad_button_check(1, gp_face1)
-				|| gamepad_button_check(1, gp_face2)
-				|| gamepad_button_check(1, gp_face3)
-				|| gamepad_button_check(1, gp_face4)
-				|| gamepad_button_check(1, gp_padd)
-				|| gamepad_button_check(1, gp_padl)
-				|| gamepad_button_check(1, gp_padr)
-				|| gamepad_button_check(1, gp_padu)
-				|| gamepad_button_check(1, gp_select)
-				|| gamepad_button_check(1, gp_shoulderl)
-				|| gamepad_button_check(1, gp_shoulderlb)
-				|| gamepad_button_check(1, gp_shoulderr)
-				|| gamepad_button_check(1, gp_shoulderrb)
-				|| gamepad_button_check(1, gp_start)
-				|| gamepad_button_check(1, gp_stickl)
-				|| gamepad_button_check(1, gp_stickr)
-				|| (gamepad_axis_value(1, gp_axislh) < -0.3)
-				|| (gamepad_axis_value(1, gp_axislv) < -0.3)
-				|| (gamepad_axis_value(1, gp_axisrh) < -0.3)
-				|| (gamepad_axis_value(1, gp_axisrv) < -0.3)
-				|| (gamepad_axis_value(1, gp_axislh) > 0.3)
-				|| (gamepad_axis_value(1, gp_axislv) > 0.3)
-				|| (gamepad_axis_value(1, gp_axisrh) > 0.3)
-				|| (gamepad_axis_value(1, gp_axisrv) > 0.3))
+				if (scr_device_button_check(1, gp_face1)
+				|| scr_device_button_check(1, gp_face2)
+				|| scr_device_button_check(1, gp_face3)
+				|| scr_device_button_check(1, gp_face4)
+				|| scr_device_button_check(1, gp_padd)
+				|| scr_device_button_check(1, gp_padl)
+				|| scr_device_button_check(1, gp_padr)
+				|| scr_device_button_check(1, gp_padu)
+				|| scr_device_button_check(1, gp_select)
+				|| scr_device_button_check(1, gp_shoulderl)
+				|| scr_device_button_check(1, gp_shoulderlb)
+				|| scr_device_button_check(1, gp_shoulderr)
+				|| scr_device_button_check(1, gp_shoulderrb)
+				|| scr_device_button_check(1, gp_start)
+				|| scr_device_button_check(1, gp_stickl)
+				|| scr_device_button_check(1, gp_stickr)
+				|| (scr_device_axis_value(1, gp_axislh) < -0.3)
+				|| (scr_device_axis_value(1, gp_axislv) < -0.3)
+				|| (scr_device_axis_value(1, gp_axisrh) < -0.3)
+				|| (scr_device_axis_value(1, gp_axisrv) < -0.3)
+				|| (scr_device_axis_value(1, gp_axislh) > 0.3)
+				|| (scr_device_axis_value(1, gp_axislv) > 0.3)
+				|| (scr_device_axis_value(1, gp_axisrh) > 0.3)
+				|| (scr_device_axis_value(1, gp_axisrv) > 0.3))
 				{
 					global.player_slot[1] = 1;
 				}
@@ -1802,10 +1802,10 @@ function scr_debug_detect_controller_disconnections()
 {
 	var _windows_ports = os_type == os_windows && (global.max_players == 4 || global.local_players_experiment);
 	if (_windows_ports && !window_has_focus()) return;
-	var _port_count = _windows_ports ? 12 : gamepad_get_device_count();
+	var _port_count = _windows_ports ? 12 : scr_device_get_device_count();
 	for (var i = 0; i < _port_count; i++)
 	{
-		var connected = gamepad_is_connected(i);
+		var connected = scr_device_is_connected(i);
 
 		/* If a gamepad that was not connected is now connected... */
 		if (!global.initial_gamepad_status[i]
@@ -1815,8 +1815,8 @@ function scr_debug_detect_controller_disconnections()
 			global.initial_gamepad_status[i] = true;
 
 			if (os_type == os_switch
-			&& (!gamepad_is_connected(0)
-			|| gamepad_get_description(0) == "Handheld"))
+			&& (!scr_device_is_connected(0)
+			|| scr_device_get_description(0) == "Handheld"))
 			{
 				for (var j = 1; j <= global.max_players; j += 1)
 				{
@@ -1855,8 +1855,8 @@ function scr_debug_detect_controller_disconnections()
 			time_source_start(time_source);
 
 			if (os_type == os_switch
-			&& (!gamepad_is_connected(0)
-			|| gamepad_get_description(0) == "Handheld"))
+			&& (!scr_device_is_connected(0)
+			|| scr_device_get_description(0) == "Handheld"))
 			{
 				for (var j = 1; j <= global.max_players; j += 1)
 				{
@@ -1878,7 +1878,7 @@ function scr_debug_detect_controller_disconnections()
 				for (var next_player = 1; next_player <= global.max_players; next_player++)
 				{
 					if (global.player_can_play[next_player]
-					&& gamepad_is_connected(global.player_slot[next_player]))
+					&& scr_device_is_connected(global.player_slot[next_player]))
 					{
 						global.pause_player = next_player - 1;
 						break;
@@ -3246,4 +3246,252 @@ function scr_get_player_positions()
 	}
 
 	return positions;
+}
+
+/* Prototype input facade. Native input remains opt-in and fail-closed until a
+   backend can establish device-source independence. The ordinary runner is the
+   default on every platform. */
+function scr_device_native_enabled()
+{
+	return os_type == os_windows && variable_global_exists("local_gamepad_backend")
+		&& is_struct(global.local_gamepad_backend)
+		&& variable_struct_exists(global.local_gamepad_backend, "active")
+		&& global.local_gamepad_backend.active;
+}
+
+/* Match the runner deadzone before checking axes or neutral input. */
+function scr_device_normalize_axis(_port, _value)
+{
+	var value = clamp(_value, -1, 1);
+	var deadzone = variable_global_exists("local_gamepad_deadzones") ? global.local_gamepad_deadzones[_port] : 0;
+	if (abs(value) <= deadzone || deadzone >= 1) return 0;
+	return sign(value) * (abs(value) - deadzone) / (1 - deadzone);
+}
+
+/* Call once in Begin Step before any game or menu reads an input. */
+function scr_device_snapshot_update()
+{
+	if (!scr_device_native_enabled()) return;
+	var backend = global.local_gamepad_backend;
+	if (!variable_struct_exists(backend, "is_source_unique"))
+	{
+		global.local_gamepad_snapshot = [];
+		return;
+	}
+	/* Protect assigned ports, including disconnected players, before the native
+	   adapter reuses a vacant slot for a newly connected device. */
+	if (variable_struct_exists(backend, "set_reserved_slots"))
+	{
+		var reserved = array_create(12, false);
+		if (variable_global_exists("local_player_router"))
+		{
+			var router = global.local_player_router;
+			for (var player = 1; player < array_length(router.ports); player++)
+			{
+				var port = router.ports[player];
+				if (port >= 0 && port < 12) reserved[port] = true;
+			}
+		}
+		var mask = 0;
+		for (var port = 0; port < 12; port++) if (reserved[port]) mask += 1 << port;
+		backend.set_reserved_slots(mask);
+	}
+	var focus = window_has_focus();
+	backend.refresh(focus);
+	var buttons = [gp_face1, gp_face2, gp_face3, gp_face4, gp_shoulderl, gp_shoulderr,
+		gp_shoulderlb, gp_shoulderrb, gp_select, gp_start, gp_stickl, gp_stickr,
+		gp_padu, gp_padd, gp_padl, gp_padr];
+	var axes = [gp_axislh, gp_axislv, gp_axisrh, gp_axisrv];
+	if (!variable_global_exists("local_gamepad_snapshot")) global.local_gamepad_snapshot = [];
+	var old = global.local_gamepad_snapshot;
+	var result = [];
+	var limit = min(12, backend.device_count());
+	var identities = array_create(limit, "");
+	for (var port = 0; port < limit; port++)
+	{
+		if (focus && backend.device_connected(port) == true) identities[port] = backend.device_id(port);
+	}
+	for (var port = 0; port < limit; port++)
+	{
+		var previous = port < array_length(old) ? old[port] : undefined;
+		var reported = focus && backend.device_connected(port) == true;
+		var connected = reported && backend.is_source_unique(port) == true;
+		var identity = connected ? identities[port] : "";
+		if (string_length(identity) != 64 || identity == "0000000000000000000000000000000000000000000000000000000000000000") connected = false;
+		for (var other_port = 0; other_port < limit; other_port++)
+		{
+			if (other_port != port && identity != "" && identity == identities[other_port]) connected = false;
+		}
+		var same = connected && !is_undefined(previous) && previous.connected && previous.identity == identity;
+		var raw = array_create(array_length(buttons), false);
+		var values = array_create(array_length(axes), 0);
+		var neutral = true;
+		if (connected)
+		{
+			for (var b = 0; b < array_length(buttons); b++)
+			{
+				raw[b] = backend.device_button(port, b) >= 0.5;
+				if (raw[b]) neutral = false;
+			}
+			for (var a = 0; a < array_length(axes); a++)
+			{
+				values[a] = backend.device_axis(port, a);
+				if (abs(scr_device_normalize_axis(port, values[a])) > 0.3) neutral = false;
+			}
+		}
+		var armed = connected && ((same && previous.armed) || neutral);
+		var now = array_create(array_length(buttons), false);
+		var pressed = array_create(array_length(buttons), false);
+		var released = array_create(array_length(buttons), false);
+		if (armed)
+		{
+			for (var b = 0; b < array_length(buttons); b++)
+			{
+				now[b] = raw[b];
+				var was = same && previous.armed && previous.now[b];
+				pressed[b] = now[b] && !was;
+				released[b] = !now[b] && was;
+			}
+		}
+		else values = array_create(array_length(axes), 0);
+		array_push(result, { reported: reported, connected: connected, identity: identity, armed: armed,
+			now: now, pressed: pressed, released: released, axes: values });
+	}
+	global.local_gamepad_snapshot = result;
+}
+
+function scr_device_snapshot(_port)
+{
+	if (_port < 0 || !variable_global_exists("local_gamepad_snapshot")
+	|| _port >= array_length(global.local_gamepad_snapshot)) return undefined;
+	return global.local_gamepad_snapshot[_port];
+}
+function scr_device_button_index(_button)
+{
+	var buttons = [gp_face1, gp_face2, gp_face3, gp_face4, gp_shoulderl, gp_shoulderr,
+		gp_shoulderlb, gp_shoulderrb, gp_select, gp_start, gp_stickl, gp_stickr,
+		gp_padu, gp_padd, gp_padl, gp_padr];
+	for (var i = 0; i < array_length(buttons); i++) if (_button == buttons[i]) return i;
+	return -1;
+}
+function scr_device_button_check(_port, _button)
+{
+	if (!scr_device_native_enabled()) return gamepad_button_check(_port, _button);
+	var snapshot = scr_device_snapshot(_port), index = scr_device_button_index(_button);
+	return !is_undefined(snapshot) && index >= 0 && snapshot.now[index];
+}
+function scr_device_button_check_pressed(_port, _button)
+{
+	if (!scr_device_native_enabled()) return gamepad_button_check_pressed(_port, _button);
+	var snapshot = scr_device_snapshot(_port), index = scr_device_button_index(_button);
+	return !is_undefined(snapshot) && index >= 0 && snapshot.pressed[index];
+}
+function scr_device_button_check_released(_port, _button)
+{
+	if (!scr_device_native_enabled()) return gamepad_button_check_released(_port, _button);
+	var snapshot = scr_device_snapshot(_port), index = scr_device_button_index(_button);
+	return !is_undefined(snapshot) && index >= 0 && snapshot.released[index];
+}
+function scr_device_axis_value(_port, _axis)
+{
+	if (!scr_device_native_enabled()) return gamepad_axis_value(_port, _axis);
+	var snapshot = scr_device_snapshot(_port);
+	if (is_undefined(snapshot)) return 0;
+	var axes = [gp_axislh, gp_axislv, gp_axisrh, gp_axisrv];
+	for (var i = 0; i < array_length(axes); i++)
+	{
+		if (_axis != axes[i]) continue;
+		return scr_device_normalize_axis(_port, snapshot.axes[i]);
+	}
+	return 0;
+}
+function scr_device_is_connected(_port)
+{
+	if (!scr_device_native_enabled()) return gamepad_is_connected(_port);
+	var snapshot = scr_device_snapshot(_port);
+	return !is_undefined(snapshot) && snapshot.connected;
+}
+/* Report rejected devices for troubleshooting without allowing them to join. */
+function scr_device_is_reported(_port)
+{
+	if (!scr_device_native_enabled()) return gamepad_is_connected(_port);
+	var snapshot = scr_device_snapshot(_port);
+	return !is_undefined(snapshot) && snapshot.reported;
+}
+function scr_device_reported_name(_port)
+{
+	if (!scr_device_native_enabled()) return gamepad_get_description(_port);
+	return scr_device_is_reported(_port) ? global.local_gamepad_backend.device_name(_port) : "";
+}
+function scr_device_reported_reason(_port)
+{
+	if (!scr_device_native_enabled() || !scr_device_is_reported(_port)) return "";
+	var backend = global.local_gamepad_backend;
+	if (!variable_struct_exists(backend, "device_reason")) return "";
+	return backend.device_reason(_port);
+}
+function scr_device_get_device_count()
+{
+	if (!scr_device_native_enabled()) return gamepad_get_device_count();
+	return variable_global_exists("local_gamepad_snapshot") ? array_length(global.local_gamepad_snapshot) : 0;
+}
+function scr_device_get_description(_port)
+{
+	if (!scr_device_native_enabled()) return gamepad_get_description(_port);
+	return scr_device_is_connected(_port) ? global.local_gamepad_backend.device_name(_port) : "";
+}
+function scr_device_get_guid(_port)
+{
+	if (!scr_device_native_enabled()) return gamepad_get_guid(_port);
+	var snapshot = scr_device_snapshot(_port);
+	return is_undefined(snapshot) ? "" : snapshot.identity;
+}
+/* Generic shape labels can use the existing shape glyphs. They do not prove
+   a particular controller brand or distinguish PS4 from PS5. */
+function scr_device_shape_prompts(_port)
+{
+	if (!scr_device_native_enabled() || !scr_device_is_connected(_port)) return false;
+	var backend = global.local_gamepad_backend;
+	if (!variable_struct_exists(backend, "device_label")) return false;
+	var label = backend.device_label(_port, 0);
+	return label >= 78 && label <= 81;
+}
+function scr_device_set_vibration(_port, _left, _right)
+{
+	if (!scr_device_native_enabled()) { gamepad_set_vibration(_port, _left, _right); return; }
+	if (scr_device_is_connected(_port)) global.local_gamepad_backend.device_rumble(_port, _left, _right);
+}
+function scr_device_set_axis_deadzone(_port, _deadzone)
+{
+	if (!scr_device_native_enabled()) { gamepad_set_axis_deadzone(_port, _deadzone); return; }
+	if (_port < 0 || _port >= 12) return;
+	if (!variable_global_exists("local_gamepad_deadzones")) global.local_gamepad_deadzones = array_create(12, 0);
+	global.local_gamepad_deadzones[_port] = clamp(_deadzone, 0, 1);
+}
+
+/* Prototype only: choose one backend at startup, before seats are created.
+   Never change the meaning of an assigned slot during an active session. */
+function scr_device_start_native_prototype()
+{
+	/* Backend selection occurs once, before player seats exist. */
+	if (variable_global_exists("local_gamepad_backend_startup_attempted")) return scr_device_native_enabled();
+	global.local_gamepad_backend_startup_attempted = true;
+	if (os_type != os_windows || os_browser != browser_not_a_browser) return false;
+	if (sp_gameinput_init() != 1) return false;
+	global.local_gamepad_backend = {
+		active: true,
+		set_reserved_slots: function(_mask) { sp_gameinput_reserved_slots(_mask); },
+		refresh: function(_focused) { sp_gameinput_refresh(_focused ? 1 : 0); },
+		device_count: function() { return sp_gameinput_device_count(); },
+		device_connected: function(_port) { return sp_gameinput_connected(_port) == 1; },
+		device_id: function(_port) { return sp_gameinput_id(_port); },
+		device_name: function(_port) { return sp_gameinput_name(_port); },
+		device_button: function(_port, _button) { return sp_gameinput_button(_port, _button); },
+		device_axis: function(_port, _axis) { return sp_gameinput_axis(_port, _axis); },
+		device_label: function(_port, _button) { return sp_gameinput_label(_port, _button); },
+		device_rumble: function(_port, _left, _right) { sp_gameinput_rumble(_port, _left, _right); },
+		device_reason: function(_port) { return sp_gameinput_reason(_port); },
+		is_source_unique: function(_port) { return sp_gameinput_source_unique(_port) == 1; }
+	};
+	return true;
 }

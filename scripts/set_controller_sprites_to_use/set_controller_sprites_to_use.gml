@@ -13,12 +13,15 @@ function set_controller_sprites_to_use()
 			#region /* Autodetect what controller player is using */
 			case 0:
 
-			if (global.player_slot[i] >= 0 && gamepad_get_description(global.player_slot[i]) == "PS4 Controller")
+			var _description = global.player_slot[i] >= 0 ? scr_device_get_description(global.player_slot[i]) : "";
+			var _shape_prompts = global.player_slot[i] >= 0 && scr_device_shape_prompts(global.player_slot[i]);
+			var _ps5_name = _description == "PS5 Controller" || string_pos("dualsense", string_lower(_description)) > 0;
+			if (_description == "PS4 Controller" || (_shape_prompts && !_ps5_name))
 			{
 				global.what_controller_sprites_to_use[i] = global.resource_pack_sprite_buttons_playstation4;
 			}
 			else
-			if (global.player_slot[i] >= 0 && gamepad_get_description(global.player_slot[i]) == "PS5 Controller")
+			if (_ps5_name)
 			{
 				global.what_controller_sprites_to_use[i] = global.resource_pack_sprite_buttons_playstation5;
 			}
@@ -26,8 +29,8 @@ function set_controller_sprites_to_use()
 			if (os_type == os_switch)
 			{
 				/* Put code here to detect when using Joy-Cons on the side */
-				if (gamepad_get_description(global.player_slot[i]) == "Joy-Con (L)")
-				|| (gamepad_get_description(global.player_slot[i]) == "Joy-Con (R)")
+				if (scr_device_get_description(global.player_slot[i]) == "Joy-Con (L)")
+				|| (scr_device_get_description(global.player_slot[i]) == "Joy-Con (R)")
 				{
 					/* If you're using Switch with Joy-Cons on the side, use horizontal button prompts */
 					global.what_controller_sprites_to_use[i] = global.resource_pack_sprite_buttons_nintendoswitch_horizontal;
@@ -56,8 +59,8 @@ function set_controller_sprites_to_use()
 			if (os_type == os_switch)
 			{
 				/* Put code here to detect when using Joy-Cons on the side */
-				if (gamepad_get_description(global.player_slot[i]) == "Joy-Con (L)")
-				|| (gamepad_get_description(global.player_slot[i]) == "Joy-Con (R)")
+				if (scr_device_get_description(global.player_slot[i]) == "Joy-Con (L)")
+				|| (scr_device_get_description(global.player_slot[i]) == "Joy-Con (R)")
 				{
 					/* If you're using Switch with Joy-Cons on the side, use horizontal button prompts */
 					global.what_controller_sprites_to_use[i] = global.resource_pack_sprite_buttons_nintendoswitch_horizontal;

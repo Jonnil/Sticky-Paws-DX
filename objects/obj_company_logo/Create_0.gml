@@ -4,6 +4,7 @@ scr_crash_error_handling();
 #region /* Things you could change */
 /* Read startup parameters before allocating player-dependent state. */
 scr_startup_parameters_read();
+scr_device_start_native_prototype();
 global.company_name = "Jonnil"; /* String of what the company is called */
 global.game_name = "Sticky Paws"; /* String of what the game is called */
 global.game_name_appdata = "Sticky_Paws_DX"; /* String of what the game is called at appdata folder */
@@ -400,7 +401,7 @@ global.default_clear_melody = "";
 
 global.upload_rules_do_not_show_level = false;
 global.upload_rules_do_not_show_character = false;
-var _initial_port_count = (os_type == os_windows && (global.max_players == 4 || global.local_players_experiment)) ? 12 : gamepad_get_device_count();
+var _initial_port_count = (os_type == os_windows && (global.max_players == 4 || global.local_players_experiment)) ? 12 : scr_device_get_device_count();
 global.initial_gamepad_status = array_create(max(global.max_players, _initial_port_count) + 1, false); /* Create an array to store initial status for all gamepads */
 global.can_load_custom_level_assets = true; /* Should be able to turn off loading custom assets */
 global.playtest_invincibility = false;
@@ -552,11 +553,11 @@ global.go_to_menu_when_going_back_to_title = ""; /* Sometimes you want to go to 
 device_mouse_dbclick_enable(false); /* Game should be playable on mobile without right click. Makes it harder to press the buttons in quick succession when this is enabled */
 ds_list_add(global.all_loaded_custom_levels, "");
 font_add_enable_aa(global.font_antialiasing);
-gamepad_set_axis_deadzone(0, 0.5);
-gamepad_set_axis_deadzone(1, 0.5);
-gamepad_set_axis_deadzone(2, 0.5);
-gamepad_set_axis_deadzone(3, 0.5);
-gamepad_set_axis_deadzone(4, 0.5);
+scr_device_set_axis_deadzone(0, 0.5);
+scr_device_set_axis_deadzone(1, 0.5);
+scr_device_set_axis_deadzone(2, 0.5);
+scr_device_set_axis_deadzone(3, 0.5);
+scr_device_set_axis_deadzone(4, 0.5);
 window_set_cursor(cr_none);
 
 #region /* Select title logo depending on what language the OS is set to */

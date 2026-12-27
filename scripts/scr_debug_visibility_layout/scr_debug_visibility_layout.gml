@@ -375,7 +375,7 @@ function scr_debug_get_registry_line_specs(item_key)
 			menu_target = scr_debug_get_menu_debug_target();
 			if (menu_target != noone
 			&& variable_instance_exists(menu_target, "menu_joystick_delay")
-			&& gamepad_is_connected(scr_controller_player_port(1)))
+			&& scr_device_is_connected(scr_controller_player_port(1)))
 			{
 				array_push(line_specs, scr_debug_make_line_spec(item_key, "menu_joystick_delay", menu_target.menu_joystick_delay, "Menu Joystick Delay", c_white, c_red, menu_target.menu_joystick_delay > 0));
 			}
@@ -543,7 +543,7 @@ function scr_debug_get_registry_line_specs(item_key)
 			var _description_slots = (os_type == os_windows && (global.max_players == 4 || global.local_players_experiment)) ? 12 : 5;
 			for (var gamepad_index = 0; gamepad_index < _description_slots; gamepad_index++)
 			{
-				var gamepad_description = gamepad_get_description(gamepad_index);
+				var gamepad_description = scr_device_get_description(gamepad_index);
 				if (gamepad_description != "")
 				{
 					array_push(line_specs, scr_debug_make_line_spec(item_key, "gamepad(" + string(gamepad_index) + ")", gamepad_description, "Gamepad " + string(gamepad_index) + " Description"));
@@ -753,14 +753,14 @@ function scr_debug_draw_compact_overlay()
 		global.debug_compact_overlay_scroll_index += 5;
 	}
 
-	if (gamepad_is_connected(global.player_slot[1]))
+	if (scr_device_is_connected(global.player_slot[1]))
 	{
-		if (gamepad_button_check_pressed(global.player_slot[1], gp_shoulderl))
+		if (scr_device_button_check_pressed(global.player_slot[1], gp_shoulderl))
 		{
 			global.debug_compact_overlay_scroll_index -= 5;
 		}
 		else
-		if (gamepad_button_check_pressed(global.player_slot[1], gp_shoulderr))
+		if (scr_device_button_check_pressed(global.player_slot[1], gp_shoulderr))
 		{
 			global.debug_compact_overlay_scroll_index += 5;
 		}

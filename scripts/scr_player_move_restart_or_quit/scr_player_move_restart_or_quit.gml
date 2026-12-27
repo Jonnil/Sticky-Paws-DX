@@ -5,9 +5,9 @@ function scr_player_move_restart()
 	var quick_restart = false;
 	if (controller_connected && !scr_ability_notice_blocks_players())
 	{
-		if (gamepad_button_check(global.player_slot[player], gp_shoulderlb))
-		&& (gamepad_button_check(global.player_slot[player], gp_shoulderrb))
-		&& (gamepad_button_check_pressed(global.player_slot[player], gp_select))
+		if (scr_device_button_check(global.player_slot[player], gp_shoulderlb))
+		&& (scr_device_button_check(global.player_slot[player], gp_shoulderrb))
+		&& (scr_device_button_check_pressed(global.player_slot[player], gp_select))
 		{
 			quick_restart = true;
 		}
@@ -48,7 +48,7 @@ function scr_player_move_restart()
 		global.level_score = 0;
 		for(var i = 1; i <= global.max_players + 1; i += 1)
 		{
-			gamepad_set_vibration(scr_controller_player_port(i), 0, 0);
+			scr_device_set_vibration(scr_controller_player_port(i), 0, 0);
 		}
 		room_restart();
 	}
@@ -86,7 +86,7 @@ function scr_player_move_quit()
 					global.player_can_play[i] = false;
 				}
 				
-				gamepad_set_vibration(scr_controller_player_port(i), 0, 0);
+				scr_device_set_vibration(scr_controller_player_port(i), 0, 0);
 			}
 			#endregion /* Player availability check. These variables control player availability END */
 

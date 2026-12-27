@@ -26,8 +26,8 @@ for (var player_number = 1; player_number <= global.max_players; player_number++
 		var back_key = global.player_[inp.key][player_number][binding][action.back];
 		var back_button = global.player_[inp.gp][player_number][binding][action.back];
 		if (back_key > 0 && keyboard_check_pressed(back_key)) back_pressed = true;
-		if (player_port >= 0 && gamepad_is_connected(player_port) && back_button != noone
-		&& gamepad_button_check_pressed(player_port, back_button)) back_pressed = true;
+		if (player_port >= 0 && scr_device_is_connected(player_port) && back_button != noone
+		&& scr_device_button_check_pressed(player_port, back_button)) back_pressed = true;
 	}
 }
 

@@ -28,7 +28,7 @@ function fixture() {
     array_create: (length, value) => Array(length).fill(value),
     display_get_gui_width: () => 640,
     display_get_gui_height: () => 1080,
-    gamepad_is_connected: port => {
+    scr_device_is_connected: port => {
       assert.ok(port >= 0, 'unassigned ports must not be queried');
       return connected.has(port);
     },
@@ -254,7 +254,7 @@ test('name selection uses the same bounded width as the drawn name box', () => {
 });
 
 function joinFixture(delay = 0, joystickDelay = 0) {
-  const step = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_menu_step/scr_character_select_menu_step.gml'), 'utf8');
+  const step = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_menu_step/scr_character_select_menu_step.gml'), 'utf8').replace(/\r\n/g, '\n');
   const start = step.indexOf('#region /* Player Join */');
   const end = step.indexOf('#endregion /* Player Join END */', start);
   assert.ok(start >= 0 && end > start);
@@ -299,7 +299,7 @@ test('the existing menu delay still blocks every simultaneous join', () => {
 });
 
 test('simultaneous players can confirm their selections', () => {
-  const step = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_menu_step/scr_character_select_menu_step.gml'), 'utf8');
+  const step = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_menu_step/scr_character_select_menu_step.gml'), 'utf8').replace(/\r\n/g, '\n');
   const start = step.indexOf('#region /* Select the character */');
   const end = step.indexOf('#endregion /* Select the character END */', start);
   assert.ok(start >= 0 && end > start);

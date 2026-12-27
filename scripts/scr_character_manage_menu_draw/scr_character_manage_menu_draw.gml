@@ -47,7 +47,7 @@ function scr_character_manage_menu_draw()
 		&& (menu != "click_delete_character_no")
 		&& (menu != "click_delete_character_yes")
 		{
-			if (gamepad_is_connected(global.player_slot[fixed_player]))
+			if (scr_device_is_connected(global.player_slot[fixed_player]))
 			&& (global.controls_used_for_navigation == "gamepad")
 			{
 				scr_draw_gamepad_buttons(gp_padl, get_window_width * 0.5 + player_display_x[fixed_player] - arrow_offset, get_window_height * 0.5, 0.5, c_white, 1, 1, 1, fixed_player);
@@ -85,7 +85,7 @@ function scr_character_manage_menu_draw()
 		&& (menu != "click_delete_character_no")
 		&& (menu != "click_delete_character_yes")
 		{
-			if (gamepad_is_connected(global.player_slot[fixed_player]))
+			if (scr_device_is_connected(global.player_slot[fixed_player]))
 			&& (global.controls_used_for_navigation == "gamepad")
 			{
 				scr_draw_gamepad_buttons(gp_padr, get_window_width * 0.5 + player_display_x[fixed_player] + arrow_offset, get_window_height * 0.5, 0.5, c_white, 1, 1, 1, fixed_player);

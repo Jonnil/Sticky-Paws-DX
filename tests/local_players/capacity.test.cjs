@@ -25,7 +25,7 @@ function initialize(platform, browser, args, environment = {}, connected = 0, sa
     string_replace_all: (s, from, to) => s.split(from).join(to),
     string: String, real: Number, array_length: a => a.length,
     show_debug_message: message => messages.push(message),
-    gamepad_get_device_count: () => connected, gamepad_is_connected: () => connected > 0,
+    scr_device_get_device_count: () => connected, scr_device_is_connected: () => connected > 0,
     game_save_id: 'profile/', file_exists: () => savedCapacity !== undefined,
     ini_open: () => {}, ini_close: () => {}, ini_read_real: () => savedCapacity
   };

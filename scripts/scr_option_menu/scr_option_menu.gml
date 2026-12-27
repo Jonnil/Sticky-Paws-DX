@@ -2549,7 +2549,7 @@ function scr_option_menu()
 			{
 				global.experimental_eight_player_setting = draw_menu_checkmark(390, player_labels_y,
 					l10n_text("Up to 8 Players"), "experimental_eight_players", global.experimental_eight_player_setting, false,
-					l10n_text("Restart to apply. Uses DirectInput or up to four XInput controllers at a time."));
+					l10n_text("Restart to apply."));
 				/* The dropdown caption is drawn above its button, so leave room for it. */
 				player_labels_y += max(80, 76 - sprite_get_yoffset(spr_menu_button)
 					+ ceil(string_height(l10n_text("Player Labels")) * global.default_text_size * 0.75 * 0.5));
@@ -3877,14 +3877,15 @@ function scr_multiplayer_reported_ports()
 {
 	var result = [];
 	var windows = os_type == os_windows && os_browser == browser_not_a_browser;
-	var count = windows ? max(12, gamepad_get_device_count()) : gamepad_get_device_count();
-	var router_active = global.local_players_experiment || (variable_global_exists("local_player_manual_router_enabled")
+	var count = windows ? max(12, scr_device_get_device_count()) : scr_device_get_device_count();
+	var router_active = scr_device_native_enabled() || global.local_players_experiment || (variable_global_exists("local_player_manual_router_enabled")
 		&& global.local_player_manual_router_enabled);
 	var router = router_active && variable_global_exists("local_player_router")
 		? global.local_player_router : undefined;
 	for (var port = 0; port < count; port++)
 	{
-		var connected = gamepad_is_connected(port);
+		var connected = scr_device_is_connected(port);
+		var reported = scr_device_native_enabled() && scr_device_is_reported(port);
 		var player = 0;
 		for (var p = 1; p <= global.max_players; p++)
 		{
@@ -3893,7 +3894,7 @@ function scr_multiplayer_reported_ports()
 		}
 		/* Only the eight-seat router exposes reservations. The four-seat route
 		   also parks ports for keyboard players, so it cannot prove ownership. */
-		if (!connected && (is_undefined(router) || player == 0 || !global.player_can_play[player])) continue;
+		if (!connected && !reported && (is_undefined(router) || player == 0 || !global.player_can_play[player])) continue;
 		var ignored = false;
 		var family = !is_undefined(router) ? router.family : (windows && global.max_players == 4 ? (scr_controller_player_port(1) < 4 ? 0 : 1) : -1);
 		if (connected && windows && family >= 0)
@@ -3902,7 +3903,7 @@ function scr_multiplayer_reported_ports()
 		}
 		var reserved = player > 0 && global.player_can_play[player]
 			&& (!connected || (!is_undefined(router) && !router.live[player]));
-		array_push(result, { port: port, connected: connected, player: player, ignored: ignored, reserved: reserved });
+		array_push(result, { port: port, connected: connected, reported: reported, player: player, ignored: ignored, reserved: reserved });
 	}
 	return result;
 }
@@ -3971,14 +3972,20 @@ function scr_option_multiplayer_controller_details(_start_y, _gui_width, _mouse_
 	{
 		var entry = rows[index];
 		var port = entry.port;
-		var name = entry.connected ? gamepad_get_description(port) : l10n_text("Disconnected");
+		var name = entry.connected ? scr_device_get_description(port)
+			: (entry.reported ? scr_device_reported_name(port) : l10n_text("Disconnected"));
 		var type = "";
-		if (os_type == os_windows && os_browser == browser_not_a_browser && port < 12)
+		if (os_type == os_windows && os_browser == browser_not_a_browser && port < 12 && !scr_device_native_enabled())
 		{
 			type = port < 4 ? "XInput" : "DirectInput";
 		}
 		var status = l10n_text("Not assigned");
-		if (entry.ignored) status = l10n_text("Not used: another input type is selected");
+		if (entry.reported && !entry.connected)
+		{
+			var reason = scr_device_reported_reason(port);
+			status = reason == "" ? l10n_text("Not used: controller source could not be verified") : l10n_text(reason);
+		}
+		else if (entry.ignored) status = l10n_text("Not used: another input type is selected");
 		else if (entry.player > 0)
 		{
 			status = l10n_text(entry.reserved ? "Reserved for" : (global.player_can_play[entry.player] ? "Assigned to" : "Available to"))

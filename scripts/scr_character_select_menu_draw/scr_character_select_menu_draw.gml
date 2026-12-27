@@ -83,7 +83,7 @@ function scr_character_select_menu_draw()
 			}
 
 			#region /* Show Key A on screen */
-			if (gamepad_is_connected(global.player_slot[what_player]))
+			if (scr_device_is_connected(global.player_slot[what_player]))
 			&& (global.controls_used_for_navigation == "gamepad")
 			|| (global.always_show_gamepad_buttons)
 			{
@@ -326,7 +326,7 @@ function scr_character_select_menu_draw()
 					&& ((menu == "select_character" && global.controls_used_for_navigation != "mouse") || global.controls_used_for_navigation == "mouse")
 					|| (i >= 2)
 					{
-						if (gamepad_is_connected(global.player_slot[i]) && (global.controls_used_for_navigation == "gamepad" || global.always_show_gamepad_buttons))
+						if (scr_device_is_connected(global.player_slot[i]) && (global.controls_used_for_navigation == "gamepad" || global.always_show_gamepad_buttons))
 						{
 							scr_draw_gamepad_buttons(global.player_[inp.gp][i][1][action.accept], player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale, c_white, 1, 1, 1, i);
 						}

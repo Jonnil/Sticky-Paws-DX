@@ -12,7 +12,7 @@ const scan = source.slice(start, end);
 function editorStart(ports, pressed, windows = true) {
   const checked = [];
   const ctx = { global: {max_players: ports.length - 1, player_slot: ports}, os_type: windows ? 1 : 2,
-    os_windows: 1, gp_start: 10, gamepad_button_check_pressed: port => { checked.push(port); return pressed.includes(port); } };
+    os_windows: 1, gp_start: 10, scr_device_button_check_pressed: port => { checked.push(port); return pressed.includes(port); } };
   vm.runInNewContext(scan, ctx);
   return {value: ctx.editor_start_pressed, checked};
 }
@@ -41,7 +41,7 @@ const ownership = editorStep.slice(ownershipStart, ownershipEnd);
 function updateOwner(state) {
   state.pause = true;
   state.max = Math.max;
-  state.gamepad_is_connected = port => state.connected.includes(port);
+  state.scr_device_is_connected = port => state.connected.includes(port);
   vm.runInNewContext(ownership, state);
   return state;
 }
@@ -107,7 +107,7 @@ test('Windows pause vibration visits only routed seats, while other platforms ke
     const visited = [];
     const ctx = {global: {max_players: 4}, os_type: windows ? 1 : 2, os_windows: 1,
       scr_controller_player_port: i => i === 2 ? -1 : i + 3,
-      gamepad_set_vibration: port => visited.push(port)};
+      scr_device_set_vibration: port => visited.push(port)};
     vm.runInNewContext(pause.slice(start, end), ctx);
     return visited;
   };

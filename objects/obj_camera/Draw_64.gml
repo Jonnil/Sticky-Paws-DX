@@ -1,7 +1,7 @@
 /* Store frequently used values */
 var window_width = display_get_gui_width();
 var window_height = display_get_gui_height();
-var is_gamepad_connected = gamepad_is_connected(global.player_slot[1]);
+var is_gamepad_connected = scr_device_is_connected(global.player_slot[1]);
 var controls_used_for_navigation = global.controls_used_for_navigation;
 var always_show_gamepad_buttons = global.always_show_gamepad_buttons;
 var assist_enable = global.assist_enable;

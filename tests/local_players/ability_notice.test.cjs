@@ -20,7 +20,7 @@ const ctx = { global, inp, action, noone, spr_keyboard_keys: 20,
   array_length: a => a.length, array_push: (a, v) => a.push(v), is_undefined: v => v === undefined,
   min: Math.min, max: Math.max, ceil: Math.ceil, floor: Math.floor, string: String,
   string_width: s => s.length * 8, display_get_gui_width: () => guiWidth, display_get_gui_height: () => guiHeight,
-  l10n_text: s => s, scr_controller_player_port: p => p, gamepad_is_connected: p => connections[p],
+  l10n_text: s => s, scr_controller_player_port: p => p, scr_device_is_connected: p => connections[p],
   scr_control_prompt_binding: (p, a) => {
     const gp = bindings[inp.gp][p][1][a], key = bindings[inp.key][p][1][a];
     if (connections[p] && gp !== noone) return {kind:inp.gp,key:gp,sprite:global.what_controller_sprites_to_use[p]};

@@ -11,137 +11,137 @@ function scr_remapping_gamepad()
 	}
 	
 	#region /* Check for player button presses */
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_face1))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_face1))
 	{
 		last_key = gp_face1;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_face2))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_face2))
 	{
 		last_key = gp_face2;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_face3))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_face3))
 	{
 		last_key = gp_face3;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_face4))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_face4))
 	{
 		last_key = gp_face4;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_shoulderl))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_shoulderl))
 	{
 		last_key = gp_shoulderl;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_shoulderlb))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_shoulderlb))
 	{
 		last_key = gp_shoulderlb;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_shoulderr))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_shoulderr))
 	{
 		last_key = gp_shoulderr;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_shoulderrb))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_shoulderrb))
 	{
 		last_key = gp_shoulderrb;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_stickl))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_stickl))
 	{
 		last_key = gp_stickl;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_stickr))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_stickr))
 	{
 		last_key = gp_stickr;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_padu))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_padu))
 	|| (keyboard_check_pressed(vk_up))
 	{
 		last_key = gp_padu;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_padd))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_padd))
 	|| (keyboard_check_pressed(vk_down))
 	{
 		last_key = gp_padd;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_padl))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_padl))
 	|| (keyboard_check_pressed(vk_left))
 	{
 		last_key = gp_padl;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_button_check_pressed(global.player_slot[remapping_player + 1], gp_padr))
+	if (scr_device_button_check_pressed(global.player_slot[remapping_player + 1], gp_padr))
 	|| (keyboard_check_pressed(vk_right))
 	{
 		last_key = gp_padr;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_axis_value(global.player_slot[remapping_player + 1], gp_axislv) < -0.3)
+	if (scr_device_axis_value(global.player_slot[remapping_player + 1], gp_axislv) < -0.3)
 	{
 		last_key = JOYSTICK_VALUE.JOYLEFT_UP;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_axis_value(global.player_slot[remapping_player + 1], gp_axislv) > +0.3)
+	if (scr_device_axis_value(global.player_slot[remapping_player + 1], gp_axislv) > +0.3)
 	{
 		last_key = JOYSTICK_VALUE.JOYLEFT_DOWN;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_axis_value(global.player_slot[remapping_player + 1], gp_axislh) < -0.3)
+	if (scr_device_axis_value(global.player_slot[remapping_player + 1], gp_axislh) < -0.3)
 	{
 		last_key = JOYSTICK_VALUE.JOYLEFT_LEFT;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_axis_value(global.player_slot[remapping_player + 1], gp_axislh) > +0.3)
+	if (scr_device_axis_value(global.player_slot[remapping_player + 1], gp_axislh) > +0.3)
 	{
 		last_key = JOYSTICK_VALUE.JOYLEFT_RIGHT;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_axis_value(global.player_slot[remapping_player + 1], gp_axisrv) < -0.3)
+	if (scr_device_axis_value(global.player_slot[remapping_player + 1], gp_axisrv) < -0.3)
 	{
 		last_key = JOYSTICK_VALUE.JOYRIGHT_UP;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_axis_value(global.player_slot[remapping_player + 1], gp_axisrv) > +0.3)
+	if (scr_device_axis_value(global.player_slot[remapping_player + 1], gp_axisrv) > +0.3)
 	{
 		last_key = JOYSTICK_VALUE.JOYRIGHT_DOWN;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_axis_value(global.player_slot[remapping_player + 1], gp_axisrh) < -0.3)
+	if (scr_device_axis_value(global.player_slot[remapping_player + 1], gp_axisrh) < -0.3)
 	{
 		last_key = JOYSTICK_VALUE.JOYRIGHT_LEFT;
 		can_remap_key = true;
 	}
 	else
-	if (gamepad_axis_value(global.player_slot[remapping_player + 1], gp_axisrh) > +0.3)
+	if (scr_device_axis_value(global.player_slot[remapping_player + 1], gp_axisrh) > +0.3)
 	{
 		last_key = JOYSTICK_VALUE.JOYRIGHT_RIGHT;
 		can_remap_key = true;
@@ -151,7 +151,7 @@ function scr_remapping_gamepad()
 	else
 
 	if (keyboard_check_pressed(vk_escape))
-	|| (gamepad_button_check(global.player_slot[remapping_player + 1], gp_start))
+	|| (scr_device_button_check(global.player_slot[remapping_player + 1], gp_start))
 	{
 		last_key = noone;
 		can_remap_key = true;
@@ -159,8 +159,8 @@ function scr_remapping_gamepad()
 
 	var force_back = false;
 	for(var i = 1; i <= global.max_players; i += 1) {
-		if (i != remapping_player + 1 && gamepad_is_connected(global.player_slot[i])) {
-			if (gamepad_button_check(global.player_slot[i], global.player_[inp.gp][i][1][action.back])) {
+		if (i != remapping_player + 1 && scr_device_is_connected(global.player_slot[i])) {
+			if (scr_device_button_check(global.player_slot[i], global.player_[inp.gp][i][1][action.back])) {
 				force_back = true;
 				break; /* Exit the loop if any player button is pressed */
 			}

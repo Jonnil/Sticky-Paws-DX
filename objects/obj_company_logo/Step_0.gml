@@ -9,22 +9,22 @@ if (goto_title_screen)
 }
 
 #region /* Skip company logo screen when pressing skip button */
-if (gamepad_button_check_pressed(global.player_slot[1], gp_face1))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_face2))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_start))
-|| (gamepad_button_check_pressed(global.player_slot[1], gp_select))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_face1))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_face2))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_start))
-|| (gamepad_button_check_pressed(global.player_slot[2], gp_select))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_face1))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_face2))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_start))
-|| (gamepad_button_check_pressed(global.player_slot[3], gp_select))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_face1))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_face2))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_start))
-|| (gamepad_button_check_pressed(global.player_slot[4], gp_select))
+if (scr_device_button_check_pressed(global.player_slot[1], gp_face1))
+|| (scr_device_button_check_pressed(global.player_slot[1], gp_face2))
+|| (scr_device_button_check_pressed(global.player_slot[1], gp_start))
+|| (scr_device_button_check_pressed(global.player_slot[1], gp_select))
+|| (scr_device_button_check_pressed(global.player_slot[2], gp_face1))
+|| (scr_device_button_check_pressed(global.player_slot[2], gp_face2))
+|| (scr_device_button_check_pressed(global.player_slot[2], gp_start))
+|| (scr_device_button_check_pressed(global.player_slot[2], gp_select))
+|| (scr_device_button_check_pressed(global.player_slot[3], gp_face1))
+|| (scr_device_button_check_pressed(global.player_slot[3], gp_face2))
+|| (scr_device_button_check_pressed(global.player_slot[3], gp_start))
+|| (scr_device_button_check_pressed(global.player_slot[3], gp_select))
+|| (scr_device_button_check_pressed(global.player_slot[4], gp_face1))
+|| (scr_device_button_check_pressed(global.player_slot[4], gp_face2))
+|| (scr_device_button_check_pressed(global.player_slot[4], gp_start))
+|| (scr_device_button_check_pressed(global.player_slot[4], gp_select))
 || (keyboard_check_pressed(vk_anykey))
 || (window_has_focus())
 && (mouse_check_button_released(mb_any))
@@ -38,10 +38,10 @@ if (gamepad_button_check_pressed(global.player_slot[1], gp_face1))
 	else
 	if (can_navigate) /* Can only go to the title screen when everything is loaded */
 	{
-		if (gamepad_button_check_pressed(global.player_slot[1], skip_button))
-		|| (gamepad_button_check_pressed(global.player_slot[2], skip_button))
-		|| (gamepad_button_check_pressed(global.player_slot[3], skip_button))
-		|| (gamepad_button_check_pressed(global.player_slot[4], skip_button))
+		if (scr_device_button_check_pressed(global.player_slot[1], skip_button))
+		|| (scr_device_button_check_pressed(global.player_slot[2], skip_button))
+		|| (scr_device_button_check_pressed(global.player_slot[3], skip_button))
+		|| (scr_device_button_check_pressed(global.player_slot[4], skip_button))
 		|| (keyboard_check_pressed(skip_key))
 		{
 			goto_title_screen = true;
@@ -67,10 +67,10 @@ if (image_index > image_number - 2)
 {
 	image_index = 0;
 	time = 0;
-	if (!gamepad_is_connected(global.player_slot[1])) /* If there are no controllers connected to the game, then show a controller prompt to let players know they can use controllers */
-	&& (!gamepad_is_connected(global.player_slot[2]))
-	&& (!gamepad_is_connected(global.player_slot[3]))
-	&& (!gamepad_is_connected(global.player_slot[4]))
+	if (!scr_device_is_connected(global.player_slot[1])) /* If there are no controllers connected to the game, then show a controller prompt to let players know they can use controllers */
+	&& (!scr_device_is_connected(global.player_slot[2]))
+	&& (!scr_device_is_connected(global.player_slot[3]))
+	&& (!scr_device_is_connected(global.player_slot[4]))
 	{
 		if (global.resource_pack_sprite_splash_controller >= 0) /* Check if the controller splash sprite exists before trying to change sprite to it */
 		&& (global.enable_option_for_pc) /* The game telling you that you can use a gamepad should only show up on PC version */
@@ -362,10 +362,10 @@ if (load_ok >= 4)
 }
 
 #region /* Show easter egg on company logo screen when pressing specific button */
-//if (gamepad_button_check_pressed(global.player_slot[1], gp_face4))
-//|| (gamepad_button_check_pressed(global.player_slot[2], gp_face4))
-//|| (gamepad_button_check_pressed(global.player_slot[3], gp_face4))
-//|| (gamepad_button_check_pressed(global.player_slot[4], gp_face4))
+//if (scr_device_button_check_pressed(global.player_slot[1], gp_face4))
+//|| (scr_device_button_check_pressed(global.player_slot[2], gp_face4))
+//|| (scr_device_button_check_pressed(global.player_slot[3], gp_face4))
+//|| (scr_device_button_check_pressed(global.player_slot[4], gp_face4))
 //|| (keyboard_check_pressed(ord("Y")))
 //{
 //    sprite_splash_easteregg_yoffset = +127;

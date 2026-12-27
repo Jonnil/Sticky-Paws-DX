@@ -49,8 +49,8 @@ function scr_character_manage_menu_step()
 		#region /* Player Key Left (change portrait sprites) */
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.left]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.left]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padl))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislh) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padl))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislh) < -0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		|| (point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
 		display_get_gui_width() * 0.5 + player_display_x[fixed_player] - arrow_offset - 16,
@@ -91,8 +91,8 @@ function scr_character_manage_menu_step()
 		#region /* Player Key Right (change portrait sprites) */
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.right]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.right]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padr))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislh) > +0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padr))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislh) > +0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		|| (point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0),
 		display_get_gui_width() * 0.5 + player_display_x[fixed_player] + arrow_offset - 16,
@@ -221,8 +221,8 @@ function scr_character_manage_menu_step()
 		
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.up]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.up]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		{
 			if (menu == "click_edit_character")
@@ -332,8 +332,8 @@ function scr_character_manage_menu_step()
 		}
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.up]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.up]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		{
 			if (menu == "click_copy_character")
@@ -465,8 +465,8 @@ function scr_character_manage_menu_step()
 
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.up]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.up]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		{
 			if (menu == "click_delete_character")
@@ -518,8 +518,8 @@ function scr_character_manage_menu_step()
 
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.up]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.up]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		{
 			if (menu == "click_delete_character_yes")
@@ -645,8 +645,8 @@ function scr_character_manage_menu_step()
 		
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.up]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.up]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		{
 			if (menu == "click_upload_character")
@@ -717,8 +717,8 @@ function scr_character_manage_menu_step()
 		
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.up]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.up]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		{
 			if (menu == "open_folder_copy_character")
@@ -787,8 +787,8 @@ function scr_character_manage_menu_step()
 		}
 		if (keyboard_check_pressed(global.player_[inp.key][fixed_player][1][action.up]))
 		|| (keyboard_check_pressed(global.player_[inp.key][fixed_player][2][action.up]))
-		|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-		|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+		|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 		&& (menu_specific_joystick_delay[fixed_player] <= 0)
 		{
 			if (menu == "back_from_copy_character")

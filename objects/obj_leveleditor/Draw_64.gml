@@ -687,7 +687,7 @@ if (!global.actually_play_edited_level)
 				}
 				scr_draw_text_outlined(display_get_gui_width() * 0.5, 164, ": " + l10n_text("Cancel Autosave"), global.default_text_size, c_black, autosave_text_color, 1);
 				if (keyboard_check_pressed(vk_escape))
-				|| (gamepad_button_check_pressed(global.player_slot[1], gp_start))
+				|| (scr_device_button_check_pressed(global.player_slot[1], gp_start))
 				{
 					pause = false;
 					autosave_timer = 60 * 3 + 1;

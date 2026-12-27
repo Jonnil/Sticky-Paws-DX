@@ -123,10 +123,10 @@ function scr_debug_cheat_gate_active()
 
 	if ((is_real(slot))
 	&& (slot >= 0)
-	&& gamepad_is_connected(slot))
+	&& scr_device_is_connected(slot))
 	{
-		gamepad_gate_active = gamepad_button_check(slot, gp_shoulderl)
-			&& gamepad_button_check(slot, gp_shoulderr);
+		gamepad_gate_active = scr_device_button_check(slot, gp_shoulderl)
+			&& scr_device_button_check(slot, gp_shoulderr);
 	}
 
 	var keyboard_gate_active = keyboard_check(ord("L"))
@@ -248,24 +248,24 @@ function scr_debug_get_next_cheat_direction()
 
 	if ((is_real(slot))
 	&& (slot >= 0)
-	&& gamepad_is_connected(slot))
+	&& scr_device_is_connected(slot))
 	{
-		if (gamepad_button_check_pressed(slot, gp_padu))
+		if (scr_device_button_check_pressed(slot, gp_padu))
 		{
 			return "UP";
 		}
 
-		if (gamepad_button_check_pressed(slot, gp_padr))
+		if (scr_device_button_check_pressed(slot, gp_padr))
 		{
 			return "RIGHT";
 		}
 
-		if (gamepad_button_check_pressed(slot, gp_padd))
+		if (scr_device_button_check_pressed(slot, gp_padd))
 		{
 			return "DOWN";
 		}
 
-		if (gamepad_button_check_pressed(slot, gp_padl))
+		if (scr_device_button_check_pressed(slot, gp_padl))
 		{
 			return "LEFT";
 		}
@@ -293,10 +293,10 @@ function scr_debug_get_next_cheat_direction()
 
 	if ((is_real(slot))
 	&& (slot >= 0)
-	&& gamepad_is_connected(slot))
+	&& scr_device_is_connected(slot))
 	{
-		var left_stick_x = gamepad_axis_value(slot, gp_axislh);
-		var left_stick_y = gamepad_axis_value(slot, gp_axislv);
+		var left_stick_x = scr_device_axis_value(slot, gp_axislh);
+		var left_stick_y = scr_device_axis_value(slot, gp_axislv);
 
 		var direction_input = scr_debug_poll_cheat_axis_direction(left_stick_y, "up_active", false, "UP");
 		if (direction_input != "")

@@ -26,7 +26,7 @@ if (!scr_capture_mode_is_active()
 		player_key2_up = global.player_[inp.key][nearest_player][2][action.up];
 		var nearest_port = scr_controller_player_port(nearest_player);
 		var show_gamepad = global.always_show_gamepad_buttons
-			|| (nearest_port >= 0 && gamepad_is_connected(nearest_port) && global.controls_used_for_navigation == "gamepad");
+			|| (nearest_port >= 0 && scr_device_is_connected(nearest_port) && global.controls_used_for_navigation == "gamepad");
 		if (show_gamepad && player_gamepad_button_up > noone)
 		{
 			scr_draw_gamepad_buttons(player_gamepad_button_up, x + door_x, y, 0.4, c_white, 0.5, door_xscale, 1, nearest_player);

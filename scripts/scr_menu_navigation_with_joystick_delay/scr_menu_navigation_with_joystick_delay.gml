@@ -6,17 +6,17 @@ function scr_menu_navigation_with_joystick_delay()
 	for (var player_number = 1; player_number <= global.max_players; player_number++)
 	{
 		var port = global.player_slot[player_number];
-		if (port < 0 || !gamepad_is_connected(port)) continue;
-		var horizontal = gamepad_axis_value(port, gp_axislh);
-		var vertical = gamepad_axis_value(port, gp_axislv);
+		if (port < 0 || !scr_device_is_connected(port)) continue;
+		var horizontal = scr_device_axis_value(port, gp_axislh);
+		var vertical = scr_device_axis_value(port, gp_axislv);
 		if (abs(horizontal) > 0.3 || abs(vertical) > 0.3) stick_moving = true;
 		if (horizontal != 0 || vertical != 0) stick_nonzero = true;
 	}
 	var first_port = global.player_slot[1];
 	var first_right_vertical = 0;
-	if (first_port >= 0 && gamepad_is_connected(first_port))
+	if (first_port >= 0 && scr_device_is_connected(first_port))
 	{
-		first_right_vertical = gamepad_axis_value(first_port, gp_axisrv);
+		first_right_vertical = scr_device_axis_value(first_port, gp_axisrv);
 	}
 
 	#region /* Menu navigation with joystick or keyboard (This code must come after all menu navigation code) */

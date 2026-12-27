@@ -67,11 +67,11 @@ for (var input_player = 1; input_player <= global.max_players; input_player++)
 {
 	var input_port = global.player_slot[input_player];
 	if (input_port < 0) continue;
-	if (gamepad_button_check_pressed(input_port, gp_face4)) hide_menu_pressed = true;
-	if (gamepad_button_check_pressed(input_port, gp_face1)
-	|| gamepad_button_check_pressed(input_port, gp_face2)
-	|| gamepad_button_check_pressed(input_port, gp_face3)
-	|| gamepad_button_check_pressed(input_port, gp_face4)) face_button_pressed = true;
+	if (scr_device_button_check_pressed(input_port, gp_face4)) hide_menu_pressed = true;
+	if (scr_device_button_check_pressed(input_port, gp_face1)
+	|| scr_device_button_check_pressed(input_port, gp_face2)
+	|| scr_device_button_check_pressed(input_port, gp_face3)
+	|| scr_device_button_check_pressed(input_port, gp_face4)) face_button_pressed = true;
 }
 if (hide_menu_pressed)
 {
@@ -113,7 +113,7 @@ if (keyboard_check_pressed(vk_anykey)
 for(var i = 1; i <= global.max_players + (os_type == os_windows ? 0 : 1); i += 1)
 {
 	var pause_vibration_port = scr_controller_player_port(i);
-	if (pause_vibration_port >= 0) gamepad_set_vibration(pause_vibration_port, 0, 0);
+	if (pause_vibration_port >= 0) scr_device_set_vibration(pause_vibration_port, 0, 0);
 }
 
 #region /* Set screen size */
@@ -143,10 +143,10 @@ var pause_owner_player = clamp(global.pause_player + 1, 1, global.max_players);
 var pause_owner_controller_slot = global.player_slot[pause_owner_player];
 var pause_owner_quick_restart = !in_settings && !in_character_select_menu
 	&& !can_remap_key && !input_key && !global.goal_active
-	&& gamepad_is_connected(pause_owner_controller_slot)
-	&& gamepad_button_check(pause_owner_controller_slot, gp_shoulderlb)
-	&& gamepad_button_check(pause_owner_controller_slot, gp_shoulderrb)
-	&& gamepad_button_check_pressed(pause_owner_controller_slot, gp_select);
+	&& scr_device_is_connected(pause_owner_controller_slot)
+	&& scr_device_button_check(pause_owner_controller_slot, gp_shoulderlb)
+	&& scr_device_button_check(pause_owner_controller_slot, gp_shoulderrb)
+	&& scr_device_button_check_pressed(pause_owner_controller_slot, gp_select);
 
 if (show_loading_icon || pause_owner_quick_restart)
 {
@@ -219,8 +219,8 @@ var resume_pressed = keyboard_check_pressed(vk_escape);
 for (var input_player = 1; input_player <= global.max_players; input_player++)
 {
 	var input_port = global.player_slot[input_player];
-	if (input_port >= 0 && (gamepad_button_check_pressed(input_port, gp_start)
-	|| gamepad_button_check_pressed(input_port, gp_select))) resume_pressed = true;
+	if (input_port >= 0 && (scr_device_button_check_pressed(input_port, gp_start)
+	|| scr_device_button_check_pressed(input_port, gp_select))) resume_pressed = true;
 }
 if (resume_pressed)
 {

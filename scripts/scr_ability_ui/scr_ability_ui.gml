@@ -55,7 +55,7 @@ function scr_ability_instruction_draw(layout, center_x, center_y)
 function scr_ability_notice_binding(player,player_action)
 {
 	var port = scr_controller_player_port(player);
-	var connected = port >= 0 && gamepad_is_connected(port);
+	var connected = port >= 0 && scr_device_is_connected(port);
 	var binding = scr_control_prompt_binding(player,player_action);
 	if (!is_undefined(binding))
 	{
@@ -235,7 +235,7 @@ function scr_ability_pause_step()
 	fade_in_pause_alpha = lerp(fade_in_pause_alpha,1,0.1);
 	can_navigate_settings_sidebar = false;
 	if (global.controls_used_for_navigation == "gamepad"
-	&& !gamepad_is_connected(global.player_slot[clamp(global.pause_player+1,1,global.max_players)]))
+	&& !scr_device_is_connected(global.player_slot[clamp(global.pause_player+1,1,global.max_players)]))
 	{
 		global.pause_player = 0;
 		global.controls_used_for_navigation = "keyboard";

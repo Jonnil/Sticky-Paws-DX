@@ -42,6 +42,7 @@
   "ResourceOrderSettings":[
     {"name":"Steamworks","order":2,"path":"extensions/Steamworks/Steamworks.yy",},
     {"name":"TelemetryCrypto","order":1004,"path":"extensions/TelemetryCrypto/TelemetryCrypto.yy",},
+    {"name":"GameInputBridge","order":1005,"path":"extensions/GameInputBridge/GameInputBridge.yy",},
     {"name":"obj_ability_notice","order":22,"path":"objects/obj_ability_notice/obj_ability_notice.yy",},
     {"name":"obj_air_bubbles_spawner","order":27,"path":"objects/obj_air_bubbles_spawner/obj_air_bubbles_spawner.yy",},
     {"name":"obj_appear_block_spawner","order":22,"path":"objects/obj_appear_block_spawner/obj_appear_block_spawner.yy",},

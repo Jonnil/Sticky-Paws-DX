@@ -105,7 +105,7 @@ function joinPromptFixture() {
     player: [-4, 101, 202, -4, -4, -4, -4, -4, -4], can_spawn_player: Array(9).fill(true),
     player_show_controls_alpha: Array(9).fill(1), fade_in_pause_alpha: 1, delta_time: 1000000 / 60, self: {},
     spr_keyboard_keys: 8, scr_ability_notice_blocks_players: () => false,
-    scr_controller_player_port: p => slots[p], gamepad_is_connected: p => connected.has(p),
+    scr_controller_player_port: p => slots[p],
     scr_device_is_connected: p => connected.has(p), instance_exists: id => id === objPlayer ? alive.size > 0 : alive.has(id),
     variable_instance_exists: () => false, is_undefined: v => v === undefined,
     array_length: a => a.length, array_push: (a, v) => a.push(v), array_create: (n, v) => Array(n).fill(v),
@@ -211,7 +211,7 @@ function joinAxisFixture() {
     scr_window_focus_options_available: () => true, window_has_focus: () => f.focused,
     scr_ability_notice_blocks_players: () => false, scr_player_join_blocked_by_scene: () => f.blocked,
     instance_exists: () => true, scr_controller_player_port: p => f.ports[p] ?? p - 1,
-    gamepad_is_connected: p => f.connected.has(p), _joystick_axis: (binding, port) => f.held.has(`${port}:${binding}`)};
+    scr_device_is_connected: p => f.connected.has(p), _joystick_axis: (binding, port) => f.held.has(`${port}:${binding}`)};
   ctx.variable_instance_exists = (_, name) => Object.hasOwn(ctx, name);
   vm.createContext(ctx);
   f.bindings = bindings;

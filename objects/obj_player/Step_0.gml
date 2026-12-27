@@ -102,7 +102,7 @@ if (goal
 			}
 			else
 			{
-				gamepad_set_vibration(global.player_slot[player], 0, 0);
+				scr_device_set_vibration(global.player_slot[player], 0, 0);
 			}
 		}
 
@@ -273,7 +273,7 @@ if (global.assist_enable)
 }
 #endregion /* Save to variable when on ground */
 
-if (gamepad_is_connected(global.player_slot[player]))
+if (scr_device_is_connected(global.player_slot[player]))
 {
 	controller_connected = true; /* If controller gets disconnected during gameplay, pause the game */
 }

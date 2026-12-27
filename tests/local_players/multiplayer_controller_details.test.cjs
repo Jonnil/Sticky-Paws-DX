@@ -10,12 +10,12 @@ function extract(name) {
   assert.ok(match, `${name} exists`);
   return match[0];
 }
-function harness({connected = [], family = 1, ports = [], live = [], active = [], eight = true, width = 960, dropdown = false, preferences = {}, waiting = [], waitingNeutral = []} = {}) {
+function harness({connected = [], family = 1, ports = [], live = [], active = [], eight = true, width = 960, dropdown = false, preferences = {}, waiting = [], waitingNeutral = [], native = false, reported = []} = {}) {
   const global = { max_players: eight ? 8 : 4, local_players_experiment: eight,
     player_can_play: Array(9).fill(false), default_text_size: 1, controls_used_for_navigation: 'keyboard',
     player_slot: [0, 4, 5, 6, 7], player_color: [0, 101, 102, 103, 104, 105, 106, 107, 108] };
   Object.assign(global.player_can_play, active);
-  if (eight) {
+  if (eight || native) {
     global.local_player_router = { family, ports: Array(9).fill(-1), live: Array(9).fill(false) };
     Object.assign(global.local_player_router.ports, ports);
     Object.assign(global.local_player_router.live, live);
@@ -24,10 +24,11 @@ function harness({connected = [], family = 1, ports = [], live = [], active = []
   const draws = [];
   const selectors = [];
   let verticalAlignment = 0;
-  const ctx = { global, os_type: 1, os_windows: 1, os_browser: 0, browser_not_a_browser: 0,
+  const ctx = { scr_device_native_enabled: () => native, global, os_type: 1, os_windows: 1, os_browser: 0, browser_not_a_browser: 0,
     is_undefined: x => x === undefined, variable_global_exists: key => Object.hasOwn(global, key),
-    gamepad_is_connected: p => connected.includes(p), gamepad_get_device_count: () => 12,
-    gamepad_get_description: p => `Controller ${p}`, scr_controller_player_port: p => global.player_slot[p],
+    scr_device_is_connected: p => connected.includes(p), scr_device_is_reported: p => reported.includes(p),
+    scr_device_reported_name: p => `Controller ${p}`, scr_device_reported_reason: p => "", scr_device_get_device_count: () => 12,
+    scr_device_get_description: p => `Controller ${p}`, scr_controller_player_port: p => global.player_slot[p],
     array_length: a => a.length, array_push: (a, v) => a.push(v), string: String,
     string_split: (s, sep) => s.split(sep), string_width: s => s.length * 8, string_pos: (needle, haystack) => haystack.indexOf(needle) + 1,
     string_length: s => s.length, string_copy: (s, i, n) => s.slice(i - 1, i - 1 + n),
@@ -82,7 +83,7 @@ test('empty state, dropdown ownership, and wrapped long names keep the menu boun
   dropdown.ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
   assert.deepEqual(dropdown.lines, []);
   const narrow = harness({connected: [4], width: 480});
-  narrow.ctx.gamepad_get_description = () => 'AReallyLongControllerNameWithoutAnySpaces';
+  narrow.ctx.scr_device_get_description = () => 'AReallyLongControllerNameWithoutAnySpaces';
   narrow.ctx.scr_option_multiplayer_controller_details(420, 480, 0, 0);
   assert.ok(narrow.draws.every(d => d.x + Math.max(...d.text.split('\n').map(s => s.length * 8 * d.scale)) <= 460));
 });
@@ -210,7 +211,7 @@ test('reset help names Automatic and refused choices retain their reason when fo
 // Exercise the shared GameMaker selector itself, including its real arrow hitboxes.
 test('shared arrow buttons step by one and respect player limits', () => {
   const helper = fs.readFileSync(path.join(__dirname, '../../scripts/draw_menu_left_right_buttons/draw_menu_left_right_buttons.gml'), 'utf8');
-  const ctx = {
+  const ctx = { scr_device_native_enabled: () => false,
     global: {controls_used_for_navigation: 'mouse', default_text_size: 1, player_slot: [0, 0]},
     self: {}, menu: '', menu_delay: 0, menu_joystick_delay: 0, menu_cursor_y_position: 0,
     can_navigate_settings_sidebar: false, key_left: false, key_right: false,
@@ -224,7 +225,7 @@ test('shared arrow buttons step by one and respect player limits', () => {
     point_in_rectangle: (x,y,x1,y1,x2,y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2,
     draw_sprite_ext: () => {}, draw_sprite: () => {}, draw_set_alpha: () => {}, draw_rectangle_color: () => {},
     draw_set_halign: v => { ctx.halign = v; }, draw_set_valign: v => { ctx.valign = v; }, scr_draw_text_outlined: () => {},
-    scr_menu_cursor_frame: () => 0, keyboard_check: () => true, gamepad_button_check: () => true,
+    scr_menu_cursor_frame: () => 0, keyboard_check: () => true, scr_device_button_check: () => true,
     scr_menu_setting_reset: () => ctx.resetRequested, scr_menu_setting_reset_did_apply: () => { ctx.resetApplied = true; },
     draw_menu_default_badge: () => { ctx.defaultBadge = true; ctx.badgeAlignment = [ctx.halign, ctx.valign]; }, scr_set_default_option_description: () => {}
   };
@@ -270,7 +271,7 @@ test('real reset routing handles a port reset click, Delete and controller short
     assert.ok(match, `${name} exists`);
     return match[0];
   }
-  const ctx = {
+  const ctx = { scr_device_native_enabled: () => false,
     global: {controls_used_for_navigation: 'mouse', default_text_size: 1, player_slot: [0, -1]},
     menu: 'controller_details_0', menu_delay: 0, menu_joystick_delay: 0, menu_cursor_y_position: 0,
     can_navigate_settings_sidebar: false, key_left: false, key_right: false,
@@ -294,8 +295,8 @@ test('real reset routing handles a port reset click, Delete and controller short
     draw_menu_default_badge: () => {}, scr_set_default_option_description: () => {},
     scr_menu_cursor_frame: () => 0, keyboard_check: () => false,
     keyboard_check_pressed: key => key === ctx.vk_delete && ctx.deletePressed,
-    gamepad_button_check: () => false, gamepad_is_connected: () => ctx.connected,
-    gamepad_button_check_pressed: (slot, button) => ctx.connected && ctx.face4Pressed && slot === 4 && button === ctx.gp_face4
+    scr_device_button_check: () => false, scr_device_is_connected: () => ctx.connected,
+    scr_device_button_check_pressed: (slot, button) => ctx.connected && ctx.face4Pressed && slot === 4 && button === ctx.gp_face4
   };
   ctx.self = ctx;
   ctx.variable_instance_exists = (object, key) => Object.hasOwn(ctx, key);
@@ -334,4 +335,34 @@ test('real reset routing handles a port reset click, Delete and controller short
   ctx.menu = 'controller_details_0';
   ctx.scr_menu_setting_reset_input(1);
   assert.equal(draw(2), 0, 'the connected controller shortcut applies Automatic to its focused row');
+});
+
+
+test('four-seat native details show pending and disconnected joined reservations', () => {
+  const { ctx } = harness({ native: true, eight: false, family: 2,
+    connected: [0], ports: {1: 0, 2: 4}, active: {1: true, 2: true}, live: {1: false} });
+  const rows = Array.from(ctx.scr_multiplayer_reported_ports());
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].player, 1);
+  assert.equal(rows[0].reserved, true);
+  assert.equal(rows[1].port, 4);
+  assert.equal(rows[1].player, 2);
+  assert.equal(rows[1].connected, false);
+  assert.equal(rows[1].reserved, true);
+});
+
+
+test('native details show a rejected device without making it assignable', () => {
+  const { ctx, lines, selectors } = harness({ native: true, eight: false, family: 2, reported: [3] });
+  ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
+  assert.match(lines.join(' ').replace(/\n/g, ' '), /Controller 3 - Not used: controller source could not be verified/);
+  assert.equal(selectors.length, 0);
+});
+
+
+test('shows the reported native source rejection reason', () => {
+  const { ctx, lines } = harness({native: true, reported: [0]});
+  ctx.scr_device_reported_reason = () => 'A controller source is unknown or virtual';
+  ctx.scr_option_multiplayer_controller_details(420, 960, 0, 0);
+  assert.match(lines.join('\n').replace(/\n/g, ' '), /A controller source is unknown or virtual/);
 });

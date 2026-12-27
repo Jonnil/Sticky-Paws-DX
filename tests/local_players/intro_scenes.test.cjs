@@ -75,11 +75,11 @@ function runRoomReturn({scene = 'cake_stolen', selected = false, connected = tru
   const state = {player: 1, controller_connected: hadPad, spawned_from_checkpoint: checkpoint,
     intro_animation: scene, scene_departure_pending: false,
     global: {max_players: 8, player_slot: [0, 0], player_can_play: [false, selected]},
-    gamepad_is_connected: () => connected, instance_destroy: () => { state.destroyed = true; }};
+    scr_device_is_connected: () => connected, instance_destroy: () => { state.destroyed = true; }};
   const end = returnSource.indexOf('#endregion');
   const region = returnSource.slice(0, end).replace(/\r\n/g, '\n').replace(/^#region.*$/gm, '').replace(/\bexit;/g, 'return;')
-    .replace('if (player == i && controller_connected && !gamepad_is_connected(global.player_slot[i]))\n\t|| (player == i && !global.player_can_play[i])',
-      'if ((player == i && controller_connected && !gamepad_is_connected(global.player_slot[i])) || (player == i && !global.player_can_play[i]))');
+    .replace('if (player == i && controller_connected && !scr_device_is_connected(global.player_slot[i]))\n\t|| (player == i && !global.player_can_play[i])',
+      'if ((player == i && controller_connected && !scr_device_is_connected(global.player_slot[i])) || (player == i && !global.player_can_play[i]))');
   vm.runInNewContext('(function () {\n' + region + '\n})();', state);
   return state;
 }

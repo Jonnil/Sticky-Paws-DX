@@ -14,7 +14,7 @@ function scr_check_network_connection(connect_mode, allow_account_prompt = false
 
 		/* If holding down the shift key or gamepad select is pressed, force the network check to succeed */
 		if (keyboard_check(vk_shift)
-		|| gamepad_button_check(global.player_slot[1], gp_select))
+		|| scr_device_button_check(global.player_slot[1], gp_select))
 		{
 			debug_state = true;
 			global.online_token_validated = true;

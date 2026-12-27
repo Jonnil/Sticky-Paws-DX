@@ -60,7 +60,7 @@ function scr_remapping_keyboard()
 	}
 	else
 	if (keyboard_check_pressed(vk_escape))
-	|| (gamepad_button_check(global.player_slot[remapping_player + 1], gp_start))
+	|| (scr_device_button_check(global.player_slot[remapping_player + 1], gp_start))
 	{
 		last_key = noone;
 		can_remap_key = true;

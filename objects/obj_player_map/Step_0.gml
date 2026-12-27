@@ -44,7 +44,7 @@ pause_from_unfocus ||
 
 for (var i = 1; i <= global.max_players; i++)
 {
-	if (gamepad_button_check_pressed(global.player_slot[i], gp_select) || gamepad_button_check_pressed(global.player_slot[i], gp_start))
+	if (scr_device_button_check_pressed(global.player_slot[i], gp_select) || scr_device_button_check_pressed(global.player_slot[i], gp_start))
 	{
 		pause_condition_met = true;
 		global.pause_player = i - 1;

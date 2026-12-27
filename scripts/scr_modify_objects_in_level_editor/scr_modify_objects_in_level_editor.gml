@@ -8,7 +8,7 @@ function scr_modify_objects_in_level_editor()
 	|| (instance_exists(obj_leveleditor))
 	&& (obj_leveleditor.key_accept_released)
 	|| (instance_exists(obj_leveleditor))
-	&& (gamepad_button_check_released(global.player_slot[1], obj_leveleditor.button_draw))
+	&& (scr_device_button_check_released(global.player_slot[1], obj_leveleditor.button_draw))
 	{
 		if (!dragged_from_original_place)
 		&& (!placed_for_the_first_time)

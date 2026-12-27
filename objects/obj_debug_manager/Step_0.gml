@@ -38,10 +38,10 @@ if (global.local_players_experiment)
 			"LB", "RB", "LT", "RT", "Up", "Down", "Left", "Right"];
 		for (var port = 0; port < 12; port++)
 		{
-			if (!gamepad_is_connected(port)) continue;
+			if (!scr_device_is_connected(port)) continue;
 			for (var button = 0; button < array_length(buttons); button++)
 			{
-				if (gamepad_button_check_pressed(port, buttons[button]))
+				if (scr_device_button_check_pressed(port, buttons[button]))
 					local_player_last_button[port] = button_names[button];
 			}
 		}

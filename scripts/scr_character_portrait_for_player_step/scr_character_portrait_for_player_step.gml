@@ -109,8 +109,8 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				#region /* Player key left Skin */
 				if (keyboard_check_pressed(player_key_left))
 				|| (keyboard_check_pressed(player_key2_left))
-				|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padl))
-				|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
+				|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padl))
+				|| (scr_device_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
 				|| (scr_character_select_arrow_hovered(what_player, skin_y, -1))
 				&& (mouse_check_button_released(mb_left))
 				&& (global.controls_used_for_navigation == "mouse")
@@ -140,8 +140,8 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				#region /* Player key right Skin */
 				if (keyboard_check_pressed(player_key_right))
 				|| (keyboard_check_pressed(player_key2_right))
-				|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padr))
-				|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
+				|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padr))
+				|| (scr_device_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
 				|| (scr_character_select_arrow_hovered(what_player, skin_y, 1))
 				&& (mouse_check_button_released(mb_left))
 				&& (global.controls_used_for_navigation == "mouse")
@@ -190,8 +190,8 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				#region /* Player key left Voice Pack */
 				if (keyboard_check_pressed(player_key_left))
 				|| (keyboard_check_pressed(player_key2_left))
-				|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padl))
-				|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
+				|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padl))
+				|| (scr_device_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
 				|| (scr_character_select_arrow_hovered(what_player, voicepack_y, -1))
 				&& (mouse_check_button_released(mb_left))
 				&& (global.controls_used_for_navigation == "mouse")
@@ -218,8 +218,8 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				#region /* Player key right Voice Pack */
 				if (keyboard_check_pressed(player_key_right))
 				|| (keyboard_check_pressed(player_key2_right))
-				|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padr))
-				|| (gamepad_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
+				|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padr))
+				|| (scr_device_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
 				|| (scr_character_select_arrow_hovered(what_player, voicepack_y, 1))
 				&& (mouse_check_button_released(mb_left))
 				&& (global.controls_used_for_navigation == "mouse")
@@ -258,7 +258,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 			if (player_accept_selection[what_player] == 0)
 			&& (menu_delay == 0 && menu_joystick_delay == 0)
 			{
-				if (gamepad_button_check_pressed(global.player_slot[what_player], player_gamepad_button_back))
+				if (scr_device_button_check_pressed(global.player_slot[what_player], player_gamepad_button_back))
 				|| (keyboard_check_pressed(ord("X")))
 				|| (mouse_check_button_released(mb_right))
 				|| (mouse_check_button_released(mb_side1))
@@ -276,7 +276,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		if (player_accept_selection[what_player] == 0)
 		&& (menu_delay == 0 && menu_joystick_delay == 0)
 		{
-			if (gamepad_button_check_pressed(global.player_slot[what_player], player_gamepad_button_back))
+			if (scr_device_button_check_pressed(global.player_slot[what_player], player_gamepad_button_back))
 			|| (keyboard_check_pressed(global.player_[inp.key][what_player][1][action.back]))
 			|| (keyboard_check_pressed(global.player_[inp.key][what_player][2][action.back]))
 			{
@@ -347,8 +347,8 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		#region /* Player key up Skin or Voicepack */
 		if (keyboard_check_pressed(player_key_up))
 		|| (keyboard_check_pressed(player_key2_up))
-		|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padu))
-		|| (gamepad_axis_value(global.player_slot[what_player], gp_axislv) < -0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padu))
+		|| (scr_device_axis_value(global.player_slot[what_player], gp_axislv) < -0.3)
 		{
 			if (menu_delay == 0 && menu_joystick_delay == 0 && menu_specific_joystick_delay[what_player] == 0)
 			{
@@ -402,8 +402,8 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		#region /* Player key down Skin or Voicepack */
 		if (keyboard_check_pressed(player_key_down))
 		|| (keyboard_check_pressed(player_key2_down))
-		|| (gamepad_button_check_pressed(global.player_slot[what_player], gp_padd))
-		|| (gamepad_axis_value(global.player_slot[what_player], gp_axislv) > +0.3)
+		|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padd))
+		|| (scr_device_axis_value(global.player_slot[what_player], gp_axislv) > +0.3)
 		{
 			if (menu_delay == 0 && menu_joystick_delay == 0 && menu_specific_joystick_delay[what_player] == 0)
 			&& (player_accept_selection[what_player] == 0)
@@ -464,7 +464,7 @@ function scr_character_select_layout()
 		var has_keyboard_join = global.enable_keyboard_and_mouse_settings && ((key1 > 0 && key1 <= 255) || (key2 > 0 && key2 <= 255));
 		character_select_visible[p] = global.character_select_show_all_slots || p == 1
 			|| player_accept_selection[p] >= 0 || player_automatically_join[p]
-			|| (global.player_slot[p] >= 0 && gamepad_is_connected(global.player_slot[p])) || has_keyboard_join;
+			|| (global.player_slot[p] >= 0 && scr_device_is_connected(global.player_slot[p])) || has_keyboard_join;
 		if (character_select_visible[p]) character_select_visible_count++;
 	}
 	var gui_width = display_get_gui_width();

@@ -147,12 +147,12 @@ function manualRouter() {
   const connected = Array(12).fill(false), ids = Array(12).fill('');
   const globals = { max_players: 8, local_players_experiment: true,
     player_can_play: Array(9).fill(false), player_slot: Array(9).fill(-1) };
-  const ctx = { global: globals, os_windows: 1, os_type: 1,
+  const ctx = { scr_device_native_enabled: () => false, global: globals, os_windows: 1, os_type: 1,
     variable_global_exists: name => Object.hasOwn(globals, name),
     variable_struct_exists: (obj, key) => Object.hasOwn(obj, key),
     array_length: a => a.length, array_create: (n, v) => Array(n).fill(v),
-    window_has_focus: () => true, gamepad_is_connected: p => connected[p],
-    gamepad_get_guid: p => ids[p], string_length: s => s.length };
+    window_has_focus: () => true, scr_device_is_connected: p => connected[p],
+    scr_device_get_guid: p => ids[p], string_length: s => s.length };
   vm.runInNewContext('function scr_windows_get_player_port_preference' + api, ctx);
   const state = { family: 1, ports: Array(9).fill(-1), preferences: Array(9).fill(-1),
     owners: Array(9).fill(''), live: Array(9).fill(false), waiting: Array(9).fill(false),
@@ -294,8 +294,8 @@ test('automatic family switches restore inactive per-port choices safely', () =>
     'gp_axislh','gp_axislv','gp_axisrh','gp_axisrv'];
   constants.forEach((name, i) => { ctx[name] = i; });
   const held = Array.from({length: 12}, () => new Set());
-  Object.assign(ctx, { gamepad_set_axis_deadzone: () => {}, gamepad_button_check: (p, b) => held[p].has(b),
-    gamepad_axis_value: () => 0, abs: Math.abs, room: 0, rm_pause: 1,
+  Object.assign(ctx, { scr_device_set_axis_deadzone: () => {}, scr_device_button_check: (p, b) => held[p].has(b),
+    scr_device_axis_value: () => 0, abs: Math.abs, room: 0, rm_pause: 1,
     show_debug_message: () => {}, set_controller_sprites_to_use: () => {}, string: String });
   globals.pause = false;
   vm.runInNewContext(marked, ctx);
@@ -339,8 +339,8 @@ function fullRoutingFixture() {
     'gp_axislh','gp_axislv','gp_axisrh','gp_axisrv'];
   constants.forEach((name, i) => { f.ctx[name] = i; });
   f.held = Array.from({length: 12}, () => new Set()); f.focused = true;
-  Object.assign(f.ctx, { window_has_focus: () => f.focused, gamepad_set_axis_deadzone: () => {},
-    gamepad_button_check: (p, b) => f.held[p].has(b), gamepad_axis_value: () => 0, abs: Math.abs,
+  Object.assign(f.ctx, { window_has_focus: () => f.focused, scr_device_set_axis_deadzone: () => {},
+    scr_device_button_check: (p, b) => f.held[p].has(b), scr_device_axis_value: () => 0, abs: Math.abs,
     room: 0, rm_pause: 1, show_debug_message: () => {}, set_controller_sprites_to_use: () => {}, string: String });
   f.globals.pause = false;
   vm.runInNewContext(marked, f.ctx);
@@ -375,4 +375,135 @@ test('focus loss invalidates remembered continuity and fresh neutral wait', () =
   assert.equal(f.state.family, 1); assert.equal(f.globals.player_slot[2], -1);
   f.held[4].add(f.ctx.gp_start); f.tick(); f.held[4].delete(f.ctx.gp_start); f.tick();
   assert.equal(f.globals.player_slot[2], 4);
+});
+
+test('native facade fails closed and snapshots independent synthetic devices once per frame', () => {
+  const facade = source.slice(source.indexOf('/* Prototype input facade.'));
+  const names = ['gp_face1','gp_face2','gp_face3','gp_face4','gp_shoulderl','gp_shoulderr',
+    'gp_shoulderlb','gp_shoulderrb','gp_select','gp_start','gp_stickl','gp_stickr',
+    'gp_padu','gp_padd','gp_padl','gp_padr','gp_axislh','gp_axislv','gp_axisrh','gp_axisrv'];
+  const g = {}, buttons = Array.from({length: 2}, () => Array(16).fill(0));
+  const ids = ['a'.repeat(64), 'b'.repeat(64)]; let focus = true, axis = 0;
+  const backend = { active: true, refresh: () => {}, device_count: () => 2,
+    device_connected: () => true, device_id: p => ids[p], device_button: (p, b) => buttons[p][b],
+    device_axis: () => axis, device_name: p => 'Pad ' + p, device_rumble: () => {} };
+  const globals = {local_gamepad_backend: backend};
+  const ctx = { global: globals, os_type: 1, os_windows: 1, min: Math.min, abs: Math.abs,
+    clamp: (x,lo,hi) => Math.min(hi,Math.max(lo,x)), sign: Math.sign,
+    is_struct: x => typeof x === 'object' && x !== null, is_undefined: x => x === undefined,
+    window_has_focus: () => focus, variable_global_exists: x => Object.hasOwn(globals,x),
+    variable_struct_exists: (o,x) => Object.hasOwn(o,x), array_length: a => a.length,
+    array_create: (n,v) => Array(n).fill(v), array_push: (a,v) => a.push(v), string_length: s => s.length };
+  names.forEach((name, i) => { ctx[name] = i + 100; });
+  vm.runInNewContext(facade, ctx);
+  ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_get_device_count(), 0, 'missing source proof exposes no devices');
+  backend.is_source_unique = () => -1; ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_is_connected(0), false, 'unknown source status is not proof');
+  backend.is_source_unique = () => true; // synthetic proof only
+  ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_is_connected(0), true);
+  assert.equal(ctx.scr_device_is_connected(1), true);
+  const masks = [], sequence = [];
+  backend.set_reserved_slots = mask => { masks.push(mask); sequence.push('reserve'); };
+  backend.refresh = () => sequence.push('refresh');
+  globals.local_player_router = { ports: [-1, 2, -1, 5, 5] };
+  ctx.scr_device_snapshot_update();
+  assert.equal(masks.at(-1), (1 << 2) | (1 << 5), 'all assigned seats protect their ports, without double counting');
+  assert.deepEqual(sequence, ['reserve', 'refresh'], 'reservations reach the bridge before slot promotion');
+  backend.device_label = () => 78; assert.equal(ctx.scr_device_shape_prompts(0), true);
+  backend.device_label = () => 7; assert.equal(ctx.scr_device_shape_prompts(0), false);
+  backend.device_label = () => 25; assert.equal(ctx.scr_device_shape_prompts(1), false, 'generic PowerA labels cannot prove Nintendo glyphs');
+  ctx.scr_device_set_axis_deadzone(0, 0.2); axis = 0.5; ctx.scr_device_snapshot_update();
+  assert.ok(Math.abs(ctx.scr_device_axis_value(0, ctx.gp_axislh) - 0.375) < 1e-10);
+  ctx.scr_device_set_axis_deadzone(0, 0.5); axis = 0.4;
+  focus = false; ctx.scr_device_snapshot_update(); focus = true; ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_snapshot(0).armed, true, 'deadzone drift does not prevent neutral arming');
+  assert.equal(ctx.scr_device_axis_value(0, ctx.gp_axislh), 0);
+  axis = 0; ctx.scr_device_snapshot_update();
+  buttons[0][0] = buttons[1][0] = 1; ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_button_check_pressed(0, ctx.gp_face1), true);
+  assert.equal(ctx.scr_device_button_check_pressed(1, ctx.gp_face1), true);
+  ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_button_check_pressed(0, ctx.gp_face1), false);
+  focus = false; ctx.scr_device_snapshot_update(); focus = true; ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_button_check(0, ctx.gp_face1), false, 'held input suppressed after focus returns');
+  buttons[0][0] = buttons[1][0] = 0; ctx.scr_device_snapshot_update();
+  buttons[0][0] = 1; ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_button_check_pressed(0, ctx.gp_face1), true);
+  ids[1] = ids[0]; ctx.scr_device_snapshot_update();
+  assert.equal(ctx.scr_device_is_connected(0), false, 'duplicate source identity fails closed');
+  assert.equal(ctx.scr_device_is_connected(1), false);
+});
+
+test('native synthetic source identities permit manual mixed slots without displacing joined seats', () => {
+  const { ctx, state, globals, connected, ids } = manualRouter();
+  ctx.scr_device_native_enabled = () => true;
+  globals.local_players_experiment = false; globals.max_players = 4;
+  state.family = 2;
+  connected[0] = connected[4] = true;
+  ids[0] = 'a'.repeat(64); ids[4] = 'b'.repeat(64);
+  state.ports[1] = 0; state.owners[1] = ids[0]; state.live[1] = true;
+  globals.player_can_play[1] = true;
+  assert.equal(ctx.scr_windows_set_player_port(1, 0), true);
+  assert.equal(globals.local_player_router, state, 'four-seat native router remains active');
+  const guid = Array(12).fill(''); guid[0] = ids[0]; guid[4] = ids[4];
+  route(state, globals.player_can_play, connected, guid, Array(12).fill(false), Array(12).fill(true), 0, 12);
+  assert.equal(state.output[1], 0);
+  assert.equal(ctx.scr_windows_set_player_port(2, 4), true);
+  assert.equal(globals.local_player_router, state, 'second choice preserves the same router');
+  assert.equal(state.ports[1], 0);
+  assert.equal(state.ports[2], 4);
+  assert.equal(state.owners[2], ids[4]);
+  assert.equal(ctx.scr_windows_set_player_port(2, 0), false);
+  assert.equal(state.ports[1], 0);
+  route(state, globals.player_can_play, connected, guid, Array(12).fill(false), Array(12).fill(true), 0, 12);
+  assert.deepEqual(Array.from(state.output).slice(1, 3), [0, 4]);
+});
+
+test('four-seat native full routing retains manual assignments through later ticks and disconnect', () => {
+  const f = fullRoutingFixture();
+  f.ctx.scr_device_native_enabled = () => true;
+  f.globals.max_players = 4; f.globals.local_players_experiment = false;
+  f.connected[0] = f.connected[4] = true;
+  f.ids[0] = 'a'.repeat(64); f.ids[4] = 'b'.repeat(64);
+  f.tick();
+  assert.equal(f.state.family, 2);
+  f.globals.player_can_play[1] = f.globals.player_can_play[2] = true;
+  assert.equal(f.ctx.scr_windows_set_port_player(0, 1), true);
+  assert.equal(f.ctx.scr_windows_set_port_player(4, 2), true);
+  f.tick();
+  assert.deepEqual(Array.from(f.globals.player_slot).slice(1, 3), [0, 4]);
+  assert.equal(f.state.port_preferences[0], 1); assert.equal(f.state.port_preferences[4], 2);
+  f.connected[0] = false; f.tick();
+  assert.deepEqual(Array.from(f.globals.player_slot).slice(1, 3), [-1, 4]);
+  f.connected[0] = true; f.tick();
+  assert.deepEqual(Array.from(f.globals.player_slot).slice(1, 3), [-1, 4]);
+  f.held[0].add(f.ctx.gp_start); f.tick(); f.held[0].delete(f.ctx.gp_start); f.tick();
+  assert.deepEqual(Array.from(f.globals.player_slot).slice(1, 3), [0, 4]);
+});
+
+test('native prototype chooses backend once at startup and keeps runner on initialization failure', () => {
+  const facade = source.slice(source.indexOf('/* Prototype input facade.'));
+  let init = 0, calls = 0;
+  const globals = {};
+  const ctx = { global: globals, os_type: 1, os_windows: 1, os_browser: 0, browser_not_a_browser: 0,
+    variable_global_exists: x => Object.hasOwn(globals,x), variable_struct_exists: (o,x) => Object.hasOwn(o,x),
+    is_struct: x => typeof x === 'object' && x !== null,
+    sp_gameinput_init: () => { calls++; return init; } };
+  vm.runInNewContext(facade, ctx);
+  ctx.os_type = 2;
+  assert.equal(ctx.scr_device_start_native_prototype(), false);
+  assert.equal(calls, 0, 'non-Windows never loads the native backend');
+  delete globals.local_gamepad_backend_startup_attempted;
+  ctx.os_type = 1;
+  assert.equal(ctx.scr_device_start_native_prototype(), false);
+  assert.equal(ctx.scr_device_native_enabled(), false);
+  init = 1;
+  assert.equal(ctx.scr_device_start_native_prototype(), false, 'backend does not change during the session');
+  assert.equal(calls, 1);
+  delete globals.local_gamepad_backend_startup_attempted;
+  assert.equal(ctx.scr_device_start_native_prototype(), true, 'a fresh startup may use a working backend');
+  assert.equal(ctx.scr_device_native_enabled(), true);
+  assert.equal(calls, 2);
 });

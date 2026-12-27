@@ -5102,12 +5102,12 @@ function scr_control_player_device_text(_player)
 {
 	var _port = scr_controller_player_port(_player);
 	/* Windows runner ports can be sparse, including DirectInput ports 4-11. */
-	var _port_limit = gamepad_get_device_count();
+	var _port_limit = scr_device_get_device_count();
 	if (os_type == os_windows) _port_limit = max(12, _port_limit);
 	var _status = l10n_text("Not assigned");
-	if (_port >= 0 && _port < _port_limit && gamepad_is_connected(_port))
+	if (_port >= 0 && _port < _port_limit && scr_device_is_connected(_port))
 	{
-		var _description = string(gamepad_get_description(_port));
+		var _description = string(scr_device_get_description(_port));
 		if (_description == "") _description = l10n_text("Controller");
 		_status = _description + " (" + l10n_text("Port") + " " + string(_port) + ")";
 	}
@@ -5120,11 +5120,11 @@ function scr_control_player_device_text(_player)
 			if (_player < array_length(_router.ports) && _router.ports[_player] >= 0)
 			{
 				var _reserved_port = _router.ports[_player];
-				if (_reserved_port >= _port_limit || !gamepad_is_connected(_reserved_port))
+				if (_reserved_port >= _port_limit || !scr_device_is_connected(_reserved_port))
 					_status = l10n_text("Disconnected");
 				else
 				{
-					var _reserved_description = string(gamepad_get_description(_reserved_port));
+					var _reserved_description = string(scr_device_get_description(_reserved_port));
 					if (_reserved_description == "") _reserved_description = l10n_text("Controller");
 					_status = _reserved_description + " (" + l10n_text("Port") + " " + string(_reserved_port)
 						+ ") - " + l10n_text("Release and press Start to reconnect");
