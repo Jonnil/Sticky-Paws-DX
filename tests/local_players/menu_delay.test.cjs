@@ -14,8 +14,8 @@ function setup() {
     menu_delay: 1, menu_joystick_delay: 0,
     key_up: false, key_down: false, key_left: false, key_right: false,
     gp_axislh: 0, gp_axislv: 1, gp_axisrv: 2,
-    gamepad_is_connected: port => connected.has(port),
-    gamepad_axis_value: (port, axis) => axes.get(`${port}:${axis}`) || 0,
+    scr_device_is_connected: port => connected.has(port),
+    scr_device_axis_value: (port, axis) => axes.get(`${port}:${axis}`) || 0,
     abs: Math.abs, clamp: (v, min, max) => Math.min(max, Math.max(min, v)),
     keyboard_check: () => false, ord: s => s.charCodeAt(0)
   };

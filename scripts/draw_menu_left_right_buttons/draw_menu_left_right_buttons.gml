@@ -135,7 +135,7 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 				&& (!open_dropdown)
 				{
 					if (lrb_allow_fast_increment && !can_navigate_settings_sidebar
-					&& (keyboard_check(vk_control) || gamepad_button_check(global.player_slot[1], gp_face3)))
+					&& (keyboard_check(vk_control) || scr_device_button_check(global.player_slot[1], gp_face3)))
 					{
 						menu_delay = 3;
 						lrb_variable -= (scale_increment * 10);
@@ -162,7 +162,7 @@ function draw_menu_left_right_buttons(lrb_x, lrb_y, lrb_right_arrow_x, lrb_text,
 			if (lrb_variable < max_value)
 			{
 				if (lrb_allow_fast_increment && !can_navigate_settings_sidebar
-				&& (keyboard_check(vk_control) || gamepad_button_check(global.player_slot[1], gp_face3)))
+				&& (keyboard_check(vk_control) || scr_device_button_check(global.player_slot[1], gp_face3)))
 				{
 					menu_delay = 3;
 					lrb_variable += (scale_increment * 10);

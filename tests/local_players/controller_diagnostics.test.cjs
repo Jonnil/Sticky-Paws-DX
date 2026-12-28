@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../objects/obj_debug_manager/Draw_64.gml'), 'utf8');
 const branch = source.slice(source.indexOf('if (global.local_players_experiment && local_player_overlay)'));
-function overlay({ ports = [], live = [], waiting = [], connected = [], focused = true, router = true, width = 960, description = p => 'Pad ' + p, family = 1 } = {}) {
+function overlay({ ports = [], live = [], waiting = [], connected = [], focused = true, router = true, width = 960, description = p => 'Pad ' + p, family = 1, native = false, reported = [] } = {}) {
   const lines = [];
   const state = { family, ports: Array(9).fill(-1), live: Array(9).fill(false), waiting: Array(9).fill(false) };
   Object.assign(state.ports, ports); Object.assign(state.live, live); Object.assign(state.waiting, waiting);
@@ -17,7 +17,9 @@ function overlay({ ports = [], live = [], waiting = [], connected = [], focused 
     obj_player: 1, c_black: 0, c_white: 1, fa_left: 0, fa_top: 0, min: Math.min, max: Math.max,
     display_get_gui_width: () => width, display_get_gui_height: () => 540,
     variable_global_exists: key => Object.hasOwn(global, key), is_undefined: x => x === undefined,
-    gamepad_is_connected: p => connected.includes(p), gamepad_get_description: description,
+    scr_device_is_connected: p => connected.includes(p), scr_device_get_description: description,
+    scr_device_native_enabled: () => native, scr_device_is_reported: p => reported.includes(p),
+    scr_device_reported_reason: () => 'A controller source is unknown or virtual',
     instance_number: () => 2, string: String, string_length: s => s.length, string_width: s => s.length * 8, string_copy: (s, i, n) => s.slice(i - 1, i - 1 + n),
     window_has_focus: () => focused, draw_text: (x, y, text) => lines.push(text),
     draw_rectangle: () => {}, draw_set_font: () => {}, draw_set_alpha: () => {}, draw_set_color: () => {},
@@ -66,8 +68,8 @@ test('records XInput and DirectInput button activity only while focused', () => 
   const body = step.slice(step.indexOf('if (global.local_players_experiment)'), step.indexOf('scr_screenshot_step();'));
   const ctx = { global: { local_players_experiment: true }, local_player_overlay: true,
     local_player_last_button: Array(12).fill(''), vk_f8: -1, keyboard_check_pressed: () => false,
-    window_has_focus: () => true, gamepad_is_connected: p => p === 0 || p === 7,
-    gamepad_button_check_pressed: (p, b) => (p === 0 || p === 7) && b === 0,
+    window_has_focus: () => true, scr_device_is_connected: p => p === 0 || p === 7,
+    scr_device_button_check_pressed: (p, b) => (p === 0 || p === 7) && b === 0,
     array_length: a => a.length };
   const names = ['gp_face1', 'gp_face2', 'gp_face3', 'gp_face4', 'gp_start', 'gp_select',
     'gp_shoulderl', 'gp_shoulderr', 'gp_shoulderlb', 'gp_shoulderrb', 'gp_padu', 'gp_padd', 'gp_padl', 'gp_padr'];
@@ -78,4 +80,10 @@ test('records XInput and DirectInput button activity only while focused', () => 
   ctx.local_player_last_button.fill(''); ctx.window_has_focus = () => false;
   vm.runInNewContext(body, ctx);
   assert.ok(ctx.local_player_last_button.every(x => x === ''));
+});
+
+
+test('native diagnostic displays the reason a reported controller is unavailable', () => {
+  const text = overlay({ native: true, family: 2, reported: [3] }).join('\n');
+  assert.match(text, /Unavailable ports: 3: A controller source is unknown or virtual/);
 });

@@ -558,7 +558,7 @@ function scr_character_edit_menu_draw()
 
 		#region /* Navigate regular edit menu */
 		if (keyboard_check(ord("I"))
-		|| gamepad_axis_value(global.player_slot[1], gp_axisrv) < -0.3)
+		|| scr_device_axis_value(global.player_slot[1], gp_axisrv) < -0.3)
 		&& (menu_delay == 0 && menu_joystick_delay == 0)
 		{
 			menu_delay = 3;
@@ -596,7 +596,7 @@ function scr_character_edit_menu_draw()
 		}
 		else
 		if (keyboard_check(ord("K"))
-		|| gamepad_axis_value(global.player_slot[1], gp_axisrv) > +0.3)
+		|| scr_device_axis_value(global.player_slot[1], gp_axisrv) > +0.3)
 		&& (menu_delay == 0 && menu_joystick_delay == 0)
 		{
 			menu_delay = 3;

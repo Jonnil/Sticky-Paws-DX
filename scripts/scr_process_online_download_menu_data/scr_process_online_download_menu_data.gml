@@ -137,7 +137,7 @@ function scr_process_online_download_menu_data()
 	|| ((menu == "download_online_search_id")
 	&& (point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), 0, 42, 370, 84))
 	&& mouse_check_button_released(mb_left))
-	|| (gamepad_button_check_pressed(global.player_slot[1], gp_face4)))
+	|| (scr_device_button_check_pressed(global.player_slot[1], gp_face4)))
 	{
 		if (menu_delay == 0
 		&& menu_joystick_delay == 0)

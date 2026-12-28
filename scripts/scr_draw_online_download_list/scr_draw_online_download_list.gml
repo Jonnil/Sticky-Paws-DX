@@ -208,7 +208,7 @@ function scr_draw_online_download_menu_data()
 		}
 
 		#region /* Draw Gamepad Search Key */
-		if (gamepad_is_connected(global.player_slot[1])
+		if (scr_device_is_connected(global.player_slot[1])
 		&& (global.controls_used_for_navigation == "gamepad")
 		|| (global.always_show_gamepad_buttons))
 		{

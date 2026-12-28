@@ -57,10 +57,19 @@ if (global.local_players_experiment && local_player_overlay)
 	var family = is_undefined(router) ? -1 : router.family;
 	var ignored = "";
 	var unassigned = "";
+	var rejected = "";
 	for (var port = 0; port < 12; port++)
 	{
-		if (!gamepad_is_connected(port)) continue;
-		var in_family = (family == 0 && port < 4) || (family == 1 && port >= 4);
+		if (!scr_device_is_connected(port))
+		{
+			if (scr_device_native_enabled() && scr_device_is_reported(port))
+			{
+				var reason = scr_device_reported_reason(port);
+				rejected += (rejected == "" ? "" : "; ") + string(port) + (reason == "" ? "" : ": " + reason);
+			}
+			continue;
+		}
+		var in_family = family == 2 || (family == 0 && port < 4) || (family == 1 && port >= 4);
 		if (!in_family)
 		{
 			ignored += (ignored == "" ? "" : ", ") + string(port);
@@ -83,23 +92,25 @@ if (global.local_players_experiment && local_player_overlay)
 	draw_set_halign(fa_left);
 	draw_set_valign(fa_top);
 	draw_text(24, 16, fit_line("Local players | F8 to close | Instances: " + string(instance_number(obj_player)), fit_width));
-	draw_text(24, 16 + line_height, fit_line("Selected: " + (family == 0 ? "XInput" : (family == 1 ? "DirectInput" : "none")) + " | Ignored other ports: " + (ignored == "" ? "none" : ignored), fit_width));
+	draw_text(24, 16 + line_height, fit_line("Selected: " + (family == 0 ? "XInput" : (family == 1 ? "DirectInput" : (family == 2 ? "GameInput" : "none"))) + " | Ignored other ports: " + (ignored == "" ? "none" : ignored), fit_width));
 	for (var p = 1; p <= global.max_players; p++)
 	{
 		var port = is_undefined(router) ? -1 : router.ports[p];
 		var detail = "no controller assigned";
 		if (port >= 0 && port < 12)
 		{
-			if (!gamepad_is_connected(port)) detail = "port " + string(port) + " reserved, disconnected";
+			if (!scr_device_is_connected(port)) detail = "port " + string(port) + " reserved, disconnected";
 			else if (router.waiting[p]) detail = "port " + string(port) + " reserved, release Start";
 			else if (!router.live[p]) detail = "port " + string(port) + " reserved, release and tap Start";
-			else detail = "port " + string(port) + " | " + string_copy(gamepad_get_description(port), 1, 36)
+			else detail = "port " + string(port) + " | " + string_copy(scr_device_get_description(port), 1, 36)
 				+ " | last: " + local_player_last_button[port];
 		}
 		draw_text(24, 16 + line_height * (p + 1), fit_line("P" + string(p) + (global.player_can_play[p] ? " joined  " : " not joined  ") + detail, fit_width));
 	}
 	draw_text(24, 16 + line_height * (global.max_players + 2), fit_line("Unassigned selected-family ports: " + (unassigned == "" ? "none" : unassigned), fit_width));
-	draw_text(24, 16 + line_height * (global.max_players + 3), fit_line(window_has_focus() ? "Ports are not physical device identities." : "Window unfocused: controller state may be stale.", fit_width));
+	var footer = window_has_focus() ? "Ports are not physical device identities." : "Window unfocused: controller state may be stale.";
+	if (rejected != "") footer = "Unavailable ports: " + rejected;
+	draw_text(24, 16 + line_height * (global.max_players + 3), fit_line(footer, fit_width));
 	draw_set_halign(saved_halign);
 	draw_set_valign(saved_valign);
 	draw_set_color(saved_color);

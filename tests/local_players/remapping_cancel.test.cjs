@@ -16,8 +16,8 @@ function cancels(selected, pressed, connected = new Set([4, 5, 6, 7, 8, 9, 10, 1
   const context = {
     global: { max_players: 8, player_slot: seats, player_: { gp: bindings } },
     inp: { gp: 'gp' }, action: { back: 'back' }, remapping_player: selected - 1,
-    gamepad_is_connected: port => connected.has(port),
-    gamepad_button_check: (port, button) => pressed.has(`${port}:${button}`)
+    scr_device_is_connected: port => connected.has(port),
+    scr_device_button_check: (port, button) => pressed.has(`${port}:${button}`)
   };
   vm.runInNewContext(cancellationLoop, context);
   return context.force_back;

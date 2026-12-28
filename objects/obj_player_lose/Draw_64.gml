@@ -84,17 +84,17 @@ if (global.player_lives <= 0)
 				if ((left_key > 0 && keyboard_check_pressed(left_key))
 				|| (right_key > 0 && keyboard_check_pressed(right_key))) player_changes_choice = true;
 				if (accept_key > 0 && keyboard_check_pressed(accept_key)) player_accepts_choice = true;
-				if (player_port >= 0 && gamepad_is_connected(player_port))
+				if (player_port >= 0 && scr_device_is_connected(player_port))
 				{
 					var accept_button = global.player_[inp.gp][player_number][binding][action.accept];
-					if (accept_button != noone && gamepad_button_check_pressed(player_port, accept_button)) player_accepts_choice = true;
+					if (accept_button != noone && scr_device_button_check_pressed(player_port, accept_button)) player_accepts_choice = true;
 				}
 			}
-			if (player_port >= 0 && gamepad_is_connected(player_port))
+			if (player_port >= 0 && scr_device_is_connected(player_port))
 			{
-				if (gamepad_button_check_pressed(player_port, gp_padl)
-				|| gamepad_button_check_pressed(player_port, gp_padr)
-				|| abs(gamepad_axis_value(player_port, gp_axislh)) > 0.3) player_changes_choice = true;
+				if (scr_device_button_check_pressed(player_port, gp_padl)
+				|| scr_device_button_check_pressed(player_port, gp_padr)
+				|| abs(scr_device_axis_value(player_port, gp_axislh)) > 0.3) player_changes_choice = true;
 			}
 		}
 

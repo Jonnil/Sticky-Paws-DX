@@ -18,7 +18,7 @@ const gameOver = source('objects/obj_player_lose/Draw_64.gml');
 const gameOverStart = gameOver.indexOf('var player_changes_choice = false;');
 const gameOverEnd = gameOver.indexOf('\n\t\tif (player_changes_choice)', gameOverStart);
 assert.ok(gameOverStart >= 0 && gameOverEnd > gameOverStart);
-const evaluateGameOver = new Function('global', 'inp', 'action', 'noone', 'gp_padl', 'gp_padr', 'gp_axislh', 'scr_controller_player_port', 'keyboard_check_pressed', 'gamepad_is_connected', 'gamepad_button_check_pressed', 'gamepad_axis_value', 'abs', gameOver.slice(gameOverStart, gameOverEnd) + '\nreturn {player_changes_choice, player_accepts_choice};');
+const evaluateGameOver = new Function('global', 'inp', 'action', 'noone', 'gp_padl', 'gp_padr', 'gp_axislh', 'scr_controller_player_port', 'keyboard_check_pressed', 'scr_device_is_connected', 'scr_device_button_check_pressed', 'scr_device_axis_value', 'abs', gameOver.slice(gameOverStart, gameOverEnd) + '\nreturn {player_changes_choice, player_accepts_choice};');
 function gameOverInputs({keys = [], connected = [], buttons = [], axes = {}, ports = {}} = {}) {
   const global = {max_players: 8, player_: bindings};
   return evaluateGameOver(global, inp, actions, noone, 20, 21, 22,
@@ -47,7 +47,7 @@ const door = source('objects/obj_door/Draw_0.gml');
 const doorStart = door.indexOf('if (instance_exists(obj_player) && door_xscale > 0)');
 const doorEnd = door.indexOf('\n}\n#endregion', doorStart);
 assert.ok(doorStart >= 0 && doorEnd > doorStart);
-const evaluateDoor = new Function('global', 'inp', 'action', 'noone', 'instance_exists', 'instance_nearest', 'scr_controller_player_port', 'gamepad_is_connected', 'scr_draw_gamepad_buttons', 'draw_sprite_ext', 'spr_keyboard_keys', 'x', 'y', 'door_x', 'door_xscale', 'obj_player', 'c_white', door.slice(doorStart, doorEnd).replace(' exit;', ' return;'));
+const evaluateDoor = new Function('global', 'inp', 'action', 'noone', 'instance_exists', 'instance_nearest', 'scr_controller_player_port', 'scr_device_is_connected', 'scr_draw_gamepad_buttons', 'draw_sprite_ext', 'spr_keyboard_keys', 'x', 'y', 'door_x', 'door_xscale', 'obj_player', 'c_white', door.slice(doorStart, doorEnd).replace(' exit;', ' return;'));
 function doorPrompt({nearest = 8, present = true, connected = false, forceGamepad = false, port = nearest - 1} = {}) {
   let drawn = null;
   const global = {max_players: 8, player_: bindings, always_show_gamepad_buttons: forceGamepad, controls_used_for_navigation: 'gamepad'};
@@ -81,18 +81,18 @@ function block(text, start, end) {
   assert.ok(first >= 0 && last > first, `missing source block ${start}`);
   return text.slice(first, last);
 }
-const evaluateArtworkBack = new Function('global', 'inp', 'action', 'noone', 'vk_escape', 'scr_controller_player_port', 'keyboard_check_pressed', 'gamepad_is_connected', 'gamepad_button_check_pressed',
+const evaluateArtworkBack = new Function('global', 'inp', 'action', 'noone', 'vk_escape', 'scr_controller_player_port', 'keyboard_check_pressed', 'scr_device_is_connected', 'scr_device_button_check_pressed',
   block(artworkStep, 'var back_pressed =', '\nif (back_pressed)') + '\nreturn back_pressed;');
-const evaluateArtworkDirection = new Function('global', 'vk_left', 'vk_right', 'ord', 'gp_padl', 'gp_padr', 'gp_axislh', 'scr_controller_player_port', 'keyboard_check_pressed', 'gamepad_is_connected', 'gamepad_button_check_pressed', 'gamepad_axis_value',
+const evaluateArtworkDirection = new Function('global', 'vk_left', 'vk_right', 'ord', 'gp_padl', 'gp_padr', 'gp_axislh', 'scr_controller_player_port', 'keyboard_check_pressed', 'scr_device_is_connected', 'scr_device_button_check_pressed', 'scr_device_axis_value',
   block(artworkDraw, 'var key_left =', '#endregion /* Keyboard Controls END */') + '\nreturn {key_left, key_right};');
-const evaluateFolder = new Function('global', 'inp', 'action', 'noone', 'scr_controller_player_port', 'keyboard_check_pressed', 'gamepad_is_connected', 'gamepad_button_check',
+const evaluateFolder = new Function('global', 'inp', 'action', 'noone', 'scr_controller_player_port', 'keyboard_check_pressed', 'scr_device_is_connected', 'scr_device_button_check',
   block(folderStep, 'var gamepad_back =', '\nif (keyboard_check_pressed(ord("X")))') + '\nreturn {gamepad_back, gamepad_accept, keyboard_back, keyboard_accept};');
 const backRegion = artworkDraw.indexOf('#region /* Draw Back Key */');
 assert.ok(backRegion >= 0);
 const artworkBackPrompt = block(artworkDraw.slice(backRegion), 'if ((prompt_port >= 0', '#endregion /* Draw Back key END */');
-const evaluateArtworkPrompt = new Function('global', 'inp', 'action', 'noone', 'prompt_player', 'prompt_port', 'gamepad_is_connected', 'scr_draw_gamepad_buttons', 'draw_sprite_ext', 'spr_keyboard_keys', 'get_window_width', 'get_window_height', 'c_white', artworkBackPrompt);
+const evaluateArtworkPrompt = new Function('global', 'inp', 'action', 'noone', 'prompt_player', 'prompt_port', 'scr_device_is_connected', 'scr_draw_gamepad_buttons', 'draw_sprite_ext', 'spr_keyboard_keys', 'get_window_width', 'get_window_height', 'c_white', artworkBackPrompt);
 const promptSource = source('scripts/scr_draw_show_controls/scr_draw_show_controls.gml');
-const createPromptResolver = new Function('global', 'inp', 'action', 'noone', 'spr_keyboard_keys', 'scr_controller_player_port', 'gamepad_is_connected',
+const createPromptResolver = new Function('global', 'inp', 'action', 'noone', 'spr_keyboard_keys', 'scr_controller_player_port', 'scr_device_is_connected',
   block(promptSource, 'function scr_control_prompt_binding(', '/* Use each player\'s colors') + '\nreturn scr_control_prompt_binding;');
 const evaluateArtworkEntrance = new Function('what_player_navigate', 'action', 'x', 'y', 'is_undefined', 'scr_control_prompt_binding', 'scr_ability_draw_binding',
   block(artworkEntrance, 'var enter_binding =', '#endregion /* Draw Enter Gallery Key END */'));

@@ -79,11 +79,11 @@ function scr_draw_menu_search_id(what_kind_of_id = "level")
 				if (menu == "search_id_ok")
 				{
 					if (keyboard_check_pressed(vk_up))
-					|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-					|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+					|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+					|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 					|| (keyboard_check_pressed(vk_down))
-					|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padd))
-					|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) > +0.3)
+					|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padd))
+					|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) > +0.3)
 					{
 						menu_delay = 3;
 						can_navigate = true;
@@ -94,11 +94,11 @@ function scr_draw_menu_search_id(what_kind_of_id = "level")
 				if (menu == "search_id_cancel")
 				{
 					if (keyboard_check_pressed(vk_up))
-					|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padu))
-					|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
+					|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padu))
+					|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) < -0.3)
 					|| (keyboard_check_pressed(vk_down))
-					|| (gamepad_button_check_pressed(global.player_slot[fixed_player], gp_padd))
-					|| (gamepad_axis_value(global.player_slot[fixed_player], gp_axislv) > +0.3)
+					|| (scr_device_button_check_pressed(global.player_slot[fixed_player], gp_padd))
+					|| (scr_device_axis_value(global.player_slot[fixed_player], gp_axislv) > +0.3)
 					{
 						menu_delay = 3;
 						can_navigate = true;

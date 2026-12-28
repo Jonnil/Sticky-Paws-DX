@@ -96,14 +96,14 @@ function _joystick_axis(gp_btn, slot)
 		case JOYSTICK_VALUE.JOYRIGHT_DOWN:  axis = gp_axisrv; dir =  1; break;
 		default: return false;
 	}
-	var val = gamepad_axis_value(slot, axis);
+	var val = scr_device_axis_value(slot, axis);
 	return (dir == -1) ? (val < -0.3) : (val > 0.3);
 }
 
 function _gamepad_button(gp_btn, hold, slot)
 {
 	if (gp_btn == noone || slot < 0) return false;
-	static _gp_fns = [gamepad_button_check, gamepad_button_check_pressed, gamepad_button_check_released];
+	static _gp_fns = [scr_device_button_check, scr_device_button_check_pressed, scr_device_button_check_released];
 	return _gp_fns[clamp(hold, 0, 2)](slot, gp_btn);
 }
 

@@ -6,9 +6,9 @@ function scr_player_move_pause()
 		return;
 	}
 
-	var player_controller_is_connected = gamepad_is_connected(global.player_slot[player]);
+	var player_controller_is_connected = scr_device_is_connected(global.player_slot[player]);
 	var pause_from_controller = controller_connected && player_controller_is_connected
-		&& gamepad_button_check_pressed(global.player_slot[player], gp_start);
+		&& scr_device_button_check_pressed(global.player_slot[player], gp_start);
 	var pause_from_controller_loss = controller_connected && !player_controller_is_connected;
 	var pause_from_unfocus = scr_window_focus_options_available() && global.automatically_pause_when_window_is_unfocused && !window_has_focus();
 	var pause_condition =
@@ -84,7 +84,7 @@ function scr_player_move_pause()
 					for(var i = 1; i <= global.max_players; i += 1)
 					{
 						if (global.player_can_play[i]
-						&& gamepad_is_connected(global.player_slot[i]))
+						&& scr_device_is_connected(global.player_slot[i]))
 						{
 							global.pause_player = i - 1;
 							break;

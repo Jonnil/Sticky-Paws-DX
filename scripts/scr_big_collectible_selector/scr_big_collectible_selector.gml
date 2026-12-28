@@ -126,8 +126,8 @@ function scr_big_collectible_selector_step(state, model, left, top, width, heigh
 	if (scr_block_menu_input_for_network_request()) return -1;
 	var scroll_amount = state.pointer_inside ? layout.line_pitch * (mouse_wheel_down() - mouse_wheel_up()) : 0;
 	var page_amount = max(1, layout.visible_lines - 1) * layout.line_pitch;
-	if (keyboard_check_pressed(vk_pageup) || gamepad_button_check_pressed(global.player_slot[player], gp_shoulderlb)) scroll_amount -= page_amount;
-	if (keyboard_check_pressed(vk_pagedown) || gamepad_button_check_pressed(global.player_slot[player], gp_shoulderrb)) scroll_amount += page_amount;
+	if (keyboard_check_pressed(vk_pageup) || scr_device_button_check_pressed(global.player_slot[player], gp_shoulderlb)) scroll_amount -= page_amount;
+	if (keyboard_check_pressed(vk_pagedown) || scr_device_button_check_pressed(global.player_slot[player], gp_shoulderrb)) scroll_amount += page_amount;
 	if (scroll_amount != 0)
 	{
 		state.scroll = clamp(state.scroll + scroll_amount, 0, layout.max_scroll);
@@ -148,7 +148,7 @@ function scr_big_collectible_selector_step(state, model, left, top, width, heigh
 	var choice = -1;
 	if (!layout.can_choose_tier) return -1;
 	var cycle = allow_cycle
-		&& (keyboard_check_pressed(ord("T")) || gamepad_button_check_pressed(global.player_slot[player], gp_shoulderr));
+		&& (keyboard_check_pressed(ord("T")) || scr_device_button_check_pressed(global.player_slot[player], gp_shoulderr));
 	if (layout.footer_height > 0 && point_in_rectangle(pointer_x, pointer_y, left, layout.bottom, left + 52, layout.footer_bottom))
 	{
 		state.hover_cycle = true;

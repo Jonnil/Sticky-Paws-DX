@@ -6,13 +6,13 @@ function scr_gamepad_any_input(slot)
 	if (slot < 0) return false;
 	static axis_samples = {};
 	var slot_key = string(slot);
-	if (!gamepad_is_connected(slot))
+	if (!scr_device_is_connected(slot))
 	{
 		if (variable_struct_exists(axis_samples, slot_key)) variable_struct_remove(axis_samples, slot_key);
 		return false;
 	}
-	var axes = [gamepad_axis_value(slot, gp_axislh), gamepad_axis_value(slot, gp_axislv),
-		gamepad_axis_value(slot, gp_axisrh), gamepad_axis_value(slot, gp_axisrv)];
+	var axes = [scr_device_axis_value(slot, gp_axislh), scr_device_axis_value(slot, gp_axislv),
+		scr_device_axis_value(slot, gp_axisrh), scr_device_axis_value(slot, gp_axisrv)];
 	var previous_axes = variable_struct_exists(axis_samples, slot_key) ? variable_struct_get(axis_samples, slot_key) : [0, 0, 0, 0];
 	var stick_moved = false;
 	for (var axis = 0; axis < 4; axis++)
@@ -23,28 +23,28 @@ function scr_gamepad_any_input(slot)
 
 	if (
 		/* Face Buttons */
-		gamepad_button_check_pressed(slot, gp_face1) ||
-		gamepad_button_check_pressed(slot, gp_face2) ||
-		gamepad_button_check_pressed(slot, gp_face3) ||
-		gamepad_button_check_pressed(slot, gp_face4) ||
+		scr_device_button_check_pressed(slot, gp_face1) ||
+		scr_device_button_check_pressed(slot, gp_face2) ||
+		scr_device_button_check_pressed(slot, gp_face3) ||
+		scr_device_button_check_pressed(slot, gp_face4) ||
 
 		/* Bumpers & Triggers */
-		gamepad_button_check_pressed(slot, gp_shoulderl) ||
-		gamepad_button_check_pressed(slot, gp_shoulderr) ||
-		gamepad_button_check_pressed(slot, gp_shoulderlb) ||
-		gamepad_button_check_pressed(slot, gp_shoulderrb) ||
+		scr_device_button_check_pressed(slot, gp_shoulderl) ||
+		scr_device_button_check_pressed(slot, gp_shoulderr) ||
+		scr_device_button_check_pressed(slot, gp_shoulderlb) ||
+		scr_device_button_check_pressed(slot, gp_shoulderrb) ||
 
 		/* Sticks Pressed */
-		gamepad_button_check_pressed(slot, gp_stickl) ||
-		gamepad_button_check_pressed(slot, gp_stickr) ||
+		scr_device_button_check_pressed(slot, gp_stickl) ||
+		scr_device_button_check_pressed(slot, gp_stickr) ||
 
 		/* D‐pad & Start/Select */
-		gamepad_button_check_pressed(slot, gp_padu) ||
-		gamepad_button_check_pressed(slot, gp_padd) ||
-		gamepad_button_check_pressed(slot, gp_padl) ||
-		gamepad_button_check_pressed(slot, gp_padr) ||
-		gamepad_button_check_pressed(slot, gp_start) ||
-		gamepad_button_check_pressed(slot, gp_select) ||
+		scr_device_button_check_pressed(slot, gp_padu) ||
+		scr_device_button_check_pressed(slot, gp_padd) ||
+		scr_device_button_check_pressed(slot, gp_padl) ||
+		scr_device_button_check_pressed(slot, gp_padr) ||
+		scr_device_button_check_pressed(slot, gp_start) ||
+		scr_device_button_check_pressed(slot, gp_select) ||
 
 		/* Analog sticks moved beyond deadzone */
 		stick_moved

@@ -44,7 +44,7 @@ if (menu_delay == 0 && menu_joystick_delay == 0)
 && (!show_time_menu)
 {
 	/* UP */ if (keyboard_check_pressed(ord("I")))
-	|| (gamepad_button_check_pressed(global.player_slot[1], gp_padu))
+	|| (scr_device_button_check_pressed(global.player_slot[1], gp_padu))
 	{
 		menu_delay = 3;
 		if (level_editor_menu == ""){if (show_selected_menu){level_editor_menu = "select_object_menu";}else{if (!if_daily_build){level_editor_menu = "terrain";}else{level_editor_menu = "daily_build_standard";}}}else
@@ -66,7 +66,7 @@ if (menu_delay == 0 && menu_joystick_delay == 0)
 		if (level_editor_menu == "select_object_menu"){level_editor_menu = string(current_object_category);}
 	}
 	/* Left */ if (keyboard_check_pressed(ord("J")))
-	|| (gamepad_button_check_pressed(global.player_slot[1], gp_padl))
+	|| (scr_device_button_check_pressed(global.player_slot[1], gp_padl))
 	{
 		menu_delay = 3;
 		if (level_editor_menu == ""){level_editor_menu = "play";}else
@@ -94,7 +94,7 @@ if (menu_delay == 0 && menu_joystick_delay == 0)
 		if (level_editor_menu == "hard"){level_editor_menu = "normal";}
 	}
 	/* Down */ if (keyboard_check_pressed(ord("K")))
-	|| (gamepad_button_check_pressed(global.player_slot[1], gp_padd))
+	|| (scr_device_button_check_pressed(global.player_slot[1], gp_padd))
 	{
 		menu_delay = 3;
 		if (level_editor_menu == ""){level_editor_menu = "play";}else
@@ -117,7 +117,7 @@ if (menu_delay == 0 && menu_joystick_delay == 0)
 		if (level_editor_menu == "time")&&(!show_time_menu){level_editor_menu = scr_big_collectible_editor_brush_selected() ? "collectible_tier" : "play";}
 	}
 	/* Right */ if (keyboard_check_pressed(ord("L")))
-	|| (gamepad_button_check_pressed(global.player_slot[1], gp_padr))
+	|| (scr_device_button_check_pressed(global.player_slot[1], gp_padr))
 	{
 		menu_delay = 3;
 		if (level_editor_menu == ""){level_editor_menu = "help";}else
@@ -152,10 +152,10 @@ if (menu_delay == 0 && menu_joystick_delay == 0)
 		|| (key_left)
 		|| (key_down)
 		|| (key_right)
-		|| (gamepad_axis_value(global.player_slot[1], gp_axislh) < -0.3)
-		|| (gamepad_axis_value(global.player_slot[1], gp_axislh) > +0.3)
-		|| (gamepad_axis_value(global.player_slot[1], gp_axislv) < -0.3)
-		|| (gamepad_axis_value(global.player_slot[1], gp_axislv) > +0.3)
+		|| (scr_device_axis_value(global.player_slot[1], gp_axislh) < -0.3)
+		|| (scr_device_axis_value(global.player_slot[1], gp_axislh) > +0.3)
+		|| (scr_device_axis_value(global.player_slot[1], gp_axislv) < -0.3)
+		|| (scr_device_axis_value(global.player_slot[1], gp_axislv) > +0.3)
 		|| (global.controls_used_for_navigation == "mouse")
 		|| (pause)
 		{
@@ -302,8 +302,8 @@ if (!global.actually_play_edited_level)
 	|| (key_right_pressed)
 	{
 		if key_double_tap_timer <= 0
-		&& (gamepad_axis_value(global.player_slot[1], gp_axislh) == 0)
-		&& (gamepad_axis_value(global.player_slot[1], gp_axislv) == 0)
+		&& (scr_device_axis_value(global.player_slot[1], gp_axislh) == 0)
+		&& (scr_device_axis_value(global.player_slot[1], gp_axislv) == 0)
 		{
 			if (key_up_pressed)
 			{
@@ -327,8 +327,8 @@ if (!global.actually_play_edited_level)
 			key_double_tap_timer = 12; /* Set a time window for the double-tap */
 		}
 		else
-		if (gamepad_axis_value(global.player_slot[1], gp_axislh) == 0)
-		&& (gamepad_axis_value(global.player_slot[1], gp_axislv) == 0)
+		if (scr_device_axis_value(global.player_slot[1], gp_axislh) == 0)
+		&& (scr_device_axis_value(global.player_slot[1], gp_axislv) == 0)
 		{
 			if (key_up_pressed)
 			&& (key_double_tap_direction == "up")
@@ -440,7 +440,7 @@ if (!global.actually_play_edited_level)
 		{
 			var editor_owner_lost = editor_pause_controller_player > 0
 				&& (global.player_slot[editor_pause_controller_player] != editor_pause_controller_port
-				|| !gamepad_is_connected(editor_pause_controller_port));
+				|| !scr_device_is_connected(editor_pause_controller_port));
 			if (editor_owner_lost)
 			{
 				/* Cancel an unfinished capture so another controller can navigate. */
@@ -456,7 +456,7 @@ if (!global.actually_play_edited_level)
 				for (var editor_player = 1; editor_player <= global.max_players; editor_player++)
 				{
 					var editor_port = global.player_slot[editor_player];
-					if (editor_port >= 0 && gamepad_is_connected(editor_port))
+					if (editor_port >= 0 && scr_device_is_connected(editor_port))
 					{
 						editor_pause_controller_player = editor_player;
 						editor_pause_controller_port = editor_port;
@@ -624,7 +624,7 @@ if (!global.actually_play_edited_level)
 	|| (level_editor_menu == "play")
 	&& (key_accept_pressed)
 	&& (welcome_to_level_editor == 0)
-	|| (gamepad_button_check_pressed(global.player_slot[1], button_play))
+	|| (scr_device_button_check_pressed(global.player_slot[1], button_play))
 	&& (welcome_to_level_editor == 0)
 	|| (point_in_rectangle(mouse_get_x, mouse_get_y, play_level_icon_x - 32, display_get_gui_height() - 64, play_level_icon_x + 32, display_get_gui_height() + 64))
 	&& (mouse_check_button_pressed(mb_left))
@@ -642,7 +642,7 @@ if (!global.actually_play_edited_level)
 	|| (level_editor_menu == "play")
 	&& (key_accept_hold)
 	&& (welcome_to_level_editor == 0)
-	|| (gamepad_button_check(global.player_slot[1], button_play))
+	|| (scr_device_button_check(global.player_slot[1], button_play))
 	&& (welcome_to_level_editor == 0)
 	|| (point_in_rectangle(mouse_get_x, mouse_get_y, play_level_icon_x - 32, display_get_gui_height() - 64, play_level_icon_x + 32, display_get_gui_height() + 64))
 	&& (mouse_check_button(mb_left))
@@ -687,7 +687,7 @@ if (!global.actually_play_edited_level)
 		&& (!show_autoscroll_menu && !show_time_menu)
 		|| (level_editor_menu == "play")
 		&& (key_accept_released)
-		|| (gamepad_button_check_released(global.player_slot[1], button_play))
+		|| (scr_device_button_check_released(global.player_slot[1], button_play))
 		|| (point_in_rectangle(mouse_get_x, mouse_get_y, play_level_icon_x - 32, display_get_gui_height() - 64, play_level_icon_x + 32, display_get_gui_height() + 64))
 		&& (mouse_check_button_released(mb_left))
 		|| (global.full_level_map_screenshot)
@@ -956,7 +956,7 @@ if (!global.actually_play_edited_level)
 				{
 					if (key_move_faster)
 					{
-						if (gamepad_axis_value(global.player_slot[1], gp_axisrv) == 0)
+						if (scr_device_axis_value(global.player_slot[1], gp_axisrv) == 0)
 						{
 							controller_view_speed = 24;
 						}
@@ -964,7 +964,7 @@ if (!global.actually_play_edited_level)
 					}
 					else
 					{
-						if (gamepad_axis_value(global.player_slot[1], gp_axisrv) == 0)
+						if (scr_device_axis_value(global.player_slot[1], gp_axisrv) == 0)
 						{
 							controller_view_speed = 8;
 						}
@@ -976,7 +976,7 @@ if (!global.actually_play_edited_level)
 				{
 					if (key_move_faster)
 					{
-						if (gamepad_axis_value(global.player_slot[1], gp_axisrv) == 0)
+						if (scr_device_axis_value(global.player_slot[1], gp_axisrv) == 0)
 						{
 							controller_view_speed = 24;
 						}
@@ -984,7 +984,7 @@ if (!global.actually_play_edited_level)
 					}
 					else
 					{
-						if (gamepad_axis_value(global.player_slot[1], gp_axisrv) == 0)
+						if (scr_device_axis_value(global.player_slot[1], gp_axisrv) == 0)
 						{
 							controller_view_speed = 8;
 						}
@@ -996,7 +996,7 @@ if (!global.actually_play_edited_level)
 				{
 					if (key_move_faster)
 					{
-						if (gamepad_axis_value(global.player_slot[1], gp_axisrh) == 0)
+						if (scr_device_axis_value(global.player_slot[1], gp_axisrh) == 0)
 						{
 							controller_view_speed = 24;
 						}
@@ -1004,7 +1004,7 @@ if (!global.actually_play_edited_level)
 					}
 					else
 					{
-						if (gamepad_axis_value(global.player_slot[1], gp_axisrh) == 0)
+						if (scr_device_axis_value(global.player_slot[1], gp_axisrh) == 0)
 						{
 							controller_view_speed = 8;
 						}
@@ -1016,7 +1016,7 @@ if (!global.actually_play_edited_level)
 				{
 					if (key_move_faster)
 					{
-						if (gamepad_axis_value(global.player_slot[1], gp_axisrh) == 0)
+						if (scr_device_axis_value(global.player_slot[1], gp_axisrh) == 0)
 						{
 							controller_view_speed = 24;
 						}
@@ -1024,7 +1024,7 @@ if (!global.actually_play_edited_level)
 					}
 					else
 					{
-						if (gamepad_axis_value(global.player_slot[1], gp_axisrh) == 0)
+						if (scr_device_axis_value(global.player_slot[1], gp_axisrh) == 0)
 						{
 							controller_view_speed = 8;
 						}
@@ -1043,7 +1043,7 @@ if (!global.actually_play_edited_level)
 		&& (!show_autoscroll_menu)
 		&& (!show_time_menu)
 		{
-			if (gamepad_axis_value(global.player_slot[1], gp_axisrv) < 0)
+			if (scr_device_axis_value(global.player_slot[1], gp_axisrv) < 0)
 			|| (global.controls_used_for_navigation != "gamepad")
 			&& (key_up)
 			&& (!key_down)
@@ -1056,7 +1056,7 @@ if (!global.actually_play_edited_level)
 					controller_y -= controller_view_speed;
 				}
 			}
-			if (gamepad_axis_value(global.player_slot[1], gp_axisrv) > +0.3)
+			if (scr_device_axis_value(global.player_slot[1], gp_axisrv) > +0.3)
 			|| (global.controls_used_for_navigation != "gamepad")
 			&& (key_down)
 			&& (!key_up)
@@ -1069,7 +1069,7 @@ if (!global.actually_play_edited_level)
 					controller_y += controller_view_speed;
 				}
 			}
-			if (gamepad_axis_value(global.player_slot[1], gp_axisrh) < -0.3)
+			if (scr_device_axis_value(global.player_slot[1], gp_axisrh) < -0.3)
 			|| (global.controls_used_for_navigation != "gamepad")
 			&& (key_left)
 			&& (!key_right)
@@ -1082,7 +1082,7 @@ if (!global.actually_play_edited_level)
 					controller_x -= controller_view_speed;
 				}
 			}
-			if (gamepad_axis_value(global.player_slot[1], gp_axisrh) > +0.3)
+			if (scr_device_axis_value(global.player_slot[1], gp_axisrh) > +0.3)
 			|| (global.controls_used_for_navigation != "gamepad")
 			&& (key_right)
 			&& (!key_left)
@@ -1113,7 +1113,7 @@ if (!global.actually_play_edited_level)
 			if (menu != "level_length_recommendation_ok")
 			&& (menu != "level_length_recommendation_back")
 			&& (level_editor_menu == "")
-			&& (!gamepad_button_check(global.player_slot[1], button_play))
+			&& (!scr_device_button_check(global.player_slot[1], button_play))
 			&& (!keyboard_check(key_play))
 			&& (!keyboard_check(vk_space))
 			&& (!mouse_check_button(mb_middle))
@@ -1348,7 +1348,7 @@ if (!global.actually_play_edited_level)
 
 	if (mouse_check_button_released(mb_left))
 	|| (key_accept_released)
-	|| (gamepad_button_check_released(global.player_slot[1], button_draw))
+	|| (scr_device_button_check_released(global.player_slot[1], button_draw))
 	{
 		placing_object -= 0.2;
 	}
@@ -1366,11 +1366,11 @@ if (!global.actually_play_edited_level)
 	{
 		if (keyboard_check_pressed(key_draw))
 		&& (fill_mode)
-		|| (gamepad_button_check_pressed(global.player_slot[1], button_draw))
+		|| (scr_device_button_check_pressed(global.player_slot[1], button_draw))
 		&& (fill_mode)
 		|| (keyboard_check_pressed(key_draw))
 		&& (erase_mode)
-		|| (gamepad_button_check_pressed(global.player_slot[1], button_draw))
+		|| (scr_device_button_check_pressed(global.player_slot[1], button_draw))
 		&& (erase_mode)
 		|| (keyboard_check_released(key_erase_object))
 		&& (erase_mode)
@@ -1382,7 +1382,7 @@ if (!global.actually_play_edited_level)
 		if (keyboard_check_pressed(key_change_draw_size))
 		&& (!fill_mode)
 		&& (!erase_mode)
-		|| (gamepad_button_check_pressed(global.player_slot[1], button_change_draw_size))
+		|| (scr_device_button_check_pressed(global.player_slot[1], button_change_draw_size))
 		&& (!fill_mode)
 		&& (!erase_mode)
 		{
@@ -1400,7 +1400,7 @@ if (!global.actually_play_edited_level)
 		&& (!erase_mode)
 		|| (keyboard_check_pressed(key_erase_object))
 		&& (!erase_mode)
-		|| (gamepad_button_check_pressed(global.player_slot[1], button_erase))
+		|| (scr_device_button_check_pressed(global.player_slot[1], button_erase))
 		&& (!erase_mode)
 		{
 			erase_mode = true;
@@ -1409,7 +1409,7 @@ if (!global.actually_play_edited_level)
 		else
 		if (keyboard_check_pressed(key_change_erase_size))
 		&& (erase_mode)
-		|| (gamepad_button_check_pressed(global.player_slot[1], button_change_erase_size))
+		|| (scr_device_button_check_pressed(global.player_slot[1], button_change_erase_size))
 		&& (erase_mode)
 		{
 			erase_size = (erase_size + 1) % 6;
@@ -1424,7 +1424,7 @@ if (!global.actually_play_edited_level)
 	{
 		if (keyboard_check_released(key_fill))
 		&& (!fill_mode)
-		|| (gamepad_button_check_released(global.player_slot[1], button_fill))
+		|| (scr_device_button_check_released(global.player_slot[1], button_fill))
 		&& (!fill_mode)
 		{
 			erase_mode = false;
@@ -1432,7 +1432,7 @@ if (!global.actually_play_edited_level)
 		}
 		else
 		if (keyboard_check_pressed(key_change_fill_type))
-		|| (gamepad_button_check_pressed(global.player_slot[1], button_change_fill_type))
+		|| (scr_device_button_check_pressed(global.player_slot[1], button_change_fill_type))
 		{
 			if (!erase_mode && fill_mode)
 			{
@@ -1549,7 +1549,7 @@ if (!global.actually_play_edited_level)
 	if (keyboard_check_pressed(key_grid))
 	&& (!pause)
 	&& (!in_modify_object_menu)
-	|| (gamepad_button_check_pressed(global.player_slot[1], button_grid))
+	|| (scr_device_button_check_pressed(global.player_slot[1], button_grid))
 	&& (!pause)
 	&& (!in_modify_object_menu)
 	{
@@ -1713,7 +1713,7 @@ if (!global.actually_play_edited_level)
 		}
 	}
 	if (mouse_check_button_released(mb_right))
-	|| (gamepad_button_check_released(global.player_slot[1], button_erase))
+	|| (scr_device_button_check_released(global.player_slot[1], button_erase))
 	{
 		if (!pause)
 		&& (!in_modify_object_menu)
@@ -1750,7 +1750,7 @@ if (!global.actually_play_edited_level)
 			&& (!hovering_over_icon)
 			|| (keyboard_check(key_fill))
 			&& (key_fill != key_change_fill_type)
-			|| (gamepad_button_check(global.player_slot[1], button_fill))
+			|| (scr_device_button_check(global.player_slot[1], button_fill))
 			&& (button_fill != button_change_fill_type)
 			{
 				if (!keyboard_check(vk_space))
@@ -1810,10 +1810,10 @@ if (!global.actually_play_edited_level)
 		&& (!key_accept_pressed)
 		&& (!mouse_check_button(mb_left))
 		&& (!erase_mode)
-		|| (gamepad_button_check_pressed(global.player_slot[1], button_scroll_object_left))
+		|| (scr_device_button_check_pressed(global.player_slot[1], button_scroll_object_left))
 		|| (keyboard_check_pressed(key_scroll_object_left))
 		|| (level_editor_menu == "select_object_menu")
-		&& (keyboard_check_pressed(ord("J")) || gamepad_button_check_pressed(global.player_slot[1], gp_padl))
+		&& (keyboard_check_pressed(ord("J")) || scr_device_button_check_pressed(global.player_slot[1], gp_padl))
 		{
 			if (!instance_exists(obj_leveleditor_fill))
 			&& (!pause)
@@ -1882,10 +1882,10 @@ if (!global.actually_play_edited_level)
 		&& (!key_accept_pressed)
 		&& (!mouse_check_button(mb_left))
 		&& (!erase_mode)
-		|| (gamepad_button_check_pressed(global.player_slot[1], button_scroll_object_right))
+		|| (scr_device_button_check_pressed(global.player_slot[1], button_scroll_object_right))
 		|| (keyboard_check_pressed(key_scroll_object_right))
 		|| (level_editor_menu == "select_object_menu")
-		&& (keyboard_check_pressed(ord("L")) || gamepad_button_check_pressed(global.player_slot[1], gp_padr))
+		&& (keyboard_check_pressed(ord("L")) || scr_device_button_check_pressed(global.player_slot[1], gp_padr))
 		{
 			if (!instance_exists(obj_leveleditor_fill))
 			&& (!pause)
@@ -2063,7 +2063,7 @@ if (!global.actually_play_edited_level)
 		for (var input_player = 1; input_player <= global.max_players; input_player++)
 		{
 			var input_port = global.player_slot[input_player];
-			if (input_port >= 0 && gamepad_button_check_pressed(input_port, gp_start)) editor_pause_pressed = true;
+			if (input_port >= 0 && scr_device_button_check_pressed(input_port, gp_start)) editor_pause_pressed = true;
 		}
 		if (editor_pause_pressed)
 		|| (mouse_check_button_released(mb_left))

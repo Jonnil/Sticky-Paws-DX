@@ -248,7 +248,7 @@ function scr_draw_all_level_editor_icon()
 
 	#region /* Draw Play Key */
 	if (global.controls_used_for_navigation == "gamepad"
-	&& gamepad_is_connected(global.player_slot[1])
+	&& scr_device_is_connected(global.player_slot[1])
 	|| global.always_show_gamepad_buttons)
 	{
 		scr_draw_gamepad_buttons(button_play, play_level_icon_x + 20, display_get_gui_height() - 32 + icon_at_bottom_y + 20, 0.4, c_white, 1, 1, 1, 1);
@@ -292,7 +292,7 @@ function scr_draw_all_level_editor_icon()
 
 	#region /* Draw Brush Key */
 	if (global.controls_used_for_navigation == "gamepad")
-	&& (gamepad_is_connected(global.player_slot[1]))
+	&& (scr_device_is_connected(global.player_slot[1]))
 	|| (global.always_show_gamepad_buttons)
 	{
 		if (!fill_mode)
@@ -370,7 +370,7 @@ function scr_draw_all_level_editor_icon()
 
 	#region /* Draw Eraser Key */
 	if (global.controls_used_for_navigation == "gamepad")
-	&& (gamepad_is_connected(global.player_slot[1]))
+	&& (scr_device_is_connected(global.player_slot[1]))
 	|| (global.always_show_gamepad_buttons)
 	{
 		if (erase_mode)
@@ -462,7 +462,7 @@ function scr_draw_all_level_editor_icon()
 
 	#region /* Draw Fill Key */
 	if (global.controls_used_for_navigation == "gamepad")
-	&& (gamepad_is_connected(global.player_slot[1]))
+	&& (scr_device_is_connected(global.player_slot[1]))
 	|| (global.always_show_gamepad_buttons)
 	{
 		if (fill_mode)

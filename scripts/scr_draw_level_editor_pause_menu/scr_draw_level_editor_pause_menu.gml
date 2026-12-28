@@ -39,11 +39,11 @@ function scr_draw_level_editor_pause_menu()
 			for (var player = 1; player <= global.max_players; player++)
 			{
 				var port = global.player_slot[player];
-				if (port >= 0 && gamepad_button_check_pressed(port, gp_start)) editor_start_pressed = true;
+				if (port >= 0 && scr_device_button_check_pressed(port, gp_start)) editor_start_pressed = true;
 			}
 			/* Preserve the legacy extra-port shortcut on other platforms. Windows
 			   must only use routed ports so a reserved pad cannot close the menu. */
-			if (os_type != os_windows && gamepad_button_check_pressed(4, gp_start)) editor_start_pressed = true;
+			if (os_type != os_windows && scr_device_button_check_pressed(4, gp_start)) editor_start_pressed = true;
 			if (keyboard_check_pressed(vk_escape))
 			|| (editor_start_pressed)
 			|| (key_back_pressed)
@@ -677,7 +677,7 @@ function scr_draw_level_editor_pause_menu()
 
 			#region /* Press enter when done typing */
 			if (keyboard_check_pressed(vk_enter))
-			|| (gamepad_button_check_pressed(global.player_slot[1], gp_start))
+			|| (scr_device_button_check_pressed(global.player_slot[1], gp_start))
 			{
 				if (menu_delay == 0 && menu_joystick_delay == 0)
 				{

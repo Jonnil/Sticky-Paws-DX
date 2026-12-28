@@ -10,7 +10,7 @@ function scr_gamepad_vibration(what_player = 1, motor_speed = 0.5 * global.vibra
 		}
 		else
 		{
-			gamepad_set_vibration(global.player_slot[what_player], motor, motor);
+			scr_device_set_vibration(global.player_slot[what_player], motor, motor);
 		}
 		obj_camera.player_motor_speed[what_player] = motor;
 		obj_camera.player_vibration_active[what_player] = duration;

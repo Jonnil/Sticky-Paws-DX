@@ -14,10 +14,10 @@ if (global.controls_used_for_navigation == "mouse")
 
 /* Update Skip and Menu Delay */
 var skip_increment = (keyboard_check(vk_escape)
-	|| gamepad_button_check(global.player_slot[1], gp_start)
-	|| gamepad_button_check(global.player_slot[2], gp_start)
-	|| gamepad_button_check(global.player_slot[3], gp_start)
-	|| gamepad_button_check(global.player_slot[4], gp_start)
+	|| scr_device_button_check(global.player_slot[1], gp_start)
+	|| scr_device_button_check(global.player_slot[2], gp_start)
+	|| scr_device_button_check(global.player_slot[3], gp_start)
+	|| scr_device_button_check(global.player_slot[4], gp_start)
 	|| (os_type == os_ios || os_type == os_android) && mouse_check_button(mb_left)) ? 1 : 0;
 
 if (skip_increment > 0)
@@ -98,8 +98,8 @@ var gamepad_skip_hold = false;
 
 for(var i = 1; i <= global.max_players; i += 1)
 {
-	if (gamepad_button_check(global.player_slot[i], action_accept[i][1][action.accept]))
-	|| (gamepad_button_check(global.player_slot[i], action_accept[i][2][action.accept]))
+	if (scr_device_button_check(global.player_slot[i], action_accept[i][1][action.accept]))
+	|| (scr_device_button_check(global.player_slot[i], action_accept[i][2][action.accept]))
 	{
 		gamepad_skip_hold = true;
 		break; /* exit the loop if a button is pressed */

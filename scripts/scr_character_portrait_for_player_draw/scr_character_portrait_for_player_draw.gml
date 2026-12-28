@@ -67,7 +67,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 	if (player_gamepad_button_accept == noone) player_gamepad_button_accept = player_gamepad_button2_accept;
 	if (player_gamepad_button_back == noone) player_gamepad_button_back = player_gamepad_button2_back;
 	var prompt_port = global.player_slot[what_player];
-	var show_gamepad_prompts = (prompt_port >= 0 && gamepad_is_connected(prompt_port)
+	var show_gamepad_prompts = (prompt_port >= 0 && scr_device_is_connected(prompt_port)
 		&& global.controls_used_for_navigation == "gamepad") || global.always_show_gamepad_buttons;
 	var show_accept_prompt = show_gamepad_prompts ? player_gamepad_button_accept != noone : (player_key_accept > noone || player_key2_accept > noone);
 	var show_back_prompt = show_gamepad_prompts ? player_gamepad_button_back != noone : (player_key_back > noone || player_key2_back > noone);
@@ -133,7 +133,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 					#region /* Show left key for character skin select */
 					if (global.skin_for_player[what_player] > 0)
 					{
-						if (gamepad_is_connected(global.player_slot[what_player]))
+						if (scr_device_is_connected(global.player_slot[what_player]))
 						&& (global.controls_used_for_navigation == "gamepad")
 						|| (global.always_show_gamepad_buttons)
 						{
@@ -168,7 +168,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 					#region /* Show right key for character skin select */
 					if (character_portrait_for_player_dir_exists_2[what_player])
 					{
-						if (gamepad_is_connected(global.player_slot[what_player]))
+						if (scr_device_is_connected(global.player_slot[what_player]))
 						&& (global.controls_used_for_navigation == "gamepad")
 						|| (global.always_show_gamepad_buttons)
 						{
@@ -231,7 +231,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 					#region /* Show left key for character voicepack select */
 					if (global.voicepack_for_player[what_player] > 0)
 					{
-						if (gamepad_is_connected(global.player_slot[what_player]))
+						if (scr_device_is_connected(global.player_slot[what_player]))
 						&& (global.controls_used_for_navigation == "gamepad")
 						|| (global.always_show_gamepad_buttons)
 						{
@@ -266,7 +266,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 					#region /* Show right key for character voicepack select */
 					if (character_portrait_for_player_dir_exists_4[what_player])
 					{
-						if (gamepad_is_connected(global.player_slot[what_player]))
+						if (scr_device_is_connected(global.player_slot[what_player]))
 						&& (global.controls_used_for_navigation == "gamepad")
 						|| (global.always_show_gamepad_buttons)
 						{
@@ -319,7 +319,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 			{
 
 				#region /* Key Left */
-				if (gamepad_is_connected(global.player_slot[what_player]))
+				if (scr_device_is_connected(global.player_slot[what_player]))
 				&& (global.controls_used_for_navigation == "gamepad")
 				|| (global.always_show_gamepad_buttons)
 				{
@@ -351,7 +351,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 				#endregion /* Key Left END */
 
 				#region /* Key Right */
-				if (gamepad_is_connected(global.player_slot[what_player]))
+				if (scr_device_is_connected(global.player_slot[what_player]))
 				&& (global.controls_used_for_navigation == "gamepad")
 				|| (global.always_show_gamepad_buttons)
 				{
@@ -453,7 +453,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 			#endregion /* Accept Text END */
 
 			#region /* Key A */
-			if (gamepad_is_connected(global.player_slot[what_player]))
+			if (scr_device_is_connected(global.player_slot[what_player]))
 			&& (global.controls_used_for_navigation == "gamepad")
 			|| (global.always_show_gamepad_buttons)
 			{
@@ -496,7 +496,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 			#endregion /* Cancel Text END */
 
 			#region /* Key B */
-			if (gamepad_is_connected(global.player_slot[what_player]))
+			if (scr_device_is_connected(global.player_slot[what_player]))
 			&& (global.controls_used_for_navigation == "gamepad")
 			|| (global.always_show_gamepad_buttons)
 			{
@@ -535,7 +535,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 		scr_draw_text_outlined(get_window_width * 0.5 + player_display_x[what_player] + 60 * name_action_scale, (character_select_compact ? player_display_y[what_player] + character_select_action_y : name_input_y + 35), name_action_label, global.default_text_size * name_action_scale, c_black, c_white, 1); /* Accept Text */
 
 		#region /* Key A */
-		if (gamepad_is_connected(global.player_slot[what_player]))
+		if (scr_device_is_connected(global.player_slot[what_player]))
 		&& (global.controls_used_for_navigation == "gamepad")
 		|| (global.always_show_gamepad_buttons)
 		{

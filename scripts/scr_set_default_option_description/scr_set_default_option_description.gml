@@ -248,8 +248,8 @@ function scr_menu_setting_reset_input(what_player)
 	if (popup_open && !setting_reset_shortcut_allow_popup) return;
 	var slot = global.player_slot[what_player];
 	var reset_pressed = keyboard_check_pressed(vk_delete);
-	if (slot >= 0 && gamepad_is_connected(slot))
-		reset_pressed = reset_pressed || gamepad_button_check_pressed(slot, gp_face4);
+	if (slot >= 0 && scr_device_is_connected(slot))
+		reset_pressed = reset_pressed || scr_device_button_check_pressed(slot, gp_face4);
 	if (!reset_pressed) return;
 	setting_reset_requested = true;
 	setting_reset_requested_frame = setting_reset_frame;

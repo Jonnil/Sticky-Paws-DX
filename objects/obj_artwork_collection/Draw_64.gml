@@ -9,11 +9,11 @@ var key_right = keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("
 for (var player_number = 1; player_number <= global.max_players; player_number++)
 {
 	var player_port = scr_controller_player_port(player_number);
-	if (player_port < 0 || !gamepad_is_connected(player_port)) continue;
-	key_left = key_left || gamepad_button_check_pressed(player_port, gp_padl)
-		|| gamepad_axis_value(player_port, gp_axislh) < -0.3;
-	key_right = key_right || gamepad_button_check_pressed(player_port, gp_padr)
-		|| gamepad_axis_value(player_port, gp_axislh) > +0.3;
+	if (player_port < 0 || !scr_device_is_connected(player_port)) continue;
+	key_left = key_left || scr_device_button_check_pressed(player_port, gp_padl)
+		|| scr_device_axis_value(player_port, gp_axislh) < -0.3;
+	key_right = key_right || scr_device_button_check_pressed(player_port, gp_padr)
+		|| scr_device_axis_value(player_port, gp_axislh) > +0.3;
 }
 #endregion /* Keyboard Controls END */
 
@@ -180,7 +180,7 @@ scr_draw_text_outlined(+ 32, get_window_height - 32, "< " + l10n_text("Artwork")
 
 var prompt_player = clamp(what_player_navigate, 1, global.max_players);
 var prompt_port = scr_controller_player_port(prompt_player);
-if ((prompt_port >= 0 && gamepad_is_connected(prompt_port)
+if ((prompt_port >= 0 && scr_device_is_connected(prompt_port)
 && global.controls_used_for_navigation == "gamepad") || global.always_show_gamepad_buttons)
 {
 	scr_draw_gamepad_buttons(gp_padl, 128, get_window_height * 0.5, 1, c_white, 1, 1, 1, prompt_player);
@@ -252,7 +252,7 @@ draw_menu_button(get_window_width - 370, get_window_height - 42, l10n_text("Back
 draw_sprite_ext(spr_icon_back, 0, get_window_width - 370 + 20, get_window_height - 42 + 21, 1, 1, 0, c_white, 1);
 
 #region /* Draw Back Key */
-if ((prompt_port >= 0 && gamepad_is_connected(prompt_port)
+if ((prompt_port >= 0 && scr_device_is_connected(prompt_port)
 && global.controls_used_for_navigation == "gamepad") || global.always_show_gamepad_buttons)
 {
 	var prompt_button = global.player_[inp.gp][prompt_player][1][action.back];

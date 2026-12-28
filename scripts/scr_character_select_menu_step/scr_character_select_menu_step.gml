@@ -43,12 +43,12 @@ function scr_character_select_menu_step()
 
 		for(var i = 1; i <= global.max_players; i += 1)
 		{
-			/* Player Key Accept Pressed */ player_key_a_pressed[i] = (gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.accept]))
-			|| (gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.accept]))
+			/* Player Key Accept Pressed */ player_key_a_pressed[i] = (scr_device_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.accept]))
+			|| (scr_device_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.accept]))
 			|| (keyboard_check_pressed(global.player_[inp.key][i][1][action.accept]))
 			|| (keyboard_check_pressed(global.player_[inp.key][i][2][action.accept]));
-			/* Player Key Back Pressed */ player_key_b_pressed[i] = (gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.back]))
-			|| (gamepad_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.back]))
+			/* Player Key Back Pressed */ player_key_b_pressed[i] = (scr_device_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.back]))
+			|| (scr_device_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.back]))
 			|| (keyboard_check_pressed(global.player_[inp.key][i][1][action.back]))
 			|| (keyboard_check_pressed(global.player_[inp.key][i][2][action.back]))
 			|| (keyboard_check_pressed(vk_escape));
@@ -653,18 +653,18 @@ function scr_character_select_menu_step()
 		#region /* Menu navigation with joystick */
 		for(var i = 1; i <= global.max_players; i += 1)
 		{
-			if (gamepad_axis_value(global.player_slot[i], gp_axislv) < -0.3)
-			|| (gamepad_axis_value(global.player_slot[i], gp_axislv) > +0.3)
-			|| (gamepad_axis_value(global.player_slot[i], gp_axislh) < -0.3)
-			|| (gamepad_axis_value(global.player_slot[i], gp_axislh) > +0.3)
+			if (scr_device_axis_value(global.player_slot[i], gp_axislv) < -0.3)
+			|| (scr_device_axis_value(global.player_slot[i], gp_axislv) > +0.3)
+			|| (scr_device_axis_value(global.player_slot[i], gp_axislh) < -0.3)
+			|| (scr_device_axis_value(global.player_slot[i], gp_axislh) > +0.3)
 			{
 				if (menu_specific_joystick_delay[i] == 0)
 				{
 					menu_specific_joystick_delay[i] = 30;
 				}
 			}
-			if (gamepad_axis_value(global.player_slot[i], gp_axislv) == 0)
-			&& (gamepad_axis_value(global.player_slot[i], gp_axislh) == 0)
+			if (scr_device_axis_value(global.player_slot[i], gp_axislv) == 0)
+			&& (scr_device_axis_value(global.player_slot[i], gp_axislh) == 0)
 			{
 				menu_specific_joystick_delay[i] = 0;
 			}

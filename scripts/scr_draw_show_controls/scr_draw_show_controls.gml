@@ -43,7 +43,7 @@ function scr_draw_show_controls(what_player = 1, yy = show_player_controls_y[wha
 	/* Go to "scr set default remapping player" and check that "player show controls" is set to 1 by default */
 
 	var get_window_height = display_get_gui_height();
-	var gamepad_player_is_connected = gamepad_is_connected(scr_controller_player_port(what_player));
+	var gamepad_player_is_connected = scr_device_is_connected(scr_controller_player_port(what_player));
 
 	#region /* Set correct variables for players */
 	var gp_button_dive = global.player_[inp.gp][what_player][1][action.dive];
@@ -184,7 +184,7 @@ function scr_can_player_join_level(_player)
 	var _key2 = global.player_[inp.key][_player][2][action.accept];
 	var _keyboard = (_key1 > 0 && _key1 <= 255) || (_key2 > 0 && _key2 <= 255);
 	var _port = scr_controller_player_port(_player);
-	var _gamepad = _port >= 0 && gamepad_is_connected(_port)
+	var _gamepad = _port >= 0 && scr_device_is_connected(_port)
 		&& (global.player_[inp.gp][_player][1][action.accept] != noone
 		|| global.player_[inp.gp][_player][2][action.accept] != noone);
 	return _keyboard || _gamepad;
@@ -210,7 +210,7 @@ function scr_control_prompt_binding(_player, _action)
 	var _button = _gp != noone ? _gp : _gp2;
 	var _keyboard = _key != noone ? _key : _key2;
 	var _port = scr_controller_player_port(_player);
-	var _connected = _port >= 0 && gamepad_is_connected(_port);
+	var _connected = _port >= 0 && scr_device_is_connected(_port);
 	var _join = _action == action.accept;
 	if (_join)
 	{

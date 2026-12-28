@@ -160,7 +160,7 @@ else
 }
 
 #region /* If controller gets disconnected during gameplay, pause the game */
-if (gamepad_is_connected(global.player_slot[player]))
+if (scr_device_is_connected(global.player_slot[player]))
 {
 	controller_connected = true;
 }
@@ -170,13 +170,13 @@ scr_player_move_pause();
 
 #region /* Restart Level */
 if (global.restart_level)
-|| (gamepad_button_check(global.player_slot[player], gp_shoulderlb))
-&& (gamepad_button_check(global.player_slot[player], gp_shoulderrb))
-&& (gamepad_button_check_pressed(global.player_slot[player], gp_select))
+|| (scr_device_button_check(global.player_slot[player], gp_shoulderlb))
+&& (scr_device_button_check(global.player_slot[player], gp_shoulderrb))
+&& (scr_device_button_check_pressed(global.player_slot[player], gp_select))
 {
-	if (gamepad_button_check(global.player_slot[player], gp_shoulderlb))
-	&& (gamepad_button_check(global.player_slot[player], gp_shoulderrb))
-	&& (gamepad_button_check_pressed(global.player_slot[player], gp_select))
+	if (scr_device_button_check(global.player_slot[player], gp_shoulderlb))
+	&& (scr_device_button_check(global.player_slot[player], gp_shoulderrb))
+	&& (scr_device_button_check_pressed(global.player_slot[player], gp_select))
 	{
 		scr_big_collectible_tiers_reset_run();
 		if (!global.big_collectible_test_override && !global.doing_clear_check_level && !global.doing_clear_check_character)
@@ -218,7 +218,7 @@ if (global.restart_level)
 	}
 	else
 	{
-		gamepad_set_vibration(global.player_slot[player], 0, 0);
+		scr_device_set_vibration(global.player_slot[player], 0, 0);
 	}
 	room_restart();
 }
@@ -251,7 +251,7 @@ if (global.quit_level)
 		}
 		else
 		{
-			gamepad_set_vibration(global.player_slot[player], 0, 0);
+			scr_device_set_vibration(global.player_slot[player], 0, 0);
 		}
 		room_goto(global.quit_to_world ? rm_world : rm_title); /* If player chose to quit to map, then go to world map, otherwise go to title screen */
 		global.quit_level = false;

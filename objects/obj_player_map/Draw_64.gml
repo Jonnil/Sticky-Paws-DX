@@ -16,7 +16,7 @@ if (common_conditions_met
 	draw_set_valign(fa_middle);
 	scr_draw_text_outlined(64, window_height - 20, l10n_text("Play"), global.default_text_size, c_black, c_white, 1);
 
-	if ((global.controls_used_for_navigation == "gamepad" && gamepad_is_connected(global.player_slot[player])) || global.always_show_gamepad_buttons)
+	if ((global.controls_used_for_navigation == "gamepad" && scr_device_is_connected(global.player_slot[player])) || global.always_show_gamepad_buttons)
 	{
 		scr_draw_gamepad_buttons(global.player_[inp.gp][player][1][action.accept], 32, window_height - 20, 0.5, c_white, 1, 1, 1, player);
 	}
@@ -40,7 +40,7 @@ if (global.debug_screen
 	draw_set_valign(fa_middle);
 	scr_draw_text_outlined(clear_prompt_x + 32, window_height - 20, l10n_text("Clear"), global.default_text_size, c_black, c_white, 1);
 
-	if (gamepad_is_connected(global.player_slot[player]) && global.controls_used_for_navigation == "gamepad")
+	if (scr_device_is_connected(global.player_slot[player]) && global.controls_used_for_navigation == "gamepad")
 	{
 		scr_draw_gamepad_buttons(global.player_[inp.gp][player][1][action.back], clear_prompt_x, window_height - 20, 0.5, c_white, 1, 1, 1, player);
 	}

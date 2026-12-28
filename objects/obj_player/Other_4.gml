@@ -4,14 +4,14 @@
 /* You only want to run this code in a Room Start Event */
 for(var i = 1; i <= global.max_players; i += 1)
 {
-	if (player == i && controller_connected && !gamepad_is_connected(global.player_slot[i]))
+	if (player == i && controller_connected && !scr_device_is_connected(global.player_slot[i]))
 	|| (player == i && !global.player_can_play[i])
 	{
 		/* A departing scene actor must finish the scene before replacement. */
 		if (!spawned_from_checkpoint && intro_animation != "")
 		{
 			scene_departure_pending = true;
-			if (!gamepad_is_connected(global.player_slot[i])) controller_connected = false;
+			if (!scr_device_is_connected(global.player_slot[i])) controller_connected = false;
 			exit;
 		}
 		instance_destroy();

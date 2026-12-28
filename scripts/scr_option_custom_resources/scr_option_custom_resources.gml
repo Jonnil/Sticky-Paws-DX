@@ -536,7 +536,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					title_bg_layer -= 10;
 				}
@@ -564,7 +564,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					title_bg_layer += 10;
 				}
@@ -651,7 +651,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					global.selected_title_background[title_bg_layer] -= 10;
 				}
@@ -721,7 +721,7 @@ function scr_option_custom_resources()
 			{
 				menu_delay = 3;
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					global.selected_title_background[title_bg_layer] += 10;
 					if (ds_list_find_value(global.all_loaded_title_backgrounds, global.selected_title_background[title_bg_layer]) = undefined)
@@ -832,7 +832,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					global.title_background_scale[title_bg_layer] -= (scale_increment * 10);
 				}
@@ -861,7 +861,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					global.title_background_scale[title_bg_layer] += (scale_increment * 10);
 				}
@@ -938,7 +938,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					global.background_layer_x_scroll[title_bg_layer] -= (scale_increment * 10);
 				}
@@ -965,7 +965,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					global.background_layer_x_scroll[title_bg_layer] += (scale_increment * 10);
 				}
@@ -1034,7 +1034,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					global.background_layer_y_scroll[title_bg_layer] -= (scale_increment * 10);
 				}
@@ -1061,7 +1061,7 @@ function scr_option_custom_resources()
 				menu_delay = 3;
 
 				if (keyboard_check(vk_control))
-				|| (gamepad_button_check(global.player_slot[1], gp_face3))
+				|| (scr_device_button_check(global.player_slot[1], gp_face3))
 				{
 					global.background_layer_y_scroll[title_bg_layer] += (scale_increment * 10);
 				}

@@ -1,6 +1,7 @@
+scr_device_snapshot_update();
 /// @description Route the local filtering action before gameplay, editor and menu input
 /* Choose ports before menu, gameplay and remapping consume this frame. */
-if (os_type == os_windows && (global.local_players_experiment || (variable_global_exists("local_player_manual_router_enabled") && global.local_player_manual_router_enabled)))
+if (os_type == os_windows && (scr_device_native_enabled() || global.local_players_experiment || (variable_global_exists("local_player_manual_router_enabled") && global.local_player_manual_router_enabled)))
 {
 	scr_windows_route_experimental_slots();
 }

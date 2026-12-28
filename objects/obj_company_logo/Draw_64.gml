@@ -64,7 +64,7 @@ if (show_skip_button)
 		scr_draw_text_outlined(display_get_gui_width() * 0.5, display_get_gui_height() - 32, l10n_text("Press on Screen"), global.default_text_size, c_black, c_white, show_skip_button_alpha);
 	}
 	else
-	if (gamepad_is_connected(global.player_slot[1]))
+	if (scr_device_is_connected(global.player_slot[1]))
 	&& (global.controls_used_for_navigation == "gamepad")
 	|| (global.always_show_gamepad_buttons)
 	{

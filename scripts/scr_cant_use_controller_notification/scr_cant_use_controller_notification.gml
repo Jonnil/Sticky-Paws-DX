@@ -11,17 +11,17 @@ function scr_cant_use_controller_notification()
 
 	for (var i = 1; i <= global.max_players; i++)
 	{
-		if (gamepad_is_connected(scr_controller_player_port(i)))
+		if (scr_device_is_connected(scr_controller_player_port(i)))
 		{
 
 			#region /* Detect when a player is trying to use the controller when they can't */
 			if (global.pause_player != i - 1)
-			&& (gamepad_is_connected(global.player_slot[i]))
+			&& (scr_device_is_connected(global.player_slot[i]))
 			{
-				if (gamepad_button_check(global.player_slot[i], gp_face1))
-				|| (gamepad_button_check(global.player_slot[i], gp_face2))
-				|| (gamepad_button_check(global.player_slot[i], gp_face3))
-				|| (gamepad_button_check(global.player_slot[i], gp_face4))
+				if (scr_device_button_check(global.player_slot[i], gp_face1))
+				|| (scr_device_button_check(global.player_slot[i], gp_face2))
+				|| (scr_device_button_check(global.player_slot[i], gp_face3))
+				|| (scr_device_button_check(global.player_slot[i], gp_face4))
 				{
 					show_player_controller_cant_use[i] = 60;
 				}

@@ -190,7 +190,7 @@ for(var i = 1; i <= global.max_players; i += 1)
 	}
 	else
 	{
-		gamepad_set_vibration(global.player_slot[i], player_motor_speed[i], player_motor_speed[i]);
+		scr_device_set_vibration(global.player_slot[i], player_motor_speed[i], player_motor_speed[i]);
 	}
 	#endregion /* Stop gamepad vibration for player END */
 
@@ -218,7 +218,7 @@ for (var join_player = 1; join_player <= global.max_players; join_player++)
 		];
 	}
 	var join_port = scr_controller_player_port(join_player);
-	var join_connected = join_axis_focused && join_port >= 0 && gamepad_is_connected(join_port);
+	var join_connected = join_axis_focused && join_port >= 0 && scr_device_is_connected(join_port);
 	var join_eligible = join_axis_scene_open;
 	var join_bindings = join_axis_states[join_player];
 	for (var join_binding = 1; join_binding <= 2; join_binding++)
@@ -246,9 +246,9 @@ if (!global.goal_active)
 	for(var i = 1; i <= global.max_players; i += 1)
 	{
 		var join_button_port = scr_controller_player_port(i);
-		if (join_button_port >= 0 && gamepad_is_connected(join_button_port)
-		&& (gamepad_button_check_pressed(join_button_port, global.player_[inp.gp][i][1][action.accept])
-		|| gamepad_button_check_pressed(join_button_port, global.player_[inp.gp][i][2][action.accept])
+		if (join_button_port >= 0 && scr_device_is_connected(join_button_port)
+		&& (scr_device_button_check_pressed(join_button_port, global.player_[inp.gp][i][1][action.accept])
+		|| scr_device_button_check_pressed(join_button_port, global.player_[inp.gp][i][2][action.accept])
 		|| join_axis_pressed[i]))
 		|| (keyboard_check_pressed(global.player_[inp.key][i][1][action.accept]))
 		|| (keyboard_check_pressed(global.player_[inp.key][i][2][action.accept]))
@@ -690,7 +690,7 @@ if (global.character_select_in_this_menu == "main_game")
 
 	#region /* Press Pause button */
 	if (point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), pause_x - 32 + 1, display_get_gui_height() - 64, pause_x + 32, display_get_gui_height() + 64 - 1)
-	|| gamepad_button_check_pressed(global.player_slot[1], gp_select))
+	|| scr_device_button_check_pressed(global.player_slot[1], gp_select))
 	&& (pause_x > 0)
 	{
 		if (mouse_check_button_pressed(mb_left))
@@ -700,7 +700,7 @@ if (global.character_select_in_this_menu == "main_game")
 		if (mouse_check_button_released(mb_left))
 		&& (can_click_on_pause_key)
 		&& (point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), pause_x - 32 + 1, display_get_gui_height() - 64, pause_x + 32, display_get_gui_height() + 64 - 1))
-		|| (gamepad_button_check_pressed(global.player_slot[1], gp_select))
+		|| (scr_device_button_check_pressed(global.player_slot[1], gp_select))
 		{
 			scr_gamepad_vibration(0, 0, 0); /* Reset gamepad vibration when exiting playtest */
 			scr_gamepad_vibration(1, 0, 0);
@@ -744,7 +744,7 @@ if (global.character_select_in_this_menu == "main_game")
 	&& (global.controls_used_for_navigation == "mouse")
 	&& (point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), playtest_invincibility_x - 32, display_get_gui_height() - 64, playtest_invincibility_x + 32, display_get_gui_height() + 64 - 1))
 	|| (keyboard_check_pressed(invincibility_key))
-	|| (gamepad_button_check_pressed(global.player_slot[1], invincibility_button))
+	|| (scr_device_button_check_pressed(global.player_slot[1], invincibility_button))
 	{
 		global.playtest_invincibility = !global.playtest_invincibility;
 
@@ -759,7 +759,7 @@ if (global.character_select_in_this_menu == "main_game")
 	&& (global.controls_used_for_navigation == "mouse")
 	&& (point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), playtest_moonjump_x - 32, display_get_gui_height() - 64, playtest_moonjump_x + 32, display_get_gui_height() + 64 - 1))
 	|| (keyboard_check_pressed(moonjump_key))
-	|| (gamepad_button_check_pressed(global.player_slot[1], moonjump_button))
+	|| (scr_device_button_check_pressed(global.player_slot[1], moonjump_button))
 	{
 		global.playtest_moonjump = !global.playtest_moonjump;
 

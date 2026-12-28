@@ -21,10 +21,10 @@ function scr_controls_for_level_editor()
 		return;
 	}
 
-	key_up = scr_key_initialize(key_up, 0, 1, action.up) && (!gamepad_button_check(global.player_slot[1], gp_padu)) || (gamepad_axis_value(global.player_slot[1], gp_axislv) < -0.3) && (menu_joystick_delay == 0);
-	key_left = scr_key_initialize(key_left, 0, 1, action.left) && (!gamepad_button_check(global.player_slot[1], gp_padl)) || (gamepad_axis_value(global.player_slot[1], gp_axislh) < -0.3) && (menu_joystick_delay == 0);
-	key_right = scr_key_initialize(key_right, 0, 1, action.right) && (!gamepad_button_check(global.player_slot[1], gp_padr))|| (gamepad_axis_value(global.player_slot[1], gp_axislh) > +0.3) && (menu_joystick_delay == 0);
-	key_down = scr_key_initialize(key_down, 0, 1, action.down) && (!gamepad_button_check(global.player_slot[1], gp_padd))|| (gamepad_axis_value(global.player_slot[1], gp_axislv) > +0.3) && (menu_joystick_delay == 0);
+	key_up = scr_key_initialize(key_up, 0, 1, action.up) && (!scr_device_button_check(global.player_slot[1], gp_padu)) || (scr_device_axis_value(global.player_slot[1], gp_axislv) < -0.3) && (menu_joystick_delay == 0);
+	key_left = scr_key_initialize(key_left, 0, 1, action.left) && (!scr_device_button_check(global.player_slot[1], gp_padl)) || (scr_device_axis_value(global.player_slot[1], gp_axislh) < -0.3) && (menu_joystick_delay == 0);
+	key_right = scr_key_initialize(key_right, 0, 1, action.right) && (!scr_device_button_check(global.player_slot[1], gp_padr))|| (scr_device_axis_value(global.player_slot[1], gp_axislh) > +0.3) && (menu_joystick_delay == 0);
+	key_down = scr_key_initialize(key_down, 0, 1, action.down) && (!scr_device_button_check(global.player_slot[1], gp_padd))|| (scr_device_axis_value(global.player_slot[1], gp_axislv) > +0.3) && (menu_joystick_delay == 0);
 	
 	key_up_pressed = scr_key_initialize(key_up, 1, 1, action.up);
 	key_left_pressed = scr_key_initialize(key_left, 1, 1, action.left);
@@ -33,20 +33,20 @@ function scr_controls_for_level_editor()
 	
 	#region /* Player 1 Key Accept */
 	
-	/* Player 1 Key Accept Hold */ key_accept_hold = (gamepad_button_check(global.player_slot[1], global.player_[inp.gp][1][1][action.accept]))
-	|| (gamepad_button_check(global.player_slot[1], global.player_[inp.gp][1][2][action.accept]))
+	/* Player 1 Key Accept Hold */ key_accept_hold = (scr_device_button_check(global.player_slot[1], global.player_[inp.gp][1][1][action.accept]))
+	|| (scr_device_button_check(global.player_slot[1], global.player_[inp.gp][1][2][action.accept]))
 	|| (keyboard_check(global.player_[inp.key][1][1][action.accept]))
 	|| (keyboard_check(global.player_[inp.key][1][2][action.accept]))
 	|| (keyboard_check(vk_space));
 	
-	/* Player 1 Key Accept Pressed */ key_accept_pressed = (gamepad_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][1][action.accept]))
-	|| (gamepad_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][2][action.accept]))
+	/* Player 1 Key Accept Pressed */ key_accept_pressed = (scr_device_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][1][action.accept]))
+	|| (scr_device_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][2][action.accept]))
 	|| (keyboard_check_pressed(global.player_[inp.key][1][1][action.accept]))
 	|| (keyboard_check_pressed(global.player_[inp.key][1][2][action.accept]))
 	|| (keyboard_check_pressed(vk_space));
 	
-	/* Player 1 Key Accept Released */ key_accept_released = (gamepad_button_check_released(global.player_slot[1], global.player_[inp.gp][1][1][action.accept]))
-	|| (gamepad_button_check_released(global.player_slot[1], global.player_[inp.gp][1][2][action.accept]))
+	/* Player 1 Key Accept Released */ key_accept_released = (scr_device_button_check_released(global.player_slot[1], global.player_[inp.gp][1][1][action.accept]))
+	|| (scr_device_button_check_released(global.player_slot[1], global.player_[inp.gp][1][2][action.accept]))
 	|| (keyboard_check_released(global.player_[inp.key][1][1][action.accept]))
 	|| (keyboard_check_released(global.player_[inp.key][1][2][action.accept]))
 	|| (keyboard_check_released(vk_space));
@@ -55,22 +55,22 @@ function scr_controls_for_level_editor()
 	
 	#region /* Player 1 Key Back */
 	
-	/* Player 1 Key Back Hold */ key_back_hold = (gamepad_button_check(global.player_slot[1], global.player_[inp.gp][1][1][action.back]))
-	|| (gamepad_button_check(global.player_slot[1], global.player_[inp.gp][1][2][action.back]))
+	/* Player 1 Key Back Hold */ key_back_hold = (scr_device_button_check(global.player_slot[1], global.player_[inp.gp][1][1][action.back]))
+	|| (scr_device_button_check(global.player_slot[1], global.player_[inp.gp][1][2][action.back]))
 	|| (keyboard_check(global.player_[inp.key][1][1][action.back]))
 	|| (keyboard_check(global.player_[inp.key][1][2][action.back]))
 	|| (keyboard_check(vk_escape));
 	
-	/* Player 1 Key Back Pressed */ key_back_pressed = (gamepad_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][1][action.back]))
-	|| (gamepad_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][2][action.back]))
+	/* Player 1 Key Back Pressed */ key_back_pressed = (scr_device_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][1][action.back]))
+	|| (scr_device_button_check_pressed(global.player_slot[1], global.player_[inp.gp][1][2][action.back]))
 	|| (keyboard_check_pressed(global.player_[inp.key][1][1][action.back]))
 	|| (keyboard_check_pressed(global.player_[inp.key][1][2][action.back]))
 	|| (keyboard_check_pressed(vk_escape));
 	#endregion /* Player 1 Key Back END */
 	
-	/* Player 1 Key Move Faster */ key_move_faster = (gamepad_button_check(global.player_slot[1], gp_shoulderrb))
-	|| (gamepad_button_check(global.player_slot[1], gp_stickl))
-	|| (gamepad_button_check(global.player_slot[1], gp_stickr))
+	/* Player 1 Key Move Faster */ key_move_faster = (scr_device_button_check(global.player_slot[1], gp_shoulderrb))
+	|| (scr_device_button_check(global.player_slot[1], gp_stickl))
+	|| (scr_device_button_check(global.player_slot[1], gp_stickr))
 	|| (keyboard_check(vk_control))
 	|| (double_tap_move_camera_faster)
 	
