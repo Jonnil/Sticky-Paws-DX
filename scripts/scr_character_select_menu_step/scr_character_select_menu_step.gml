@@ -1,5 +1,18 @@
 function scr_character_select_menu_step()
 {
+	/* Draw can open the selector later in this same frame. Give every seat a
+	   neutral sample before checking which menu was active at Step time. */
+	if (!variable_instance_exists(self, "player_key_gamepad_accept_pressed")
+	|| !is_array(player_key_gamepad_accept_pressed) || array_length(player_key_gamepad_accept_pressed) <= global.max_players)
+		player_key_gamepad_accept_pressed = array_create(global.max_players + 1, false);
+	if (!variable_instance_exists(self, "player_key_gamepad_back_pressed")
+	|| !is_array(player_key_gamepad_back_pressed) || array_length(player_key_gamepad_back_pressed) <= global.max_players)
+		player_key_gamepad_back_pressed = array_create(global.max_players + 1, false);
+	for (var sample_player = 1; sample_player <= global.max_players; sample_player++)
+	{
+		player_key_gamepad_accept_pressed[sample_player] = false;
+		player_key_gamepad_back_pressed[sample_player] = false;
+	}
 	scr_character_select_sync_header_focus();
 	no_players_are_inputting_names = true;
 	name_y = 292; /* Where name input box for players are placed on screen */
@@ -854,7 +867,11 @@ function scr_character_select_shared_accept_pressed(_player)
 	if (scr_block_menu_input_for_network_request() || scr_texture_filtering_blocks_modal()) return false;
 	if (_player == 1 && scr_debug_should_capture_navigation_input()) return false;
 	if (scr_window_focus_options_available() && !window_has_focus()) return false;
-	return player_key_gamepad_accept_pressed[_player]
+	var _sampled = false;
+	if (variable_instance_exists(self, "player_key_gamepad_accept_pressed")
+	&& is_array(player_key_gamepad_accept_pressed) && _player >= 1 && _player < array_length(player_key_gamepad_accept_pressed))
+		_sampled = player_key_gamepad_accept_pressed[_player];
+	return _sampled
 		|| scr_key_initialize(false, 1, _player, action.accept, false)
 		|| keyboard_check_pressed(vk_space);
 }

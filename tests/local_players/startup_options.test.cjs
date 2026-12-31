@@ -124,7 +124,7 @@ test('multiplayer settings navigation cycles through the visible rows', () => {
     menu_dropdown_variable_to_change: (oldValue, newValue) => { state.global.player_labels_mode = newValue; }
   };
   vm.runInNewContext(fn, state);
-  for (const expected of ['players_can_collide', 'experimental_eight_players', 'player_labels_mode', 'controller_details_header', 'controller_details_0', 'controller_details_4', 'character_select_show_all_slots']) {
+  for (const expected of ['players_can_collide', 'multiplayer_playtest_overlay', 'experimental_eight_players', 'gameinput_requested', 'player_labels_mode', 'controller_details_header', 'controller_details_0', 'controller_details_4', 'character_select_show_all_slots']) {
     state.key_down = true;
     state.menu_delay = 0;
     state.scr_option_multiplayer_settings_navigation();
@@ -156,6 +156,9 @@ test('multiplayer settings navigation cycles through the visible rows', () => {
   state.menu_delay = 0;
   state.key_down = true;
   state.scr_option_multiplayer_settings_navigation();
+  assert.equal(state.menu, 'multiplayer_playtest_overlay');
+  state.menu_delay = 0; state.key_down = true;
+  state.scr_option_multiplayer_settings_navigation();
   assert.equal(state.menu, 'player_labels_mode', 'unsupported platforms skip experimental Windows option');
 });
 
@@ -170,7 +173,9 @@ test('new profiles default to configured slots while saved preferences remain au
 
 test('player labels caption clears the experimental checkbox at larger text scales', () => {
   const menu = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
-  const expression = menu.match(/player_labels_y \+= ([^;]+);/);
+  const expressions = [...menu.matchAll(/player_labels_y \+= ([^;]+);/g)];
+  assert.equal(expressions[0][1], '48', 'backend checkbox has its own row');
+  const expression = expressions.at(-1);
   assert.ok(expression, 'the dropdown is positioned after the experimental checkbox');
   for (const [height, scale, origin] of [[24, 1, 21], [48, 1.5, 21], [96, 2, 21], [48, 1.5, 12]]) {
     const gap = vm.runInNewContext(expression[1], {

@@ -29,7 +29,10 @@ function scr_config_save()
 	ini_write_real("config", "unfocused_screen_dimming", global.unfocused_screen_dimming);
 	ini_write_real("config", "players_can_collide", global.players_can_collide);
 	if (os_type == os_windows && os_browser == browser_not_a_browser)
+	{
 		ini_write_real("config", "experimental_eight_players", global.experimental_eight_player_setting);
+		ini_write_real("config", "gameinput_requested", global.gameinput_requested);
+	}
 
 	#region /* Assist Settings */
 	ini_write_real("config", "assist_enable", global.assist_enable);

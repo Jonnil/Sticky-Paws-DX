@@ -92,6 +92,7 @@ global.max_level_name_lenght = 32; /* There needs to be a limit to how long a le
 global.enable_how_to_play_settings = false; /* Enable How to play settings */
 global.enable_multiplayer_settings = true; /* Enable Multiplayer settings */
 global.character_select_show_all_slots = false; /* Show configured player slots by default */
+global.multiplayer_playtest_overlay = false; /* Session-only playtest observations, hidden by default. */
 global.enable_controller_settings = true; /* Enable Controller settings */
 global.enable_touch_settings = false; /* Enable Touch settings */
 global.enable_account_settings = true; /* Enable Profile settings */

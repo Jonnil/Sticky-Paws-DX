@@ -31,6 +31,7 @@ function fixture() {
     keys: new Set(), buttonChecks: [], time: 0, self: {}, vk_escape: 27, vk_space: 32, blocked: false, focused: true,
     get_timer: () => ctx.time,
     variable_instance_exists: (_self, name) => Object.hasOwn(ctx, name),
+    is_array: Array.isArray,
     array_length: array => array.length,
     scr_device_is_connected: port => ctx.connected.has(port),
     scr_device_button_check_pressed: (port, binding) => { ctx.buttonChecks.push(binding); return ctx.buttons.has(`${port}:${binding}`); },
@@ -55,6 +56,45 @@ function fixture() {
   }
   return {ctx, frame};
 }
+
+test('first draw handles missing or short sampled arrays without losing keyboard input', () => {
+  const {ctx} = fixture();
+  delete ctx.player_key_gamepad_accept_pressed;
+  assert.equal(ctx.scr_character_select_shared_accept_pressed(1), false);
+  ctx.keys.add('1:0');
+  assert.equal(ctx.scr_character_select_shared_accept_pressed(1), true);
+  ctx.keys.clear();
+  ctx.player_key_gamepad_accept_pressed = [false];
+  assert.equal(ctx.scr_character_select_shared_accept_pressed(1), false);
+  ctx.player_key_gamepad_accept_pressed = 'invalid';
+  assert.equal(ctx.scr_character_select_shared_accept_pressed(1), false);
+  ctx.player_key_gamepad_accept_pressed = [false, true];
+  assert.equal(ctx.scr_character_select_shared_accept_pressed(1), true);
+});
+
+test('each selector step initializes and clears sampled gamepad edges for all seats', () => {
+  const {ctx} = fixture();
+  const begin = source.indexOf('/* Draw can open the selector later in this same frame.');
+  const end = source.indexOf('\n\tscr_character_select_sync_header_focus();', begin);
+  assert.ok(begin >= 0 && end > begin);
+  const prelude = source.slice(begin, end);
+  ctx.global.max_players = 8;
+  ctx.array_create = (count, value) => Array(count).fill(value);
+  ctx.player_key_gamepad_accept_pressed = [false, true];
+  delete ctx.player_key_gamepad_back_pressed;
+  vm.runInContext(prelude, ctx);
+  assert.equal(ctx.player_key_gamepad_accept_pressed.length, 9);
+  assert.equal(ctx.player_key_gamepad_back_pressed.length, 9);
+  for (let p = 1; p <= 8; p++) {
+    assert.equal(ctx.player_key_gamepad_accept_pressed[p], false);
+    assert.equal(ctx.player_key_gamepad_back_pressed[p], false);
+  }
+  ctx.player_key_gamepad_accept_pressed[8] = true;
+  ctx.player_key_gamepad_back_pressed[1] = true;
+  vm.runInContext(prelude, ctx);
+  assert.equal(ctx.player_key_gamepad_accept_pressed[8], false);
+  assert.equal(ctx.player_key_gamepad_back_pressed[1], false);
+});
 
 test('existing axis reader handles each stick direction and requires its threshold', () => {
   const keys = read('scripts/scr_key_initialize/scr_key_initialize.gml');

@@ -26,3 +26,4 @@ scr_screenshot_init();
 /* Session-only controller diagnostics for the Windows local-player experiment. */
 local_player_overlay = false;
 local_player_last_button = array_create(12, "");
+scr_playtest_observation_init();

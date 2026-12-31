@@ -41,14 +41,19 @@ function scr_startup_parameters_read()
 	var players_text = "1";
 	/* Read this one preference before allocating arrays. The regular config
 	   loader still runs later, after player-dependent state exists. */
-	global.experimental_eight_player_setting = false;
+	global.experimental_eight_player_setting = os_type == os_windows && os_browser == browser_not_a_browser;
+	global.gameinput_requested = false;
 	if (os_type == os_windows && os_browser == browser_not_a_browser
 	&& file_exists(game_save_id + "save_file/config.ini"))
 	{
 		ini_open(game_save_id + "save_file/config.ini");
-		global.experimental_eight_player_setting = ini_read_real("config", "experimental_eight_players", 0) == 1;
+		global.experimental_eight_player_setting = ini_read_real("config", "experimental_eight_players", 1) == 1;
+		global.gameinput_requested = ini_read_real("config", "gameinput_requested", 0) == 1;
 		ini_close();
 	}
+	/* Keep this session's selected backend stable after the preference changes. */
+	global.gameinput_startup_requested = global.gameinput_requested;
+	global.gameinput_initialization_failed = false;
 	var local_players_text = global.experimental_eight_player_setting ? "8" : "4";
 	var show_help = false;
 	var input_error = "";
@@ -88,12 +93,14 @@ function scr_startup_parameters_read()
 		{
 			if (argument_index >= parameter_count())
 			{
+				if (option_name == "-local-players") local_players_text = "4";
 				input_error = "Missing value for " + option_name;
 				break;
 			}
 			value_text = string_trim(parameter_string(argument_index + 1));
 			if (value_text == "" || string_pos("-", value_text) == 1)
 			{
+				if (option_name == "-local-players") local_players_text = "4";
 				input_error = "Missing value for " + option_name + ". Use the equals form for a value beginning with a dash.";
 				break;
 			}
@@ -102,6 +109,7 @@ function scr_startup_parameters_read()
 
 		if (takes_value && value_text == "")
 		{
+			if (option_name == "-local-players") local_players_text = "4";
 			input_error = "Missing value for " + option_name;
 			break;
 		}

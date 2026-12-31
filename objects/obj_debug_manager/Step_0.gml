@@ -48,6 +48,8 @@ if (global.local_players_experiment)
 	}
 }
 
+scr_playtest_observation_step();
+
 scr_screenshot_step();
 
 /* Loop through the list to find the first available instance */

@@ -3259,6 +3259,21 @@ function scr_device_native_enabled()
 		&& global.local_gamepad_backend.active;
 }
 
+/* Explain the current backend separately from the choice for the next launch. */
+function scr_device_backend_description()
+{
+	var description = scr_device_native_enabled()
+		? l10n_text("Active controller input: GameInput.")
+		: l10n_text("Active controller input: GameMaker.");
+	if (global.gameinput_requested != global.gameinput_startup_requested)
+		description += " " + l10n_text("Restart to apply the controller input choice.");
+	if (!global.local_players_experiment)
+		description += " " + l10n_text("GameInput requires Up to 8 Players.");
+	if (global.gameinput_initialization_failed)
+		description += " " + l10n_text("GameInput could not start. GameMaker controller input is being used.");
+	return description + " " + l10n_text("Use a keyboard or mouse to change this choice if a controller does not respond.");
+}
+
 /* Match the runner deadzone before checking axes or neutral input. */
 function scr_device_normalize_axis(_port, _value)
 {
@@ -3479,7 +3494,13 @@ function scr_device_start_native_prototype()
 	if (os_type != os_windows || os_browser != browser_not_a_browser) return false;
 	/* Keep the unverified native bridge inside the eight-seat test route. */
 	if (!variable_global_exists("local_players_experiment") || !global.local_players_experiment) return false;
-	if (sp_gameinput_init() != 1) return false;
+	/* The runner supports the tested DirectInput controllers. GameInput is opt-in. */
+	if (!variable_global_exists("gameinput_startup_requested") || !global.gameinput_startup_requested) return false;
+	if (sp_gameinput_init() != 1)
+	{
+		global.gameinput_initialization_failed = true;
+		return false;
+	}
 	global.local_gamepad_backend = {
 		active: true,
 		set_reserved_slots: function(_mask) { sp_gameinput_reserved_slots(_mask); },
@@ -3496,4 +3517,304 @@ function scr_device_start_native_prototype()
 		is_source_unique: function(_port) { return sp_gameinput_source_unique(_port) == 1; }
 	};
 	return true;
+}
+
+
+/* A session-only display for reviewing local controller tests in recordings. */
+function scr_playtest_observation_init()
+{
+	var count = global.max_players + 1;
+	playtest_capacity = global.max_players;
+	playtest_layout_width = -1;
+	playtest_layout_max_lines = -1;
+	playtest_heading_cache = "";
+	playtest_position_cache = "";
+	playtest_detail_cache = "";
+	playtest_heading_lines = [];
+	playtest_position_lines = [];
+	playtest_detail_lines = [];
+	playtest_port = array_create(count, -1);
+	playtest_actor = array_create(count, noone);
+	playtest_connected = array_create(count, false);
+	playtest_joined = array_create(count, false);
+	playtest_binding = array_create(count);
+	playtest_actions = [action.left, action.right, action.up, action.down];
+	playtest_input_seen = array_create(count, false);
+	playtest_move_seen = array_create(count, false);
+	playtest_input_now = array_create(count, false);
+	playtest_move_now = array_create(count, false);
+	playtest_sample_valid = array_create(count, false);
+	playtest_previous_x = array_create(count, 0);
+	playtest_previous_y = array_create(count, 0);
+	playtest_eligible = array_create(count, false);
+	for (var p = 1; p < count; p++) playtest_binding[p] = array_create(8, noone);
+	playtest_room = -1;
+	playtest_enabled_before = false;
+	playtest_focused_before = false;
+	playtest_timer = 0;
+	playtest_alpha = 0;
+	playtest_peak = 0;
+	playtest_denominator = 0;
+	playtest_inputs = 0;
+	playtest_moves = 0;
+	playtest_shared = false;
+}
+
+/* Results describe the current routing epoch, not physical device identity. */
+function scr_playtest_observation_reset()
+{
+	for (var p = 1; p <= global.max_players; p++)
+	{
+		playtest_input_seen[p] = false;
+		playtest_move_seen[p] = false;
+		playtest_input_now[p] = false;
+		playtest_move_now[p] = false;
+		playtest_sample_valid[p] = false;
+		playtest_eligible[p] = false;
+	}
+	playtest_peak = 0;
+	playtest_denominator = 0;
+	playtest_inputs = 0;
+	playtest_moves = 0;
+	playtest_shared = false;
+	playtest_timer = 0;
+}
+
+/* The runner must never receive an axis token as a button identifier. */
+function scr_playtest_observation_valid_button(value)
+{
+	switch (value)
+	{
+		case gp_face1: case gp_face2: case gp_face3: case gp_face4:
+		case gp_shoulderl: case gp_shoulderr: case gp_shoulderlb: case gp_shoulderrb:
+		case gp_select: case gp_start: case gp_stickl: case gp_stickr:
+		case gp_padu: case gp_padd: case gp_padl: case gp_padr: return true;
+	}
+	return false;
+}
+
+function scr_playtest_observation_step()
+{
+	if (playtest_capacity != global.max_players) scr_playtest_observation_init();
+	var enabled = global.multiplayer_playtest_overlay;
+	var focused = !scr_window_focus_options_available() || window_has_focus();
+	if (!enabled || !focused)
+	{
+		if (playtest_enabled_before || playtest_focused_before) scr_playtest_observation_reset();
+		playtest_enabled_before = false;
+		playtest_focused_before = false;
+		playtest_alpha = lerp(playtest_alpha, 0, 0.18);
+		return;
+	}
+
+	var changed = !playtest_enabled_before || !playtest_focused_before || room != playtest_room;
+	playtest_room = room;
+	playtest_enabled_before = true;
+	playtest_focused_before = true;
+	for (var p = 1; p <= global.max_players; p++)
+	{
+		var port = global.player_slot[p];
+		var connected = port >= 0 && scr_device_is_connected(port);
+		var joined = global.player_can_play[p];
+		var actor = noone;
+		for (var i = 0; i < instance_number(obj_player); i++)
+		{
+			var candidate = instance_find(obj_player, i);
+			if (candidate.player == p) { actor = candidate; break; }
+		}
+		if (port != playtest_port[p] || connected != playtest_connected[p]
+		|| joined != playtest_joined[p] || actor != playtest_actor[p]) changed = true;
+		playtest_port[p] = port;
+		playtest_connected[p] = connected;
+		playtest_joined[p] = joined;
+		playtest_actor[p] = actor;
+		for (var a = 0; a < 4; a++)
+		{
+			for (var binding = 1; binding <= 2; binding++)
+			{
+				var binding_index = a * 2 + binding - 1;
+				var value = global.player_[inp.gp][p][binding][playtest_actions[a]];
+				if (playtest_binding[p][binding_index] != value) changed = true;
+				playtest_binding[p][binding_index] = value;
+			}
+		}
+	}
+	if (changed)
+	{
+		scr_playtest_observation_reset();
+		playtest_timer = max(1, game_get_speed(gamespeed_fps)) * 6;
+	}
+
+	playtest_denominator = 0;
+	playtest_inputs = 0;
+	playtest_moves = 0;
+	playtest_shared = false;
+	var simultaneous = 0;
+	for (var p = 1; p <= global.max_players; p++)
+	{
+		var port = playtest_port[p];
+		var unique = true;
+		if (port >= 0)
+		{
+			for (var q = 1; q <= global.max_players; q++)
+			{
+				if (q != p && playtest_joined[q] && playtest_connected[q] && playtest_port[q] == port) unique = false;
+			}
+		}
+		var eligible = playtest_joined[p] && playtest_connected[p] && playtest_actor[p] != noone && unique;
+		playtest_eligible[p] = eligible;
+		playtest_input_now[p] = false;
+		playtest_move_now[p] = false;
+		if (playtest_joined[p] && playtest_connected[p] && !unique) playtest_shared = true;
+		if (!eligible) continue;
+		playtest_denominator++;
+		if (!global.pause && playtest_actor[p].can_move)
+		{
+			for (var binding_index = 0; binding_index < 8; binding_index++)
+			{
+				var value = playtest_binding[p][binding_index];
+				if (value != noone && (_joystick_axis(value, port)
+				|| (scr_playtest_observation_valid_button(value) && _gamepad_button(value, 0, port)))) playtest_input_now[p] = true;
+			}
+			var actor = playtest_actor[p];
+			if (playtest_sample_valid[p])
+				playtest_move_now[p] = abs(actor.x - playtest_previous_x[p]) >= 0.5 || abs(actor.y - playtest_previous_y[p]) >= 0.5;
+			playtest_previous_x[p] = actor.x;
+			playtest_previous_y[p] = actor.y;
+			playtest_sample_valid[p] = true;
+		}
+		else playtest_sample_valid[p] = false;
+		if (playtest_input_now[p]) { playtest_input_seen[p] = true; simultaneous++; }
+		if (playtest_move_now[p]) playtest_move_seen[p] = true;
+		if (playtest_input_seen[p]) playtest_inputs++;
+		if (playtest_move_seen[p]) playtest_moves++;
+	}
+	playtest_peak = max(playtest_peak, simultaneous);
+	if (simultaneous > 0) playtest_timer = max(1, game_get_speed(gamespeed_fps)) * 6;
+	else if (playtest_timer > 0) playtest_timer--;
+	playtest_alpha = lerp(playtest_alpha, playtest_timer > 0 ? 1 : 0, 0.18);
+}
+
+/* Rebuild the wrapped labels only when their text, width or height changes. */
+function scr_playtest_observation_wrap(value, width, max_lines)
+{
+	var lines = [];
+	var current = "";
+	for (var index = 1; index <= string_length(value); index++)
+	{
+		var character = string_char_at(value, index);
+		if (character == "\n" || (current != "" && string_width(current + character) > width))
+		{
+			var remainder = "";
+			if (character != "\n")
+			{
+				var split = string_last_pos(" ", current);
+				if (split > 1)
+				{
+					remainder = string_copy(current, split + 1, string_length(current));
+					current = string_copy(current, 1, split - 1);
+				}
+			}
+			array_push(lines, current);
+			if (array_length(lines) >= max_lines)
+			{
+				var last = lines[array_length(lines) - 1];
+				while (string_length(last) > 0 && string_width(last + "...") > width)
+					last = string_copy(last, 1, string_length(last) - 1);
+				lines[array_length(lines) - 1] = last + "...";
+				return lines;
+			}
+			current = remainder;
+			if (character == "\n") continue;
+		}
+		if (current == "" && character == " ") continue;
+		current += character;
+	}
+	array_push(lines, current);
+	return lines;
+}
+
+function scr_playtest_observation_draw()
+{
+	if (playtest_alpha < 0.01 || !global.multiplayer_playtest_overlay || (playtest_denominator == 0 && !playtest_shared)) return;
+	var width = display_get_gui_width();
+	var height = display_get_gui_height();
+	var saved_color = draw_get_color();
+	var saved_alpha = draw_get_alpha();
+	var saved_font = draw_get_font();
+	var saved_halign = draw_get_halign();
+	var saved_valign = draw_get_valign();
+	draw_set_font(-1);
+	draw_set_halign(fa_left);
+	draw_set_valign(fa_top);
+	var line = max(14, string_height("Ag") + 2);
+	var heading = l10n_text("Inputs: {a} eligible players", string(playtest_inputs) + "/" + string(playtest_denominator));
+	var position_heading = l10n_text("Position changed: {a}", string(playtest_moves) + "/" + string(playtest_denominator));
+	var detail = playtest_shared ? l10n_text("Shared port") : l10n_text("I=input M=position Peak: {a}", string(playtest_peak));
+	var seat_width = string_width("P" + string(global.max_players) + "@99 I M") + 6;
+	var desired_width = max(192, max(string_width(heading), max(string_width(position_heading), max(string_width(detail), seat_width * 2))) + 16);
+	var panel_width = min(width - 8, min(max(192, floor(width * 0.62)), desired_width));
+	var wrap_width = max(1, panel_width - 12);
+	/* Keep at least one player row and a page label available. */
+	var max_lines = max(1, floor((floor((height - 18) / line) - 2) / 3));
+	if (playtest_layout_width != wrap_width || playtest_layout_max_lines != max_lines
+	|| playtest_heading_cache != heading || playtest_position_cache != position_heading || playtest_detail_cache != detail)
+	{
+		playtest_heading_lines = scr_playtest_observation_wrap(heading, wrap_width, max_lines);
+		playtest_position_lines = scr_playtest_observation_wrap(position_heading, wrap_width, max_lines);
+		playtest_detail_lines = scr_playtest_observation_wrap(detail, wrap_width, max_lines);
+		playtest_layout_width = wrap_width;
+		playtest_layout_max_lines = max_lines;
+		playtest_heading_cache = heading;
+		playtest_position_cache = position_heading;
+		playtest_detail_cache = detail;
+	}
+	var header_rows = array_length(playtest_heading_lines) + array_length(playtest_position_lines) + array_length(playtest_detail_lines);
+	var columns = panel_width >= seat_width * 2 + 12 ? 2 : 1;
+	var rows = ceil(global.max_players / columns);
+	var visible_rows = max(1, floor((height - 18) / line) - header_rows);
+	var pages = 1;
+	if (rows > visible_rows)
+	{
+		visible_rows = max(1, visible_rows - 1);
+		pages = ceil(rows / visible_rows);
+	}
+	var page = floor(current_time / 3000) % pages;
+	var start_row = page * visible_rows;
+	var rows_on_page = min(visible_rows, rows - start_row);
+	var panel_height = line * (header_rows + rows_on_page + (pages > 1 ? 1 : 0)) + 10;
+	var left = width - panel_width - 4 + (1 - playtest_alpha) * (panel_width + 4);
+	var top = 4;
+	draw_set_alpha(playtest_alpha * 0.82);
+	draw_set_color(c_black);
+	draw_rectangle(left, top, left + panel_width, top + panel_height, false);
+	draw_set_alpha(playtest_alpha);
+	draw_set_color(c_white);
+	var draw_y = top + 4;
+	for (var i = 0; i < array_length(playtest_heading_lines); i++) { draw_text(left + 6, draw_y, playtest_heading_lines[i]); draw_y += line; }
+	for (var i = 0; i < array_length(playtest_position_lines); i++) { draw_text(left + 6, draw_y, playtest_position_lines[i]); draw_y += line; }
+	for (var i = 0; i < array_length(playtest_detail_lines); i++) { draw_text(left + 6, draw_y, playtest_detail_lines[i]); draw_y += line; }
+	if (pages > 1)
+	{
+		draw_text(left + 6, draw_y, l10n_text("Page {a}", string(page + 1) + "/" + string(pages)));
+		draw_y += line;
+	}
+	for (var p = 1; p <= global.max_players; p++)
+	{
+		if (!playtest_eligible[p]) continue;
+		var column = (p - 1) % columns;
+		var row = floor((p - 1) / columns);
+		if (row < start_row || row >= start_row + rows_on_page) continue;
+		var xx = left + 6 + column * (panel_width - 12) / columns;
+		var yy = draw_y + line * (row - start_row);
+		draw_set_color(merge_color(global.player_color[p], c_white, 0.3));
+		draw_text(xx, yy, "P" + string(p) + "@" + string(playtest_port[p])
+			+ (playtest_input_now[p] ? " I" : (playtest_input_seen[p] ? " i" : " -"))
+			+ (playtest_move_now[p] ? " M" : (playtest_move_seen[p] ? " m" : " -")));
+	}
+	draw_set_color(saved_color);
+	draw_set_alpha(saved_alpha);
+	draw_set_font(saved_font);
+	draw_set_halign(saved_halign);
+	draw_set_valign(saved_valign);
 }

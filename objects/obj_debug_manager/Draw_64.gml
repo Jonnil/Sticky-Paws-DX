@@ -29,6 +29,7 @@ if (!scr_capture_mode_is_active())
 }
 
 scr_fps_warning_draw();
+scr_playtest_observation_draw();
 
 
 if (global.local_players_experiment && local_player_overlay)

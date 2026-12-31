@@ -70,7 +70,7 @@ test('records XInput and DirectInput button activity only while focused', () => 
     local_player_last_button: Array(12).fill(''), vk_f8: -1, keyboard_check_pressed: () => false,
     window_has_focus: () => true, scr_device_is_connected: p => p === 0 || p === 7,
     scr_device_button_check_pressed: (p, b) => (p === 0 || p === 7) && b === 0,
-    array_length: a => a.length };
+    array_length: a => a.length, scr_playtest_observation_step: () => {} };
   const names = ['gp_face1', 'gp_face2', 'gp_face3', 'gp_face4', 'gp_start', 'gp_select',
     'gp_shoulderl', 'gp_shoulderr', 'gp_shoulderlb', 'gp_shoulderrb', 'gp_padu', 'gp_padd', 'gp_padl', 'gp_padr'];
   names.forEach((name, i) => { ctx[name] = i; });

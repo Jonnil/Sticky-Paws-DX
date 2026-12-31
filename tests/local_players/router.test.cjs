@@ -498,12 +498,21 @@ test('native prototype chooses backend once at startup and keeps runner on initi
   delete globals.local_gamepad_backend_startup_attempted;
   ctx.os_type = 1;
   globals.local_players_experiment = false;
+  globals.gameinput_startup_requested = true;
   assert.equal(ctx.scr_device_start_native_prototype(), false);
   assert.equal(calls, 0, 'ordinary four-seat startup keeps the runner backend');
   delete globals.local_gamepad_backend_startup_attempted;
   globals.local_players_experiment = true;
+  globals.gameinput_startup_requested = false;
+  assert.equal(ctx.scr_device_start_native_prototype(), false);
+  assert.equal(calls, 0, 'eight-seat startup defaults to the runner');
+  globals.gameinput_startup_requested = true;
+  assert.equal(ctx.scr_device_start_native_prototype(), false, 'a preference change cannot switch backends this session');
+  assert.equal(calls, 0);
+  delete globals.local_gamepad_backend_startup_attempted;
   assert.equal(ctx.scr_device_start_native_prototype(), false);
   assert.equal(ctx.scr_device_native_enabled(), false);
+  assert.equal(globals.gameinput_initialization_failed, true);
   init = 1;
   assert.equal(ctx.scr_device_start_native_prototype(), false, 'backend does not change during the session');
   assert.equal(calls, 1);
@@ -511,4 +520,26 @@ test('native prototype chooses backend once at startup and keeps runner on initi
   assert.equal(ctx.scr_device_start_native_prototype(), true, 'a fresh startup may use a working backend');
   assert.equal(ctx.scr_device_native_enabled(), true);
   assert.equal(calls, 2);
+});
+
+test('backend description distinguishes pending changes, active input and failure', () => {
+  const facade = source.slice(source.indexOf('/* Prototype input facade.'));
+  const globals = { gameinput_requested: false, gameinput_startup_requested: false,
+    gameinput_initialization_failed: false, local_players_experiment: true };
+  const ctx = { global: globals, os_type: 1, os_windows: 1, l10n_text: value => value,
+    variable_global_exists: x => Object.hasOwn(globals,x), variable_struct_exists: (o,x) => Object.hasOwn(o,x),
+    is_struct: x => typeof x === 'object' && x !== null };
+  vm.runInNewContext(facade, ctx);
+  assert.match(ctx.scr_device_backend_description(), /Active controller input: GameMaker/);
+  globals.gameinput_requested = true;
+  assert.match(ctx.scr_device_backend_description(), /Restart to apply/);
+  globals.gameinput_startup_requested = true;
+  globals.gameinput_initialization_failed = true;
+  assert.match(ctx.scr_device_backend_description(), /could not start/);
+  globals.gameinput_initialization_failed = false;
+  globals.local_gamepad_backend = {active: true};
+  assert.match(ctx.scr_device_backend_description(), /Active controller input: GameInput/);
+  assert.doesNotMatch(ctx.scr_device_backend_description(), /Restart to apply/);
+  globals.local_players_experiment = false;
+  assert.match(ctx.scr_device_backend_description(), /requires Up to 8 Players/);
 });

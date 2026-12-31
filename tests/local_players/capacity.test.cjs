@@ -10,7 +10,7 @@ const root = path.join(__dirname, '../..');
 const source = fs.readFileSync(path.join(root, 'scripts/scr_startup_parameters/scr_startup_parameters.gml'), 'utf8');
 const boot = fs.readFileSync(path.join(root, 'objects/obj_company_logo/Create_0.gml'), 'utf8');
 
-function initialize(platform, browser, args, environment = {}, connected = 0, savedCapacity = undefined) {
+function initialize(platform, browser, args, environment = {}, connected = 0, savedCapacity = undefined, savedGameInput = undefined) {
   const messages = [];
   const context = {
     os_windows: 1, os_macosx: 2, os_linux: 3, browser_not_a_browser: -1,
@@ -26,8 +26,10 @@ function initialize(platform, browser, args, environment = {}, connected = 0, sa
     string: String, real: Number, array_length: a => a.length,
     show_debug_message: message => messages.push(message),
     scr_device_get_device_count: () => connected, scr_device_is_connected: () => connected > 0,
-    game_save_id: 'profile/', file_exists: () => savedCapacity !== undefined,
-    ini_open: () => {}, ini_close: () => {}, ini_read_real: () => savedCapacity
+    game_save_id: 'profile/', file_exists: () => savedCapacity !== undefined || savedGameInput !== undefined,
+    ini_open: () => {}, ini_close: () => {}, ini_read_real: (section, key, fallback) =>
+      key === 'experimental_eight_players' ? (savedCapacity ?? fallback) :
+      key === 'gameinput_requested' ? (savedGameInput ?? fallback) : fallback
   };
   vm.runInNewContext(source, context);
   const request = context.scr_startup_parameters_read();
@@ -45,10 +47,38 @@ for (const [label, args] of [
   assert.equal(context.global.local_players_experiment, true);
 });
 
-test('native Windows and other targets default to four', () => {
-  for (const platform of [1, 2, 3, 4, 99]) {
+test('backend choice is saved separately from capacity and fixed for the session', () => {
+  let result = initialize(1, -1, [], {}, 0, 1);
+  assert.equal(result.context.global.max_players, 8);
+  assert.equal(result.context.global.gameinput_requested, false, 'existing profiles default to the runner');
+  result = initialize(1, -1, [], {}, 0, 1, 1);
+  assert.equal(result.context.global.gameinput_requested, true);
+  assert.equal(result.context.global.gameinput_startup_requested, true);
+  result.context.global.gameinput_requested = false;
+  assert.equal(result.context.global.gameinput_startup_requested, true);
+  assert.equal(result.context.global.max_players, 8);
+  result = initialize(1, -1, ['-local-players=4'], {}, 0, 1, 1);
+  assert.equal(result.context.global.max_players, 4);
+  assert.equal(result.context.global.gameinput_requested, true, 'capacity override does not overwrite the saved choice');
+  for (const [platform, browser] of [[1, 0], [2, -1], [3, -1]]) {
+    result = initialize(platform, browser, [], {}, 0, 1, 1);
+    assert.equal(result.context.global.gameinput_requested, false);
+  }
+});
+
+test('new native Windows profiles default to eight and other targets default to four', () => {
+  assert.equal(initialize(1, -1, []).context.global.max_players, 8);
+  assert.equal(initialize(1, -1, [], {}, 0, undefined, 0).context.global.max_players, 8,
+    'existing config files without the capacity key receive the new default');
+  assert.equal(initialize(1, 0, []).context.global.max_players, 4);
+  for (const platform of [2, 3, 4, 99]) {
     assert.equal(initialize(platform, -1, []).context.global.max_players, 4);
   }
+});
+
+test('the Windows capacity checkbox resets to the new profile default', () => {
+  const menu = fs.readFileSync(path.join(root, 'scripts/scr_option_menu/scr_option_menu.gml'), 'utf8');
+  assert.match(menu, /"experimental_eight_players", global\.experimental_eight_player_setting, true/);
 });
 
 test('saved experimental setting enables Windows capacity before arrays without a startup argument', () => {
@@ -103,7 +133,7 @@ test('players chooses the joining count and capacity controls validation', () =>
   assert.equal(result.context.global.max_players, 8);
   assert.equal(result.request.players, 8);
   assert.equal(result.request.stage, 'pending');
-  result = initialize(1, -1, ['-official-level=level1', '-players=8']);
+  result = initialize(1, -1, ['-official-level=level1', '-players=8', '-local-players=4']);
   assert.equal(result.context.global.max_players, 4);
   assert.equal(result.request.stage, 'failed');
   assert.match(result.request.error, /1 to 4/);
@@ -125,7 +155,8 @@ test('startup help reports the selected capacity regardless of argument order', 
 
 test('controller connection counts do not set capacity', () => {
   for (const count of [0, 1, 4, 8, 12]) {
-    assert.equal(initialize(1, -1, [], {}, count).context.global.max_players, 4);
+    assert.equal(initialize(1, -1, [], {}, count).context.global.max_players, 8);
+    assert.equal(initialize(1, -1, [], {}, count, 0).context.global.max_players, 4);
     assert.equal(initialize(1, -1, ['-local-players=8'], {}, count).context.global.max_players, 8);
   }
   assert.doesNotMatch(source, /gamepad_/);
