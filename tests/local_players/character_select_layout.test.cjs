@@ -268,6 +268,7 @@ function joinFixture(delay = 0, joystickDelay = 0) {
     player_key_a_pressed: Array(9).fill(false), player_menu: Array(9).fill('select_character'),
     menu_delay: delay, menu_joystick_delay: joystickDelay, menu: 'select_character', vk_space: 32,
     select_header_accept: false, select_header_owner: 1,
+    scr_character_select_separate_header_focused: () => false,
     keyboard_check_pressed: () => false, ds_list_size: () => 2,
     clamp: (x, lo, hi) => Math.min(hi, Math.max(lo, x)),
     scr_change_character_portrait: () => { refreshes++; }
@@ -315,7 +316,8 @@ function selectionFixture() {
     player_accept_selection: Array(9).fill(0), player_automatically_join: Array(9).fill(false),
     player_key_a_pressed: Array(9).fill(false), player_menu: Array(9).fill('select_character'),
     menu_delay: 0, menu_joystick_delay: 0, menu: 'select_character',
-    select_header_accept: false, select_header_owner: 1
+    select_header_accept: false, select_header_owner: 1,
+    scr_character_select_separate_header_focused: () => false
   };
   return {context, run() { vm.runInNewContext(selection, context); }};
 }
@@ -389,4 +391,24 @@ test('shared Back belongs to the pause owner while mouse and Escape remain avail
   context.point_in_rectangle = () => true;
   context.mouse_check_button_released = () => true;
   assert.equal(triggered(), true, 'mouse Back remains available');
+});
+
+test('P1 can confirm and join while P2 header focus remains on Manage', () => {
+  const selection = selectionFixture();
+  selection.context.menu = 'manage_character';
+  selection.context.select_header_owner = 2;
+  selection.context.scr_character_select_separate_header_focused = () => true;
+  selection.context.player_key_a_pressed[1] = true;
+  selection.run();
+  assert.equal(selection.context.player_accept_selection[1], 1);
+  assert.equal(selection.context.menu, 'manage_character');
+
+  const join = joinFixture();
+  join.context.menu = 'manage_character';
+  join.context.select_header_owner = 2;
+  join.context.scr_character_select_separate_header_focused = () => true;
+  join.context.player_key_a_pressed[1] = true;
+  join.run();
+  assert.equal(join.context.player_accept_selection[1], 0);
+  assert.equal(join.context.menu, 'manage_character');
 });

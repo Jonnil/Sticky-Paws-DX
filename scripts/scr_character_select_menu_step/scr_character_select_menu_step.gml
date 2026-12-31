@@ -1,5 +1,6 @@
 function scr_character_select_menu_step()
 {
+	scr_character_select_sync_header_focus();
 	no_players_are_inputting_names = true;
 	name_y = 292; /* Where name input box for players are placed on screen */
 	var select_axis_time = get_timer();
@@ -23,6 +24,9 @@ function scr_character_select_menu_step()
 		{
 			no_players_are_inputting_names = no_players_are_inputting_names && !can_input_player_name[i];
 		}
+		/* Name entry temporarily owns the shared menu; restore the header after it closes. */
+		if (scr_character_select_separate_header_focused() && no_players_are_inputting_names
+		&& (menu == "input_name_ok" || menu == "input_name_cancel")) menu = character_select_header_focus;
 		var select_axis_eligible = in_character_select_menu && !in_settings && no_players_are_inputting_names
 			&& (menu == "select_character" || menu == "back_from_character_select"
 				|| menu == "manage_character" || menu == "online_character_list")
@@ -53,6 +57,11 @@ function scr_character_select_menu_step()
 
 		/* Resolve all seat bounds before processing pointer input. */
 		scr_character_select_layout();
+		/* Clicking the owner's own panel intentionally returns focus to it. */
+		if (no_players_are_inputting_names && scr_character_select_pointer_enters_owner_panel())
+		{
+			scr_character_select_change_header("select_character");
+		}
 
 		for(var i = 1; i <= global.max_players; i += 1)
 		{
@@ -109,6 +118,7 @@ function scr_character_select_menu_step()
 		&& (global.controls_used_for_navigation == "mouse")
 		&& (!point_in_rectangle(mouse_get_x, mouse_get_y, 0, 0, character_select_compact ? get_window_width : 370, character_select_compact ? 42 : 42 * 3))
 		&& (menu_delay == 0)
+		&& (!scr_character_select_separate_header_focused())
 		{
 			player_menu[fixed_player] = "select_character";
 			menu = "select_character";
@@ -344,7 +354,7 @@ function scr_character_select_menu_step()
 		#region /* This is running step functions of character portrait for player */
 		for(var i = 1; i <= global.max_players; i += 1)
 		{
-			if (character_select_visible[i]) scr_character_portrait_for_player_step(i);
+			if (character_select_visible[i] && !scr_character_select_header_owns_player(i)) scr_character_portrait_for_player_step(i);
 		}
 		#endregion /* This is running step functions of character portrait for player END */
 
@@ -374,9 +384,17 @@ function scr_character_select_menu_step()
 
 			for(var i = 1; i <= global.max_players; i += 1)
 			{
-				if (character_select_visible[i]) scr_character_select_player_navigation(i);
+				if (character_select_visible[i] && !scr_character_select_header_owns_player(i)) scr_character_select_player_navigation(i);
+				/* Name entry takes ownership immediately, not one Step later. */
+				if (scr_character_select_has_separate_header() && (menu == "input_name_ok" || menu == "input_name_cancel"))
+				{
+					no_players_are_inputting_names = false;
+					break;
+				}
 			}
 
+			if (no_players_are_inputting_names)
+			{
 			#region /* The buttons in the top left corner of character select screen */
 			/* Keep reserved Accept/Back stick directions out of shared navigation,
 			   while still allowing keyboard and other controller bindings. */
@@ -389,7 +407,7 @@ function scr_character_select_menu_step()
 			#region /* Key Up */
 			if (select_menu_up || (character_select_compact && select_menu_left))
 			&& (!select_menu_down && !(character_select_compact && select_menu_right))
-			&& (menu_specific_joystick_delay[fixed_player] <= 0)
+			&& (menu_specific_joystick_delay[scr_character_select_has_separate_header() ? select_menu_owner : fixed_player] <= 0)
 			{
 				if (menu_delay == 0 && menu_joystick_delay == 0)
 				{
@@ -397,15 +415,13 @@ function scr_character_select_menu_step()
 					{
 						menu_delay = 3;
 						can_navigate = true;
-						player_menu[fixed_player] = "back_from_character_select";
-						menu = "back_from_character_select";
+						scr_character_select_change_header("back_from_character_select");
 					}
 					else
 					if (menu == "online_character_list") /* Online Character List */
 					{
 						menu_delay = 3;
-						player_menu[fixed_player] = "manage_character";
-						menu = "manage_character";
+						scr_character_select_change_header("manage_character");
 					}
 				}
 			}
@@ -416,15 +432,14 @@ function scr_character_select_menu_step()
 			#region /* Key Down */
 			if (select_menu_down || (character_select_compact && select_menu_right))
 			&& (!select_menu_up && !(character_select_compact && select_menu_left))
-			&& (menu_specific_joystick_delay[fixed_player] <= 0)
+			&& (menu_specific_joystick_delay[scr_character_select_has_separate_header() ? select_menu_owner : fixed_player] <= 0)
 			{
 				if (menu_delay == 0 && menu_joystick_delay == 0)
 				{
 					if (menu == "back_from_character_select")
 					{
 						menu_delay = 3;
-						player_menu[fixed_player] = "manage_character";
-						menu = "manage_character";
+						scr_character_select_change_header("manage_character");
 					}
 					else
 					if (menu == "manage_character") /* Manage Characters */
@@ -435,13 +450,11 @@ function scr_character_select_menu_step()
 						&& (room == rm_title) /* Can only access online in title screen */
 						&& (!global.demo_enable)
 						{
-							player_menu[fixed_player] = "online_character_list";
-							menu = "online_character_list";
+							scr_character_select_change_header("online_character_list");
 						}
 						else
 						{
-							player_menu[fixed_player] = "select_character";
-							menu = "select_character";
+							scr_character_select_change_header("select_character");
 						}
 					}
 					else
@@ -449,14 +462,14 @@ function scr_character_select_menu_step()
 					{
 						menu_delay = 3;
 						can_navigate = true;
-						player_menu[fixed_player] = "select_character";
-						menu = "select_character";
+						scr_character_select_change_header("select_character");
 					}
 				}
 			}
 			#endregion /* Key Down END */
 
 			#endregion /* The buttons in the top left corner of character select screen END */
+			}
 
 		}
 		#endregion /* Menu Navigation END */
@@ -494,7 +507,7 @@ function scr_character_select_menu_step()
 						player_menu[i] = "select_character";
 						if (!select_header_accept)
 						{
-							menu = "select_character";
+							if (!scr_character_select_separate_header_focused()) menu = "select_character";
 							menu_delay = 3;
 						}
 						player_accept_selection[i] = 1;
@@ -731,7 +744,7 @@ function scr_character_select_menu_step()
 						{
 							player_automatically_join[i] = false;
 							player_menu[i] = "select_character";
-							if (i == 1 && !select_header_accept)
+							if (i == 1 && !select_header_accept && !scr_character_select_separate_header_focused())
 							{
 								menu = "select_character";
 							}
@@ -844,4 +857,70 @@ function scr_character_select_shared_accept_pressed(_player)
 	return player_key_gamepad_accept_pressed[_player]
 		|| scr_key_initialize(false, 1, _player, action.accept, false)
 		|| keyboard_check_pressed(vk_space);
+}
+
+/* In a pause menu owned by another player, P1 keeps their own panel focus. */
+function scr_character_select_has_separate_header()
+{
+	return room == rm_pause && global.pause_player > 0 && global.pause_player < global.max_players;
+}
+
+function scr_character_select_separate_header_focused()
+{
+	return scr_character_select_has_separate_header()
+		&& variable_instance_exists(self, "character_select_header_focus") && character_select_header_focus != "";
+}
+
+function scr_character_select_header_owns_player(_player)
+{
+	return scr_character_select_separate_header_focused() && _player == global.pause_player + 1;
+}
+
+function scr_character_select_sync_header_focus()
+{
+	var _owner = scr_character_select_has_separate_header() ? global.pause_player + 1 : 1;
+	if (!variable_instance_exists(self, "character_select_header_owner"))
+	{
+		character_select_header_owner = _owner;
+		character_select_header_focus = "";
+	}
+	if (character_select_header_owner != _owner)
+	{
+		character_select_header_owner = _owner;
+		character_select_header_focus = "";
+		if (menu == "back_from_character_select" || menu == "manage_character" || menu == "online_character_list") menu = "select_character";
+		if (player_menu[1] == "back_from_character_select" || player_menu[1] == "manage_character" || player_menu[1] == "online_character_list") player_menu[1] = "select_character";
+	}
+	if (!scr_character_select_has_separate_header()) return;
+	if (menu != "select_character" && menu != "back_from_character_select" && menu != "manage_character"
+	&& menu != "online_character_list" && menu != "input_name_ok" && menu != "input_name_cancel") character_select_header_focus = "";
+}
+
+function scr_character_select_change_header(_menu)
+{
+	menu = _menu;
+	if (scr_character_select_has_separate_header())
+	{
+		character_select_header_focus = _menu == "select_character" ? "" : _menu;
+	}
+	else
+	{
+		player_menu[1] = _menu;
+	}
+}
+
+function scr_character_select_pointer_enters_owner_panel()
+{
+	if (!scr_character_select_separate_header_focused() || !mouse_check_button_released(mb_left)) return false;
+	var _player = global.pause_player + 1;
+	if (!character_select_visible[_player]) return false;
+	var _x = device_mouse_x_to_gui(0), _y = device_mouse_y_to_gui(0);
+	var _center_x = display_get_gui_width() * 0.5 + player_display_x[_player];
+	var _left = _center_x - character_select_column_width * 0.5;
+	var _right = _center_x + character_select_column_width * 0.5;
+	var _top = character_select_compact ? player_display_y[_player] - character_select_row_height * 0.23 : 126;
+	var _bottom = character_select_compact ? _top + character_select_row_height : display_get_gui_height();
+	if (player_start_game && _y >= play_the_game_text_y_lerp - character_select_play_halfheight
+	&& _y <= play_the_game_text_y_lerp + character_select_play_halfheight) return false;
+	return point_in_rectangle(_x, _y, _left, _top, _right, _bottom);
 }

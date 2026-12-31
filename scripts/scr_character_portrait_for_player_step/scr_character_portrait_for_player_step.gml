@@ -100,6 +100,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		{
 			if (what_player == 1)
 			&& (menu_delay == 0)
+			&& (!scr_character_select_separate_header_focused())
 			{
 				menu = "select_character";
 			}
@@ -181,6 +182,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 		{
 			if (what_player == 1)
 			&& (menu_delay == 0)
+			&& (!scr_character_select_separate_header_focused())
 			{
 				menu = "select_character";
 			}
@@ -340,6 +342,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 	{
 		if (what_player == 1)
 		&& (menu_delay == 0)
+		&& (!scr_character_select_separate_header_focused())
 		{
 			menu = "select_character";
 		}
@@ -355,21 +358,19 @@ function scr_character_portrait_for_player_step(what_player = 1)
 				menu_specific_joystick_delay[what_player] = 30;
 
 				if (player_menu[what_player] == "select_character")
-				&& (what_player == 1)
+				&& (what_player == (scr_character_select_has_separate_header() ? global.pause_player + 1 : 1))
 				{
 					if (global.free_communication_available)
 					&& (room == rm_title) /* Can only access online in title screen */
 					&& (!global.demo_enable)
 					{
 						menu_delay = 3;
-						player_menu[what_player] = "online_character_list";
-						menu = "online_character_list";
+						scr_character_select_change_header("online_character_list");
 					}
 					else
 					{
 						menu_delay = 3;
-						player_menu[what_player] = "manage_character";
-						menu = "manage_character";
+						scr_character_select_change_header("manage_character");
 					}
 				}
 				else

@@ -161,12 +161,16 @@ function scr_character_select_menu_draw()
 		var select_menu_accept = scr_character_select_shared_accept_pressed(select_menu_owner);
 
 		#region /* Show Back key when you can go back to main menu */
+		var header_menu_before_hover = menu;
 		draw_menu_button(0, back_y, l10n_text("Back"), "back_from_character_select", "", c_lime, 1, toolbar_width, noone, 42, character_select_compact);
+		if (scr_character_select_has_separate_header() && !mouse_check_button_released(mb_left)) menu = header_menu_before_hover;
 		if (!character_select_compact) draw_sprite_ext(spr_icon_back, 0, + 20, + 21, 1, 1, 0, c_white, 1);
 		#endregion /* Show Back key when you can go back to main menu END */
 
 		#region /* Manage Characters */
+		header_menu_before_hover = menu;
 		draw_menu_button(manage_characters_x, manage_characters_y, l10n_text("Manage Characters"), "manage_character", "manage_character", c_lime, 1, toolbar_width, noone, 42, character_select_compact);
+		if (scr_character_select_has_separate_header() && !mouse_check_button_released(mb_left)) menu = header_menu_before_hover;
 
 		if (menu == "manage_character")
 		&& (mouse_check_button_released(mb_left))
@@ -199,7 +203,9 @@ function scr_character_select_menu_draw()
 		&& (room == rm_title) /* Can only access online in title screen */
 		&& (!global.demo_enable)
 		{
+			header_menu_before_hover = menu;
 			draw_menu_button(online_characters_x, draw_online_character_list_y, l10n_text("Online Character List"), "online_character_list", "online_character_list", c_lime, 1, toolbar_width, noone, 42, character_select_compact);
+			if (scr_character_select_has_separate_header() && !mouse_check_button_released(mb_left)) menu = header_menu_before_hover;
 			
 			if (characters_added_today_text != "" && !character_select_compact)
 			{
@@ -308,7 +314,7 @@ function scr_character_select_menu_draw()
 					if (point_in_rectangle(mouse_get_x, mouse_get_y, player_join_x - player_join_halfwidth, player_join_y - player_join_halfheight, player_join_x + player_join_halfwidth, player_join_y + player_join_halfheight) && global.controls_used_for_navigation == "mouse")
 					{
 						player_menu[i] = "select_character";
-						menu = "select_character";
+						if (!scr_character_select_separate_header_focused()) menu = "select_character";
 						draw_set_alpha(0.5);
 						draw_roundrect_color_ext(player_join_x - player_join_halfwidth, player_join_y - player_join_halfheight, player_join_x + player_join_halfwidth, player_join_y + player_join_halfheight, 50, 50, c_white, c_white, false);
 						draw_set_alpha(1);
@@ -319,7 +325,7 @@ function scr_character_select_menu_draw()
 						{
 							player_automatically_join[i] = false;
 							player_menu[i] = "select_character";
-							if (i == 1)
+							if (i == 1 && !scr_character_select_separate_header_focused())
 							{
 								menu = "select_character";
 							}

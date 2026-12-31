@@ -19,6 +19,7 @@ function scr_character_select_player_navigation(what_player = 1)
 	{
 		if (what_player == 1)
 		&& (menu_delay == 0)
+		&& (!scr_character_select_separate_header_focused())
 		{
 			menu = "select_character";
 		}
@@ -115,6 +116,7 @@ function scr_character_select_player_navigation(what_player = 1)
 	{
 		if (what_player == 1)
 		&& (menu_delay == 0)
+		&& (!scr_character_select_separate_header_focused())
 		{
 			menu = "select_character";
 		}
