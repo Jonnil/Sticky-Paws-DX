@@ -9,13 +9,32 @@ function scr_cant_use_controller_notification()
 		}
 	}
 
+	/* The title menu uses P1 while the pause menu uses the pause owner. */
+	var menu_owner_player = room == rm_pause ? clamp(global.pause_player + 1, 1, global.max_players) : 1;
+	var character_select_active = in_character_select_menu && !in_settings && no_players_are_inputting_names
+		&& (menu == "select_character" || menu == "back_from_character_select"
+			|| menu == "manage_character" || menu == "online_character_list");
+
 	for (var i = 1; i <= global.max_players; i++)
 	{
+		/* Each player can join or operate their own visible selector. Shared
+		   dialogs and name entry still belong to their menu controller. */
+		var own_character_menu = character_select_active
+			&& (player_accept_selection[i] <= -1 || (character_select_visible[i]
+				&& (player_menu[i] == "select_character" || player_menu[i] == "select_skin"
+					|| player_menu[i] == "select_voicepack" || player_menu[i] == "select_name")));
+		if (own_character_menu)
+		{
+			/* A warning raised in the previous menu must not linger here. */
+			show_player_controller_cant_use[i] = 0;
+			show_player_controller_cant_use_y[i] = display_get_gui_height() * 2;
+			continue;
+		}
 		if (scr_device_is_connected(scr_controller_player_port(i)))
 		{
 
 			#region /* Detect when a player is trying to use the controller when they can't */
-			if (global.pause_player != i - 1)
+			if (menu_owner_player != i)
 			&& (scr_device_is_connected(global.player_slot[i]))
 			{
 				if (scr_device_button_check(global.player_slot[i], gp_face1))

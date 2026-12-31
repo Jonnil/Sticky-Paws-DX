@@ -83,28 +83,9 @@ function scr_character_select_menu_draw()
 			}
 
 			#region /* Show Key A on screen */
-			if (scr_device_is_connected(global.player_slot[what_player]))
-			&& (global.controls_used_for_navigation == "gamepad")
-			|| (global.always_show_gamepad_buttons)
-			{
-				scr_draw_gamepad_buttons(global.player_[inp.gp][what_player][1][action.accept], play_glyph_x, play_the_game_text_y_lerp, play_glyph_scale, c_white, 1, 1, 1, what_player);
-			}
-			else
-			{
-				if (global.player_[inp.key][what_player][1][action.accept] > noone)
-				{
-					draw_sprite_ext(spr_keyboard_keys, global.player_[inp.key][what_player][1][action.accept], play_glyph_x, play_the_game_text_y_lerp, play_glyph_scale, play_glyph_scale, 0, c_white, 1);
-				}
-				else
-				if (global.player_[inp.key][what_player][2][action.accept] > noone)
-				{
-					draw_sprite_ext(spr_keyboard_keys, global.player_[inp.key][what_player][2][action.accept], play_glyph_x, play_the_game_text_y_lerp, play_glyph_scale, play_glyph_scale, 0, c_white, 1);
-				}
-				else
-				{
-					draw_sprite_ext(spr_keyboard_keys_none, 0, play_glyph_x, play_the_game_text_y_lerp, play_glyph_scale, play_glyph_scale, 0, c_white, 1);
-				}
-			}
+			var play_gamepad_accept = global.player_[inp.gp][what_player][1][action.accept];
+			if (play_gamepad_accept == noone) play_gamepad_accept = global.player_[inp.gp][what_player][2][action.accept];
+			scr_character_select_draw_prompt(what_player, play_gamepad_accept, global.player_[inp.key][what_player][1][action.accept], global.player_[inp.key][what_player][2][action.accept], play_glyph_x, play_the_game_text_y_lerp, play_glyph_scale);
 			#endregion /* Show Key A on screen END */
 
 		}
@@ -130,6 +111,39 @@ function scr_character_select_menu_draw()
 			scr_draw_text_outlined(get_window_width * 0.5, 70, l10n_text("Select your character!"), global.default_text_size * 2, c_black, c_white, 1);
 		}
 		#endregion /* Select your character text END */
+
+		/* Count joined seats separately from players who have accepted their choice. */
+		if (!character_select_compact && character_select_visible_count > 4 && no_players_are_inputting_names)
+		{
+			var joined_text = l10n_text("{a} players joined", string(scr_character_select_joined_count()) + "/" + string(global.max_players));
+			/* Also replace the placeholder when translations have not loaded yet. */
+			joined_text = string_replace_all(joined_text, "{a}", string(scr_character_select_joined_count()) + "/" + string(global.max_players));
+			var joined_scale = global.default_text_size;
+			var joined_x = get_window_width * 0.5 + (get_window_width <= 1350 ? 128 : 0);
+			var joined_halfwidth = string_width(joined_text) * joined_scale * 0.5;
+			var joined_halfheight = string_height(joined_text) * joined_scale * 0.5;
+			var joined_y = 70 + string_height(l10n_text("Select your character!")) * global.default_text_size + joined_halfheight + 8;
+			var joined_bottom_limit = get_window_height;
+			for (var p = 1; p <= global.max_players; p++)
+			{
+				if (!character_select_visible[p]) continue;
+				var portrait = global.sprite_select_player[p];
+				var portrait_halfheight = 0;
+				if (portrait > 0 && sprite_exists(portrait))
+				{
+					var portrait_scale = get_window_width >= 1670 ? 1 : (get_window_width >= 1276 ? 0.9 : (get_window_width >= 882 ? 0.8 : (get_window_width >= 488 ? 0.7 : 0.6)));
+					portrait_scale = min(portrait_scale, max(0, (character_select_column_width - 8) / 392));
+					portrait_halfheight = sprite_get_height(portrait) * 196 * portrait_scale / max(1, sprite_get_width(portrait));
+				}
+				joined_bottom_limit = min(joined_bottom_limit, player_display_y[p] - max(portrait_halfheight, character_select_play_halfheight));
+			}
+			if (joined_x - joined_halfwidth >= 378 && joined_x + joined_halfwidth <= get_window_width - 8
+			&& joined_y + joined_halfheight + 8 <= joined_bottom_limit)
+			{
+				scr_draw_text_outlined(joined_x, joined_y, joined_text, joined_scale, c_black, c_white, 1);
+			}
+		}
+
 
 		/* Background buttons must not take focus from any player's name dialog */
 		if (!no_players_are_inputting_names)
@@ -319,37 +333,11 @@ function scr_character_select_menu_draw()
 					scr_draw_text_outlined(player_join_x + 60 * player_join_scale, player_join_y, player_join_label, global.default_text_size * player_join_text_size * player_join_scale, player_join_outline_color, global.player_color[i], 1);
 
 					#region /* Key A */
-					var player_key_accept_1 = global.player_[inp.key][i][1][action.accept];
-					var player_key_accept_2 = global.player_[inp.key][i][2][action.accept];
-
-					if (i == 1)
-					&& ((menu == "select_character" && global.controls_used_for_navigation != "mouse") || global.controls_used_for_navigation == "mouse")
-					|| (i >= 2)
+					if ((i == 1 && ((menu == "select_character" && global.controls_used_for_navigation != "mouse") || global.controls_used_for_navigation == "mouse")) || i >= 2)
 					{
-						if (scr_device_is_connected(global.player_slot[i]) && (global.controls_used_for_navigation == "gamepad" || global.always_show_gamepad_buttons))
-						{
-							scr_draw_gamepad_buttons(global.player_[inp.gp][i][1][action.accept], player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale, c_white, 1, 1, 1, i);
-						}
-						else
-						{
-							var keyboard_sprite_index = 0;
-							if (player_key_accept_1 > noone)
-							{
-								keyboard_sprite_index = player_key_accept_1;
-							}
-							else if (player_key_accept_2 > noone)
-							{
-								keyboard_sprite_index = player_key_accept_2;
-							}
-							if (keyboard_sprite_index > noone)
-							{
-								draw_sprite_ext(spr_keyboard_keys, keyboard_sprite_index, player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale, 0.5 * player_join_scale, 0, c_white, 1);
-							}
-							else
-							{
-								draw_sprite_ext(spr_keyboard_keys_none, 0, player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale, 0.5 * player_join_scale, 0, c_white, 1);
-							}
-						}
+						var join_gamepad_accept = global.player_[inp.gp][i][1][action.accept];
+						if (join_gamepad_accept == noone) join_gamepad_accept = global.player_[inp.gp][i][2][action.accept];
+						scr_character_select_draw_prompt(i, join_gamepad_accept, global.player_[inp.key][i][1][action.accept], global.player_[inp.key][i][2][action.accept], player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale);
 					}
 					#endregion /* Key A END */
 
@@ -385,4 +373,15 @@ function scr_character_select_menu_draw()
 	}
 	#endregion /* Draw Manage Characters Menu END */
 
+}
+
+/* A joined player may still be choosing a character. */
+function scr_character_select_joined_count()
+{
+	var _joined = 0;
+	for (var _player = 1; _player <= global.max_players; _player++)
+	{
+		if (player_accept_selection[_player] >= 0) _joined++;
+	}
+	return _joined;
 }
