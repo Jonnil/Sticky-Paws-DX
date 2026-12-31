@@ -2,6 +2,13 @@ function scr_character_select_menu_step()
 {
 	no_players_are_inputting_names = true;
 	name_y = 292; /* Where name input box for players are placed on screen */
+	var select_axis_time = get_timer();
+	var select_axis_continuous = variable_instance_exists(self, "character_select_axis_last_time")
+		&& variable_instance_exists(self, "character_select_axis_was_active")
+		&& character_select_axis_was_active && select_axis_time >= character_select_axis_last_time
+		&& select_axis_time - character_select_axis_last_time <= 250000;
+	character_select_axis_last_time = select_axis_time;
+	character_select_axis_was_active = false;
 
 	if (menu == "select_character")
 	|| (menu == "back_from_character_select")
@@ -16,6 +23,12 @@ function scr_character_select_menu_step()
 		{
 			no_players_are_inputting_names = no_players_are_inputting_names && !can_input_player_name[i];
 		}
+		var select_axis_eligible = in_character_select_menu && !in_settings && no_players_are_inputting_names
+			&& (menu == "select_character" || menu == "back_from_character_select"
+				|| menu == "manage_character" || menu == "online_character_list")
+			&& (!scr_window_focus_options_available() || window_has_focus())
+			&& !scr_block_menu_input_for_network_request();
+		character_select_axis_was_active = select_axis_eligible;
 
 		if (variable_instance_exists(self, "have_downloaded_from_server"))
 		&& (have_downloaded_from_server)
@@ -43,12 +56,26 @@ function scr_character_select_menu_step()
 
 		for(var i = 1; i <= global.max_players; i += 1)
 		{
-			/* Player Key Accept Pressed */ player_key_a_pressed[i] = (scr_device_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.accept]))
-			|| (scr_device_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.accept]))
+			/* Joystick bindings must cross the threshold after a neutral frame.
+			   Keep separate state for each seat, action and binding. */
+			var select_port = global.player_slot[i];
+			var select_connected = select_axis_eligible && select_port >= 0 && scr_device_is_connected(select_port);
+			var accept_axis_1 = scr_character_select_axis_pressed(i, 0, 1, select_port, select_connected, select_axis_continuous);
+			var accept_axis_2 = scr_character_select_axis_pressed(i, 0, 2, select_port, select_connected, select_axis_continuous);
+			var back_axis_1 = scr_character_select_axis_pressed(i, 1, 1, select_port, select_connected, select_axis_continuous);
+			var back_axis_2 = scr_character_select_axis_pressed(i, 1, 2, select_port, select_connected, select_axis_continuous);
+			var accept_axis = accept_axis_1 || accept_axis_2;
+			var back_axis = back_axis_1 || back_axis_2;
+			player_key_gamepad_accept_pressed[i] = accept_axis
+				|| scr_character_select_gamepad_button(select_port, global.player_[inp.gp][i][1][action.accept], true)
+				|| scr_character_select_gamepad_button(select_port, global.player_[inp.gp][i][2][action.accept], true);
+			player_key_gamepad_back_pressed[i] = back_axis
+				|| scr_character_select_gamepad_button(select_port, global.player_[inp.gp][i][1][action.back], true)
+				|| scr_character_select_gamepad_button(select_port, global.player_[inp.gp][i][2][action.back], true);
+			/* Player Key Accept Pressed */ player_key_a_pressed[i] = player_key_gamepad_accept_pressed[i]
 			|| (keyboard_check_pressed(global.player_[inp.key][i][1][action.accept]))
 			|| (keyboard_check_pressed(global.player_[inp.key][i][2][action.accept]));
-			/* Player Key Back Pressed */ player_key_b_pressed[i] = (scr_device_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][1][action.back]))
-			|| (scr_device_button_check_pressed(global.player_slot[i], global.player_[inp.gp][i][2][action.back]))
+			/* Player Key Back Pressed */ player_key_b_pressed[i] = player_key_gamepad_back_pressed[i]
 			|| (keyboard_check_pressed(global.player_[inp.key][i][1][action.back]))
 			|| (keyboard_check_pressed(global.player_[inp.key][i][2][action.back]))
 			|| (keyboard_check_pressed(vk_escape));
@@ -351,10 +378,17 @@ function scr_character_select_menu_step()
 			}
 
 			#region /* The buttons in the top left corner of character select screen */
+			/* Keep reserved Accept/Back stick directions out of shared navigation,
+			   while still allowing keyboard and other controller bindings. */
+			var select_menu_owner = room == rm_pause ? clamp(global.pause_player + 1, 1, global.max_players) : 1;
+			var select_menu_up = scr_character_select_shared_direction(select_menu_owner, action.up);
+			var select_menu_down = scr_character_select_shared_direction(select_menu_owner, action.down);
+			var select_menu_left = scr_character_select_shared_direction(select_menu_owner, action.left);
+			var select_menu_right = scr_character_select_shared_direction(select_menu_owner, action.right);
 
 			#region /* Key Up */
-			if (key_up || (character_select_compact && key_left))
-			&& (!key_down && !(character_select_compact && key_right))
+			if (select_menu_up || (character_select_compact && select_menu_left))
+			&& (!select_menu_down && !(character_select_compact && select_menu_right))
 			&& (menu_specific_joystick_delay[fixed_player] <= 0)
 			{
 				if (menu_delay == 0 && menu_joystick_delay == 0)
@@ -380,8 +414,8 @@ function scr_character_select_menu_step()
 			else
 
 			#region /* Key Down */
-			if (key_down || (character_select_compact && key_right))
-			&& (!key_up && !(character_select_compact && key_left))
+			if (select_menu_down || (character_select_compact && select_menu_right))
+			&& (!select_menu_up && !(character_select_compact && select_menu_left))
 			&& (menu_specific_joystick_delay[fixed_player] <= 0)
 			{
 				if (menu_delay == 0 && menu_joystick_delay == 0)
@@ -427,6 +461,13 @@ function scr_character_select_menu_step()
 		}
 		#endregion /* Menu Navigation END */
 
+		/* The shared header owns its controller's Accept before personal seats
+		   process the same edge. Other players can still choose or join. */
+		var select_header_owner = room == rm_pause ? clamp(global.pause_player + 1, 1, global.max_players) : 1;
+		var select_header_accept = no_players_are_inputting_names && menu_delay == 0 && menu_joystick_delay == 0
+			&& (menu == "back_from_character_select" || menu == "manage_character" || menu == "online_character_list")
+			&& scr_character_select_shared_accept_pressed(select_header_owner);
+
 		#region /* Accept and Back */
 		if (no_players_are_inputting_names)
 		{
@@ -437,6 +478,7 @@ function scr_character_select_menu_step()
 			var selection_input_ready = menu_delay == 0 && menu_joystick_delay == 0;
 			for(var i = 1; i <= global.max_players; i += 1)
 			{
+				if (select_header_accept && i == select_header_owner) continue;
 				if (player_key_a_pressed[i] || i == 1 && keyboard_check_pressed(vk_space))
 				&& (player_menu[i] == "select_character")
 				|| (player_key_a_pressed[i] || i == 1 && keyboard_check_pressed(vk_space))
@@ -450,8 +492,11 @@ function scr_character_select_menu_step()
 					&& (selection_input_ready)
 					{
 						player_menu[i] = "select_character";
-						menu = "select_character";
-						menu_delay = 3;
+						if (!select_header_accept)
+						{
+							menu = "select_character";
+							menu_delay = 3;
+						}
 						player_accept_selection[i] = 1;
 						player_automatically_join[i] = false;
 						global.player_can_play[i] = true;
@@ -566,18 +611,9 @@ function scr_character_select_menu_step()
 			}
 			#endregion /* Player Back / Cancel Selection END */
 			
-			var player_key_a_pressed_back_from_character_select = noone;
-			
-			for(var i = 1; i <= global.max_players; i += 1)
-			{
-				player_key_a_pressed_back_from_character_select = player_key_a_pressed_back_from_character_select || (player_key_a_pressed[i] && player_menu[i] == "back_from_character_select");
-			}
-
-			if (player_key_b_pressed[fixed_player])
-			&& (player_accept_selection[fixed_player] <= -1)
-			|| (player_key_a_pressed[fixed_player])
-			&& (menu == "back_from_character_select")
-			|| (player_key_a_pressed_back_from_character_select)
+			if (player_key_b_pressed[select_header_owner])
+			&& (player_accept_selection[select_header_owner] <= -1)
+			|| (select_header_accept && menu == "back_from_character_select")
 			|| (point_in_rectangle(mouse_get_x, mouse_get_y, 0, 0, character_select_compact ? get_window_width / 3 : 370, 42))
 			&& (mouse_check_button_released(mb_left))
 			{
@@ -685,6 +721,7 @@ function scr_character_select_menu_step()
 			var joined_this_frame = false;
 			for(var i = 1; i <= global.max_players; i += 1)
 			{
+				if (select_header_accept && i == select_header_owner) continue;
 				if (player_accept_selection[i] <= -1)
 				{
 					if (player_key_a_pressed[i] || i == 1 && keyboard_check_pressed(vk_space))
@@ -694,11 +731,11 @@ function scr_character_select_menu_step()
 						{
 							player_automatically_join[i] = false;
 							player_menu[i] = "select_character";
-							if (i == 1)
+							if (i == 1 && !select_header_accept)
 							{
 								menu = "select_character";
 							}
-							menu_delay = 3;
+							if (!select_header_accept) menu_delay = 3;
 							player_accept_selection[i] = 0;
 							global.character_index[i - 1] = clamp(global.character_index[i - 1], 0, ds_list_size(global.all_loaded_characters) - 1);
 							joined_this_frame = true;
@@ -722,4 +759,89 @@ function scr_character_select_menu_step()
 	}
 	#endregion /* Step Manage Characters Menu END */
 
+}
+
+/* A separate neutral-armed state for every player, action and binding. */
+function scr_character_select_axis_pressed(_player, _action_index, _binding_index, _port, _connected, _continuous)
+{
+	if (!variable_instance_exists(self, "character_select_axis_states")) character_select_axis_states = [];
+	if (array_length(character_select_axis_states) <= _player)
+	{
+		character_select_axis_states[_player] = [
+			[{port: -1, binding: noone, armed: false}, {port: -1, binding: noone, armed: false}],
+			[{port: -1, binding: noone, armed: false}, {port: -1, binding: noone, armed: false}]
+		];
+	}
+	var _actions = character_select_axis_states[_player];
+	var _bindings = _actions[_action_index];
+	var _state = _bindings[_binding_index - 1];
+	var _action = _action_index == 0 ? action.accept : action.back;
+	var _binding = global.player_[inp.gp][_player][_binding_index][_action];
+	var _held = _connected && _joystick_axis(_binding, _port);
+	var _pressed = _continuous && _connected && _state.port == _port
+		&& _state.binding == _binding && _state.armed && _held;
+	_state.port = _connected ? _port : -1;
+	_state.binding = _binding;
+	_state.armed = _connected && !_held;
+	_bindings[_binding_index - 1] = _state;
+	_actions[_action_index] = _bindings;
+	character_select_axis_states[_player] = _actions;
+	return _pressed;
+}
+
+/* A control remapped to Accept or Back must not also navigate a row. */
+function scr_character_select_gamepad_action_reserved(_player, _direction)
+{
+	return global.player_[inp.gp][_player][1][action.accept] == _direction
+		|| global.player_[inp.gp][_player][2][action.accept] == _direction
+		|| global.player_[inp.gp][_player][1][action.back] == _direction
+		|| global.player_[inp.gp][_player][2][action.back] == _direction;
+}
+
+/* Axis tokens and unassigned values are not GameMaker button identifiers. */
+function scr_character_select_gamepad_button(_port, _binding, _pressed)
+{
+	if (_port < 0 || _binding == noone) return false;
+	switch (_binding)
+	{
+		case JOYSTICK_VALUE.JOYLEFT_LEFT:
+		case JOYSTICK_VALUE.JOYLEFT_RIGHT:
+		case JOYSTICK_VALUE.JOYLEFT_UP:
+		case JOYSTICK_VALUE.JOYLEFT_DOWN:
+		case JOYSTICK_VALUE.JOYRIGHT_LEFT:
+		case JOYSTICK_VALUE.JOYRIGHT_RIGHT:
+		case JOYSTICK_VALUE.JOYRIGHT_UP:
+		case JOYSTICK_VALUE.JOYRIGHT_DOWN: return false;
+	}
+	return _pressed ? scr_device_button_check_pressed(_port, _binding) : scr_device_button_check(_port, _binding);
+}
+
+/* The shared header uses its menu owner, but keeps keyboard and D-pad input
+   available when a stick direction is assigned to Accept or Back. */
+function scr_character_select_shared_direction(_player, _action)
+{
+	var _other_input = scr_key_initialize(false, 0, _player, _action, false);
+	if (scr_block_menu_input_for_network_request() || scr_texture_filtering_blocks_modal()) return false;
+	if (_player == 1 && scr_debug_should_capture_navigation_input()) return false;
+	if (scr_window_focus_options_available() && !window_has_focus()) return _other_input;
+	var _port = global.player_slot[_player];
+	if (_port < 0 || !scr_device_is_connected(_port)) return _other_input;
+	var _first = global.player_[inp.gp][_player][1][_action];
+	var _second = global.player_[inp.gp][_player][2][_action];
+	return _other_input
+		|| (!scr_character_select_gamepad_action_reserved(_player, _first)
+			&& (scr_character_select_gamepad_button(_port, _first, false) || _joystick_axis(_first, _port)))
+		|| (!scr_character_select_gamepad_action_reserved(_player, _second)
+			&& (scr_character_select_gamepad_button(_port, _second, false) || _joystick_axis(_second, _port)));
+}
+
+/* Reuse the sampled gamepad edge, while preserving keyboard and mouse binds. */
+function scr_character_select_shared_accept_pressed(_player)
+{
+	if (scr_block_menu_input_for_network_request() || scr_texture_filtering_blocks_modal()) return false;
+	if (_player == 1 && scr_debug_should_capture_navigation_input()) return false;
+	if (scr_window_focus_options_available() && !window_has_focus()) return false;
+	return player_key_gamepad_accept_pressed[_player]
+		|| scr_key_initialize(false, 1, _player, action.accept, false)
+		|| keyboard_check_pressed(vk_space);
 }

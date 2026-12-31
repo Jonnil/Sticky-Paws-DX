@@ -157,8 +157,8 @@ test('compact toolbar supports horizontal and vertical navigation', () => {
   const start = menu.indexOf('#region /* The buttons in the top left corner of character select screen */');
   const end = menu.indexOf('#endregion /* The buttons in the top left corner of character select screen END */', start);
   const toolbar = menu.slice(start, end);
-  assert.match(toolbar, /key_up \|\| \(character_select_compact && key_left\)/);
-  assert.match(toolbar, /key_down \|\| \(character_select_compact && key_right\)/);
+  assert.match(toolbar, /select_menu_up \|\| \(character_select_compact && select_menu_left\)/);
+  assert.match(toolbar, /select_menu_down \|\| \(character_select_compact && select_menu_right\)/);
   const button = fs.readFileSync(path.join(__dirname, '../../scripts/draw_menu_button/draw_menu_button.gml'), 'utf8');
   assert.match(button, /cursor_inside \? 8 : -24/);
   assert.match(button, /cursor_inside \? -8 : 24/);
@@ -267,6 +267,7 @@ function joinFixture(delay = 0, joystickDelay = 0) {
     player_accept_selection: Array(9).fill(-1), player_automatically_join: Array(9).fill(false),
     player_key_a_pressed: Array(9).fill(false), player_menu: Array(9).fill('select_character'),
     menu_delay: delay, menu_joystick_delay: joystickDelay, menu: 'select_character', vk_space: 32,
+    select_header_accept: false, select_header_owner: 1,
     keyboard_check_pressed: () => false, ds_list_size: () => 2,
     clamp: (x, lo, hi) => Math.min(hi, Math.max(lo, x)),
     scr_change_character_portrait: () => { refreshes++; }
@@ -298,7 +299,7 @@ test('the existing menu delay still blocks every simultaneous join', () => {
   }
 });
 
-test('simultaneous players can confirm their selections', () => {
+function selectionFixture() {
   const step = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_menu_step/scr_character_select_menu_step.gml'), 'utf8').replace(/\r\n/g, '\n');
   const start = step.indexOf('#region /* Select the character */');
   const end = step.indexOf('#endregion /* Select the character END */', start);
@@ -313,13 +314,79 @@ test('simultaneous players can confirm their selections', () => {
     global: { max_players: 8, player_can_play: Array(9).fill(false) },
     player_accept_selection: Array(9).fill(0), player_automatically_join: Array(9).fill(false),
     player_key_a_pressed: Array(9).fill(false), player_menu: Array(9).fill('select_character'),
-    menu_delay: 0, menu_joystick_delay: 0, menu: 'select_character'
+    menu_delay: 0, menu_joystick_delay: 0, menu: 'select_character',
+    select_header_accept: false, select_header_owner: 1
   };
+  return {context, run() { vm.runInNewContext(selection, context); }};
+}
+
+test('simultaneous players can confirm their selections', () => {
+  const f = selectionFixture();
+  const context = f.context;
   context.player_key_a_pressed[2] = true;
   context.player_key_a_pressed[8] = true;
-  vm.runInNewContext(selection, context);
+  f.run();
   assert.equal(context.player_accept_selection[2], 1);
   assert.equal(context.player_accept_selection[8], 1);
   assert.equal(context.global.player_can_play[2], true);
   assert.equal(context.global.player_can_play[8], true);
+});
+
+test('pause owner Accept reaches the shared header while another player confirms', () => {
+  const f = selectionFixture();
+  f.context.select_header_owner = 2;
+  f.context.select_header_accept = true;
+  f.context.menu = 'manage_character';
+  f.context.player_key_a_pressed[2] = true;
+  f.context.player_key_a_pressed[8] = true;
+  f.run();
+  assert.equal(f.context.player_accept_selection[2], 0);
+  assert.equal(f.context.player_accept_selection[8], 1);
+  assert.equal(f.context.menu, 'manage_character');
+  assert.equal(f.context.menu_delay, 0);
+});
+
+test('pause owner Accept reaches the shared header while another player joins', () => {
+  const f = joinFixture();
+  f.context.select_header_owner = 2;
+  f.context.select_header_accept = true;
+  f.context.menu = 'manage_character';
+  f.context.player_key_a_pressed[2] = true;
+  f.context.player_key_a_pressed[1] = true;
+  f.run();
+  assert.equal(f.context.player_accept_selection[2], -1);
+  assert.equal(f.context.player_accept_selection[1], 0);
+  assert.equal(f.context.menu, 'manage_character');
+  assert.equal(f.context.menu_delay, 0);
+  assert.equal(f.refreshes(), 1);
+});
+
+test('shared Back belongs to the pause owner while mouse and Escape remain available', () => {
+  const step = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_menu_step/scr_character_select_menu_step.gml'), 'utf8').replace(/\r\n/g, '\n');
+  const start = step.indexOf('if (player_key_b_pressed[select_header_owner])');
+  const end = step.indexOf('\n\t\t\t{', start);
+  assert.ok(start >= 0 && end > start);
+  const condition = step.slice(start + 3, end);
+  const context = {
+    player_key_b_pressed: Array(9).fill(false), player_key_a_pressed: Array(9).fill(false),
+    player_accept_selection: Array(9).fill(-1), select_header_owner: 2,
+    select_header_accept: false, menu: 'back_from_character_select',
+    mouse_get_x: 0, mouse_get_y: 0, character_select_compact: false, get_window_width: 800,
+    point_in_rectangle: () => false, mouse_check_button_released: () => false, mb_left: 0
+  };
+  const triggered = () => vm.runInNewContext(condition, context);
+  context.player_key_a_pressed[1] = true;
+  context.player_key_b_pressed[1] = true;
+  assert.equal(triggered(), false, 'P1 cannot control P2 shared Back');
+  context.select_header_accept = true;
+  assert.equal(triggered(), true, 'P2 accepts the focused Back button');
+  context.select_header_accept = false;
+  context.player_key_b_pressed[2] = true;
+  assert.equal(triggered(), true, 'P2 Back, including Escape, leaves when unjoined');
+  context.player_accept_selection[2] = 0;
+  assert.equal(triggered(), false, 'a joined owner handles Back in their own seat');
+  context.player_key_b_pressed[2] = false;
+  context.point_in_rectangle = () => true;
+  context.mouse_check_button_released = () => true;
+  assert.equal(triggered(), true, 'mouse Back remains available');
 });

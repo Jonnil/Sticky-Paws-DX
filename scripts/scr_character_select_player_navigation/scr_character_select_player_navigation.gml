@@ -37,8 +37,8 @@ function scr_character_select_player_navigation(what_player = 1)
 			#region /* Player Key Left (change portrait sprites) */
 			if (keyboard_check_pressed(player_key_left))
 			|| (keyboard_check_pressed(player_key2_left))
-			|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padl))
-			|| (scr_device_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
+			|| (!scr_character_select_gamepad_action_reserved(what_player, gp_padl) && scr_device_button_check_pressed(global.player_slot[what_player], gp_padl))
+			|| (!scr_character_select_gamepad_action_reserved(what_player, JOYSTICK_VALUE.JOYLEFT_LEFT) && scr_device_axis_value(global.player_slot[what_player], gp_axislh) < -0.3)
 			|| (scr_character_select_arrow_hovered(what_player, 0, -1))
 			&& (mouse_check_button_released(mb_left))
 			{
@@ -72,8 +72,8 @@ function scr_character_select_player_navigation(what_player = 1)
 			#region /* Player Key Right (change portrait sprites) */
 			if (keyboard_check_pressed(player_key_right))
 			|| (keyboard_check_pressed(player_key2_right))
-			|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padr))
-			|| (scr_device_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
+			|| (!scr_character_select_gamepad_action_reserved(what_player, gp_padr) && scr_device_button_check_pressed(global.player_slot[what_player], gp_padr))
+			|| (!scr_character_select_gamepad_action_reserved(what_player, JOYSTICK_VALUE.JOYLEFT_RIGHT) && scr_device_axis_value(global.player_slot[what_player], gp_axislh) > +0.3)
 			|| (scr_character_select_arrow_hovered(what_player, 0, 1))
 			&& (mouse_check_button_released(mb_left))
 			{
@@ -122,8 +122,8 @@ function scr_character_select_player_navigation(what_player = 1)
 		#region /* Player key up */
 		if (keyboard_check_pressed(player_key_up))
 		|| (keyboard_check_pressed(player_key2_up))
-		|| (scr_device_button_check_pressed(global.player_slot[what_player], gp_padu))
-		|| (scr_device_axis_value(global.player_slot[what_player], gp_axislv) < -0.3)
+		|| (!scr_character_select_gamepad_action_reserved(what_player, gp_padu) && scr_device_button_check_pressed(global.player_slot[what_player], gp_padu))
+		|| (!scr_character_select_gamepad_action_reserved(what_player, JOYSTICK_VALUE.JOYLEFT_UP) && scr_device_axis_value(global.player_slot[what_player], gp_axislv) < -0.3)
 		&& (menu_specific_joystick_delay[what_player] <= 0)
 		{
 			if (menu_delay == 0 && menu_joystick_delay == 0)

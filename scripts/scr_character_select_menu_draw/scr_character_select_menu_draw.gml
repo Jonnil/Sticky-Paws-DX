@@ -157,6 +157,8 @@ function scr_character_select_menu_draw()
 		var toolbar_width = character_select_compact ? get_window_width / 3 : 370;
 		var manage_characters_x = character_select_compact ? toolbar_width : 0;
 		var online_characters_x = character_select_compact ? toolbar_width * 2 : 0;
+		var select_menu_owner = room == rm_pause ? clamp(global.pause_player + 1, 1, global.max_players) : 1;
+		var select_menu_accept = scr_character_select_shared_accept_pressed(select_menu_owner);
 
 		#region /* Show Back key when you can go back to main menu */
 		draw_menu_button(0, back_y, l10n_text("Back"), "back_from_character_select", "", c_lime, 1, toolbar_width, noone, 42, character_select_compact);
@@ -170,7 +172,7 @@ function scr_character_select_menu_draw()
 		&& (mouse_check_button_released(mb_left))
 		&& (point_in_rectangle(mouse_get_x, mouse_get_y, manage_characters_x, manage_characters_y + 2, manage_characters_x + toolbar_width, manage_characters_y + 41))
 		&& (menu_delay == 0 && menu_joystick_delay == 0)
-		|| (key_accept_pressed)
+		|| (select_menu_accept)
 		&& (menu == "manage_character")
 		&& (menu_delay == 0 && menu_joystick_delay == 0)
 		{
@@ -221,7 +223,7 @@ function scr_character_select_menu_draw()
 				&& (menu_delay == 0 && menu_joystick_delay == 0)
 				&& (!max_custom_characters_reached)
 				|| (menu == "online_character_list")
-				&& (key_accept_pressed)
+				&& (select_menu_accept)
 				&& (menu_delay == 0 && menu_joystick_delay == 0)
 				&& (!max_custom_characters_reached)
 				{
