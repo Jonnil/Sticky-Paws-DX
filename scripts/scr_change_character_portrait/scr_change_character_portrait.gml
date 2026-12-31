@@ -1,9 +1,10 @@
-function scr_change_character_portrait()
+function scr_change_character_portrait(_player = 0)
 {
 
 	#region /* Change Character Skin */
 	for(var i = 1; i <= global.max_players; i += 1)
 	{
+		if (_player != 0 && i != _player) continue;
 		var what_player = i;
 		if (file_exists("characters/" + string(ds_list_find_value(global.all_loaded_characters, global.character_index[what_player - 1])) + "/data/character_config.ini"))
 		{
@@ -79,15 +80,16 @@ function scr_change_character_portrait()
 	}
 	#endregion /* Change Character Portrait END */
 
-	scr_change_character_skin();
+	scr_change_character_skin(_player);
 }
 
-function scr_change_character_skin()
+function scr_change_character_skin(_player = 0)
 {
 
 	#region /* Change Character Skin */
 	for(var i = 1; i <= global.max_players; i += 1)
 	{
+		if (_player != 0 && i != _player) continue;
 
 		#region /* If a unavailable skin is selected, then go to the last selectable skin for each player */
 		if (!file_exists("characters/" + string(ds_list_find_value(global.all_loaded_characters, global.character_index[i - 1])) + "/sprites/skin" + string(global.skin_for_player[i]) + "/mask.png"))
@@ -130,7 +132,7 @@ function scr_change_character_skin()
 			}
 			else
 			{
-				scr_change_character_skin(); /* Do this code again */
+				scr_change_character_skin(_player); /* Do this code again */
 			}
 			#endregion /* Player character select portrait sprite END */
 

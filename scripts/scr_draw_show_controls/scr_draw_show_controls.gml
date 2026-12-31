@@ -217,7 +217,7 @@ function scr_control_prompt_binding(_player, _action)
 		_keyboard = (_key > 0 && _key <= 255) ? _key : ((_key2 > 0 && _key2 <= 255) ? _key2 : noone);
 	}
 	if (_button != noone && ((_join && _connected && (global.controls_used_for_navigation == "gamepad" || _keyboard == noone || global.always_show_gamepad_buttons))
-	|| (!_join && ((global.controls_used_for_navigation == "gamepad" && _connected) || global.always_show_gamepad_buttons))))
+	|| (!_join && ((_connected && (global.controls_used_for_navigation == "gamepad" || _keyboard == noone)) || global.always_show_gamepad_buttons))))
 	{
 		return { kind: inp.gp, key: _button, sprite: global.what_controller_sprites_to_use[_player] };
 	}
@@ -261,6 +261,32 @@ function scr_control_prompt_page_number(_previous_count, _started, _count, _now)
 {
 	if (_previous_count != _count) _started = _now;
 	return { started: _started, number: floor(max(0, _now - _started) / 4000) mod _count };
+}
+
+/* Leave most of the level visible when many distinct bindings need several rows. */
+function scr_control_prompt_row_capacity(_height, _row_height, _pause)
+{
+	var _bottom_margin = max(22, _row_height * 0.5);
+	var _capacity = max(1, floor((_height - _bottom_margin + _row_height * 0.5) / _row_height));
+	if (_pause) return _capacity;
+	/* Two rows allow a page heading and one action, where they fit. */
+	return min(_capacity, max(2, min(4, floor(_height * 0.4 / _row_height))));
+}
+
+/* Eligible join prompts do not make those seats part of the current group. */
+function scr_control_prompt_is_joined(_player, _pause)
+{
+	return global.player_can_play[_player] && (_pause || instance_exists(player[_player]));
+}
+
+function scr_control_prompt_show_cue(_group, _joined_players)
+{
+	if (_group.action_index == 8) return true;
+	if (array_length(_joined_players) <= 1) return false;
+	if (array_length(_group.players) != array_length(_joined_players)) return true;
+	for (var _i = 0; _i < array_length(_group.players); _i++)
+		if (_group.players[_i] != _joined_players[_i]) return true;
+	return false;
 }
 
 function scr_control_prompt_pages(_bands, _rows_per_page)
@@ -366,6 +392,7 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 	var _legend_alpha = 0;
 	for (var _p = 1; _p <= global.max_players; _p++)
 	{
+		if (!scr_control_prompt_is_joined(_p, _pause)) continue;
 		var _player_alpha = 0;
 		for (var _g = 0; _g < array_length(_groups); _g++)
 		{
@@ -383,14 +410,17 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 		}
 	}
 
-	var _scale = global.default_text_size;
-	var _cue_scale = _scale * 0.7;
+	/* Larger groups need readable player numbers at ordinary video resolutions. */
+	var _readability = array_length(_legend_players) > 2 ? 1.25 : 1;
+	var _scale = global.default_text_size * _readability;
+	var _cue_scale = _scale * (_readability > 1 ? 0.95 : 0.7);
+	var _icon_step = 22 * _readability;
 	var _legend_width = 0;
 	if (array_length(_legend_players) > 1)
 	{
-		_legend_width = string_width("P:") * _cue_scale + 24;
+		_legend_width = string_width("P: ") * _cue_scale + 24;
 		for (var _n = 0; _n < array_length(_legend_players); _n++)
-			_legend_width += string_width(string(_legend_players[_n])) * _cue_scale;
+			_legend_width += string_width((_n > 0 ? " " : "") + string(_legend_players[_n])) * _cue_scale;
 	}
 
 	/* Keep all variants of an action in one column, ordered by the first player in each group. */
@@ -405,11 +435,11 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 			if (_group.action_index != _a) continue;
 			array_push(_action_groups, _group);
 			var _text = l10n_text(_labels[_a]);
-			var _width = 22 + string_width(_text) * _scale + 34;
-			if (array_length(_legend_players) > 1 && array_length(_group.players) < array_length(_legend_players))
+			var _width = _icon_step + string_width(_text) * _scale + 34 * _readability;
+			if (scr_control_prompt_show_cue(_group, _legend_players))
 			{
 				var _cue = "P";
-				for (var _n = 0; _n < array_length(_group.players); _n++) _cue += string(_group.players[_n]);
+				for (var _n = 0; _n < array_length(_group.players); _n++) _cue += (_n > 0 ? " " : "") + string(_group.players[_n]);
 				_width += string_width(_cue) * _cue_scale + 4;
 			}
 			_column_width = max(_column_width, _width);
@@ -442,11 +472,11 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 	}
 
 	/* The first group in every column shares the top row. Subsequent players go below it. */
-	var _row_height = 42;
-	var _bottom = display_get_gui_height() - 22;
+	var _row_height = 42 * _readability;
+	var _bottom = display_get_gui_height() - max(22, _row_height * 0.5);
 	var _total_rows = 0;
 	for (var _b = 0; _b < array_length(_bands); _b++) _total_rows += _bands[_b].max_rows;
-	var _row_capacity = max(1, floor((display_get_gui_height() - 44) / _row_height));
+	var _row_capacity = scr_control_prompt_row_capacity(display_get_gui_height(), _row_height, _pause);
 	var _paged = _total_rows + (_legend_separate && _legend_width > 0 ? 1 : 0) > _row_capacity;
 	var _page_number = 0;
 	var _page_count = 1;
@@ -466,7 +496,9 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 		_page_number = _page_time.number;
 		_bands = _pages[_page_number].bands;
 		_total_rows = _pages[_page_number].rows;
-		_legend_separate = true;
+		/* On a very short view, use the only row for the action itself. */
+		_legend_separate = _row_capacity > 1;
+		if (!_legend_separate) _legend_width = 0;
 	}
 	else if (variable_instance_exists(self, "grouped_control_page_count"))
 	{
@@ -486,7 +518,7 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 		_legend_y = _controls_top - _row_height;
 		_controls_top = _legend_y;
 	}
-	if (_paged)
+	if (_paged && _row_capacity > 1)
 	{
 		var _page_y = _bottom - max(0, _total_rows - 1) * _row_height - _row_height;
 		_controls_top = min(_controls_top, _page_y);
@@ -522,9 +554,13 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 				_state.target_y = lerp(_target_y, max(_target_y, display_get_gui_height() + 64), 1 - _group.alpha);
 				_state.target_alpha = _group.alpha;
 				_state.target_scale = _column.scale;
+				_state.readability = _readability;
+				_state.text_scale = _scale;
+				_state.cue_scale = _cue_scale;
+				_state.icon_step = _icon_step;
 				_state.group = _group;
 				_state.text = l10n_text(_labels[_column.action_index]);
-				_state.show_cue = array_length(_legend_players) > 1 && array_length(_group.players) < array_length(_legend_players);
+				_state.show_cue = scr_control_prompt_show_cue(_group, _legend_players);
 			}
 		}
 	}
@@ -563,16 +599,16 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 		if (_state.alpha <= 0.001) continue;
 		_controls_top = min(_controls_top, _state.y);
 		var _legend_x = _state.x;
-		scr_draw_text_outlined(_legend_x, _state.y, "P", _state.scale, c_black, c_white, _state.alpha);
-		_legend_x += string_width("P") * _state.scale;
+		scr_draw_text_outlined(_legend_x, _state.y, "P:", _state.scale, c_black, c_white, _state.alpha);
+		_legend_x += string_width("P: ") * _state.scale;
 		for (var _n = 0; _n < array_length(_state.players); _n++)
 		{
+			if (_n > 0) _legend_x += string_width(" ") * _state.scale;
 			var _number = string(_state.players[_n]);
 			scr_draw_text_outlined(_legend_x, _state.y, _number, _state.scale, c_black,
 				global.player_color[_state.players[_n]], min(_state.alpha, _state.alphas[_n]));
 			_legend_x += string_width(_number) * _state.scale;
 		}
-		scr_draw_text_outlined(_legend_x, _state.y, ":", _state.scale, c_black, c_white, _state.alpha);
 	}
 	/* Finish fading the previous page before the next page enters the same space. */
 	var _page_transition_wait = false;
@@ -598,12 +634,12 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 		_controls_top = min(_controls_top, _state.y);
 		var _group = _state.group;
 		if (_group.kind == inp.gp)
-			scr_draw_gamepad_buttons(_group.key, _state.x, _state.y, 0.5 * _state.scale, c_white, _state.alpha, 1, 1, _group.players[0], _group.sprite);
+			scr_draw_gamepad_buttons(_group.key, _state.x, _state.y, 0.5 * _state.readability * _state.scale, c_white, _state.alpha, 1, 1, _group.players[0], _group.sprite);
 		else
-			draw_sprite_ext(spr_keyboard_keys, _group.key, _state.x, _state.y, 0.5 * _state.scale, 0.5 * _state.scale, 0, c_white, _state.alpha);
-		var _text_scale = _scale * _state.scale;
-		var _small_scale = _cue_scale * _state.scale;
-		var _text_x = _state.x + 22 * _state.scale;
+			draw_sprite_ext(spr_keyboard_keys, _group.key, _state.x, _state.y, 0.5 * _state.readability * _state.scale, 0.5 * _state.readability * _state.scale, 0, c_white, _state.alpha);
+		var _text_scale = _state.text_scale * _state.scale;
+		var _small_scale = _state.cue_scale * _state.scale;
+		var _text_x = _state.x + _state.icon_step * _state.scale;
 		scr_draw_control_prompt_text(_text_x, _state.y, _state.text, _text_scale, _group.players, _state.alpha);
 		if (_state.show_cue)
 		{
@@ -612,6 +648,7 @@ function scr_draw_grouped_controls(_pause, _visible = true)
 			_cue_x += string_width("P") * _small_scale;
 			for (var _n = 0; _n < array_length(_group.players); _n++)
 			{
+				if (_n > 0) _cue_x += string_width(" ") * _small_scale;
 				var _number = string(_group.players[_n]);
 				scr_draw_text_outlined(_cue_x, _state.y, _number, _small_scale, c_black,
 					global.player_color[_group.players[_n]], min(_state.alpha, _group.alphas[_n]));

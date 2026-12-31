@@ -65,7 +65,7 @@ function scr_character_select_player_navigation(what_player = 1)
 
 					global.skin_for_player[what_player] = global.actual_skin_for_player[what_player]; /* Update "skin for player" to what it should actually be when selecting a new character before setting a sprite */
 
-					scr_change_character_portrait();
+					scr_change_character_portrait(what_player);
 				}
 			}
 			#endregion /* Player Key Left (change portrait sprites) END */
@@ -100,7 +100,7 @@ function scr_character_select_player_navigation(what_player = 1)
 
 					global.skin_for_player[what_player] = global.actual_skin_for_player[what_player]; /* Update "skin for player" to what it should actually be when selecting a new character before setting a sprite */
 
-					scr_change_character_portrait();
+					scr_change_character_portrait(what_player);
 				}
 			}
 			#endregion /* Player Key Right (change portrait sprites) END */

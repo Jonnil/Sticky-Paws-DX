@@ -158,6 +158,41 @@ test('disabling and reopening the overlay discards previous observations', () =>
   assert.equal(c.playtest_inputs, 0);
 });
 
+test('real localization substitutes counts in missing and translated text', () => {
+  // Execute the project's actual lookup and fallback logic. Only adapt GML's
+  // map/grid accessors and argument built-ins to their JavaScript equivalents.
+  const localization = fs.readFileSync(path.join(__dirname, '../../scripts/scr_l10n_text/scr_l10n_text.gml'), 'utf8')
+    .replace(/global\.translations\[\? key\]/g, 'global.translations[key]')
+    .replace(/global\.language_local_data\[# ([\w.]+), ([^\]]+)\]/g, 'global.language_local_data[$1][$2]')
+    .replace(/\bargument_count\b/g, 'arguments.length')
+    .replace(/\bargument\[1\]/g, 'arguments[1]');
+  const key = 'Inputs: {a} eligible players';
+  const c = {
+    global: {translations: {}, language_local_data: [[''], ['']], selected_language_id: 1,
+      language_column_start: 0, translation_debug: false},
+    string_replace_all: (s, find, replacement) => s.split(find).join(replacement),
+    ds_grid_width: grid => grid.length,
+    scr_initialize_translations: () => {}, scr_log_missing_translation_keyword: () => {},
+    show_debug_message: () => {}, string: String, string_char_at: (s, n) => s.charAt(n - 1),
+    random: () => 0, round: Math.round
+  };
+  vm.createContext(c);
+  vm.runInContext(localization, c);
+  const expected = 'Inputs: 8/8 eligible players';
+  assert.equal(c.l10n_text(key, '8/8'), expected, 'missing key');
+  c.global.translations[key] = 0;
+  assert.equal(c.l10n_text(key, '8/8'), expected, 'both language cells empty');
+  c.global.language_local_data[0][0] = 'Default {a}';
+  assert.equal(c.l10n_text(key, '8/8'), 'Default 8/8', 'default language fallback');
+  c.global.language_local_data[1][0] = 'Translated {a}';
+  assert.equal(c.l10n_text(key, '8/8'), 'Translated 8/8', 'selected language');
+  c.global.translations = 0;
+  assert.equal(c.l10n_text(key, '8/8'), expected, 'translation data unavailable');
+  c.global.translations = {};
+  c.global.translation_debug = true;
+  assert.equal(c.l10n_text(key, '8/8'), 'A? Inputs: 8/8 eligible players0', 'translation debug');
+});
+
 test('eight player rows fit within the panel without overlapping at 480 by 270', () => {
   const drawSource = debug.slice(end);
   const output = [];

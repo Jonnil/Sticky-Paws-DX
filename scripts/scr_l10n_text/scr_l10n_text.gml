@@ -30,7 +30,8 @@ function l10n_text(key = "")
 			/* Always show this debug message when translation data is still not available */
 			show_debug_message("[l10n_text] ERROR: Translations data is still not available! Returning key as fallback. - global.translations = " + string(global.translations) + ", global.language_local_data = " + string(global.language_local_data));
 
-			return key;
+			var fallback_argument = argument_count > 1 ? argument[1] : "";
+			return string_replace_all(key, "{a}", fallback_argument);
 		}
 	}
 
@@ -62,16 +63,14 @@ function l10n_text(key = "")
 			show_debug_message("[l10n_text] localized_text from grid: " + string(localized_text));
 		}
 
-		/* 3. If localized_text is valid, replace placeholders */
+		/* 3. Use the selected language when it has text */
 		if (localized_text != "")
 		{
 			text = localized_text;
-			var a = argument_count > 1 ? argument[1] : "";
-			text = string_replace_all(text, "{a}", a);
 
 			if (debug_enabled)
 			{
-				show_debug_message("[l10n_text] Replaced {a} with '" + string(a) + "'. Final text: " + text);
+				show_debug_message("[l10n_text] Selected language text: " + text);
 			}
 		}
 		/* 4. Fallback to default column text if the localized_text is empty */
@@ -84,12 +83,10 @@ function l10n_text(key = "")
 			}
 
 			text = global.language_local_data[# global.language_column_start, row];
-			var a = argument_count > 1 ? argument[1] : "";
-			text = string_replace_all(text, "{a}", a);
 
 			if (debug_enabled)
 			{
-				show_debug_message("[l10n_text] Replaced {a} with '" + string(a) + "'. Final fallback text: " + text);
+				show_debug_message("[l10n_text] Default language text: " + text);
 			}
 		}
 	}
@@ -127,6 +124,10 @@ function l10n_text(key = "")
 		}
 		scr_log_missing_translation_keyword(key);
 	}
+
+	/* Replace arguments even when the translation key or its cells are missing. */
+	var a = argument_count > 1 ? argument[1] : "";
+	text = string_replace_all(text, "{a}", a);
 
 	/* 7. Replace {br} placeholders with newlines */
 	text = string_replace_all(text, "{br}", "\n");

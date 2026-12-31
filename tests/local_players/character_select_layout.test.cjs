@@ -6,6 +6,78 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+function portraitRefreshFixture() {
+  let gml = fs.readFileSync(path.join(__dirname, '../../scripts/scr_change_character_portrait/scr_change_character_portrait.gml'), 'utf8');
+  // Translate GML's multiline if syntax and region directives for the JS VM.
+  const lines = gml.split(/\r?\n/);
+  const adapted = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*#(?:end)?region\b/.test(lines[i])) continue;
+    const start = lines[i].match(/^(\s*)if \((.*)\)\s*$/);
+    if (start && /^\s*(?:&&|\|\|)/.test(lines[i + 1] || '')) {
+      let condition = start[2];
+      while (/^\s*(?:&&|\|\|)/.test(lines[i + 1] || '')) condition += ' ' + lines[++i].trim();
+      adapted.push(start[1] + 'if (' + condition + ')');
+    } else adapted.push(lines[i]);
+  }
+  gml = adapted.join('\n');
+  const slots = fn => Array.from({length: 9}, (_, i) => fn(i));
+  const deleted = [];
+  const c = {
+    global: {max_players: 8, all_loaded_characters: ['sticky', 'catlyn'],
+      character_index: Array(8).fill(0), skin_for_player: slots(() => 1),
+      voicepack_for_player: slots(() => 0), sprite_select_player: slots(i => `old-${i}`),
+      sprite_player_stand: slots(i => `stand-${i}`)},
+    character_folder: slots(() => ''), skin_folder: '/', game_save_id: 'save/',
+    character_portrait_for_player_dir_exists_1: slots(() => false),
+    character_portrait_for_player_dir_exists_2: slots(() => false),
+    character_portrait_for_player_dir_exists_3: slots(() => false),
+    character_portrait_for_player_dir_exists_4: slots(() => false),
+    xx_delay: slots(() => 0), xx: slots(() => 0), player_display_x: slots(i => i * 100),
+    spr_noone: -4, string: String, ds_list_find_value: (list, i) => list[i],
+    file_exists: filename => /(?:character_config\.ini|\/skin1\/mask\.png)$/.test(filename),
+    scr_delete_sprite_properly: sprite => deleted.push(sprite),
+    scr_initialize_character_sprite: (name, previous, folder) => `${folder}:${c.skin_folder}:${name}`,
+    ini_open: () => {}, ini_close: () => {}, scr_save_ini_open: () => {}, ini_write_real: () => {},
+    deleted
+  };
+  vm.createContext(c);
+  vm.runInContext(gml, c);
+  return c;
+}
+
+test('portrait refresh scopes navigation to one player and retains full refresh', () => {
+  const c = portraitRefreshFixture();
+  c.xx_delay[3] = 1;
+  c.xx_delay[5] = -1;
+  c.scr_change_character_portrait(3);
+  assert.deepEqual(c.deleted, ['old-3']);
+  assert.equal(c.global.sprite_select_player[5], 'old-5');
+  assert.equal(c.xx[3], 332);
+  assert.equal(c.xx_delay[5], -1, 'another seat keeps its pending animation');
+  c.scr_change_character_portrait(5);
+  assert.deepEqual(c.deleted, ['old-3', 'old-5']);
+  assert.equal(c.xx[5], 468);
+  c.deleted.length = 0;
+  c.scr_change_character_portrait();
+  assert.equal(c.deleted.length, 8, 'initialization still refreshes every seat');
+  const navigation = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_player_navigation/scr_character_select_player_navigation.gml'), 'utf8');
+  const playerStep = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_portrait_for_player_step/scr_character_portrait_for_player_step.gml'), 'utf8');
+  assert.equal((navigation.match(/scr_change_character_portrait\(what_player\)/g) || []).length, 2);
+  assert.equal((playerStep.match(/scr_change_character_portrait\(what_player\)/g) || []).length, 4);
+});
+
+test('missing skin fallback refreshes only the changed player', () => {
+  const c = portraitRefreshFixture();
+  c.global.skin_for_player[3] = 3;
+  c.global.skin_for_player[5] = 3;
+  c.scr_change_character_portrait(3);
+  assert.equal(c.global.skin_for_player[3], 1);
+  assert.equal(c.global.skin_for_player[5], 3, 'another player is not changed by recursion');
+  assert.equal(c.global.sprite_select_player[5], 'old-5');
+  assert.equal(c.deleted.length, 2, 'only player 3 sprites were replaced');
+});
+
 const source = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_portrait_for_player_step/scr_character_portrait_for_player_step.gml'), 'utf8');
 const start = source.indexOf('function scr_character_select_layout()');
 const end = source.indexOf('\n/* Use the displayed arrow', start);

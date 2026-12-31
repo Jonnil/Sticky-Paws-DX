@@ -64,6 +64,33 @@ test('page row allowance leaves the indicator and prompts on a 480 by 270 GUI', 
   }
 });
 
+test('gameplay paging leaves space for the level while pause may use the available height', () => {
+  for (const [width, height] of [[480, 270], [960, 540], [1280, 720], [1920, 1080]]) {
+    const rowHeight = 42 * 1.25;
+    const capacity = context.scr_control_prompt_row_capacity(height, rowHeight, false);
+    const paused = context.scr_control_prompt_row_capacity(height, rowHeight, true);
+    assert.ok(capacity <= 4, `${width}x${height} gameplay`);
+    assert.ok(capacity * rowHeight <= height * 0.4, `${width}x${height} uses at most 40% for rows`);
+    assert.ok(paused >= capacity, `${width}x${height} pause`);
+    const pages = context.scr_control_prompt_pages([band([column(0, [1,2,3,4,5,6,7,8], 32)])], Math.max(1, capacity - 1));
+    const bottom = height - Math.max(22, rowHeight * 0.5);
+    for (const page of pages) {
+      const heading = bottom - page.rows * rowHeight;
+      assert.ok(heading - rowHeight * 0.5 >= 0, `${width}x${height} heading fits`);
+      assert.ok(bottom + rowHeight * 0.5 <= height, `${width}x${height} prompts fit`);
+    }
+  }
+});
+
+test('very short views use two rows when possible and hide the heading when only one fits', () => {
+  const row = 52.5;
+  assert.equal(context.scr_control_prompt_row_capacity(270, row, false), 2);
+  assert.equal(context.scr_control_prompt_row_capacity(110, row, false), 2);
+  assert.equal(context.scr_control_prompt_row_capacity(80, row, false), 1);
+  assert.match(source, /_legend_separate = _row_capacity > 1;/);
+  assert.match(source, /if \(_paged && _row_capacity > 1\)/);
+});
+
 test('a newly visible set starts on page one even after earlier pages advanced', () => {
   let page = context.scr_control_prompt_page_number(1, 0, 3, 1000);
   assert.equal(page.number, 0);
@@ -131,6 +158,50 @@ test('stale positive player IDs show Join Game and share identical controller pr
   assert.deepEqual(Array.from(joins[1].players), [4]);
   assert.equal(joins[0].kind, 1, 'connected P2 can see the gamepad even while keyboard navigation is active');
   assert.equal(groups.some(g => g.action_index === 1 && Array.from(g.players).includes(2)), false);
+});
+
+test('gameplay prompts fall back to a connected pad for players without a keyboard binding', () => {
+  const f = joinPromptFixture();
+  f.alive.add(202); f.actors.set(202, {intro_animation: '', spawned_from_checkpoint: false});
+  const binding = f.ctx.scr_control_prompt_binding(2, f.actions.jump);
+  assert.equal(binding.kind, 1);
+  assert.equal(binding.key, 101);
+  const groups = Array.from(f.ctx.scr_draw_grouped_controls(false));
+  assert.ok(groups.some(g => g.action_index === 1 && Array.from(g.players).includes(2)));
+  f.connected.delete(4);
+  assert.equal(f.ctx.scr_control_prompt_binding(2, f.actions.jump), undefined);
+});
+
+test('only joined players set legend and sizing while join cues identify eligible seats', () => {
+  const f = joinPromptFixture();
+  f.alive.add(202); f.actors.set(202, {intro_animation: '', spawned_from_checkpoint: false});
+  for (let p = 3; p <= 8; p++) {
+    f.slots[p] = p + 2; f.connected.add(p + 2);
+    f.bindings[1][p][1][f.actions.accept] = 100;
+  }
+  f.bindings[0][4][1][f.actions.accept] = -4;
+  const helperStart = source.indexOf('function scr_control_prompt_is_joined(');
+  const helperEnd = source.indexOf('function scr_control_prompt_pages(', helperStart);
+  vm.runInNewContext(source.slice(helperStart, helperEnd), f.ctx);
+  const start = source.indexOf('var _legend_players = [];');
+  const end = source.indexOf('/* Larger groups need readable', start);
+  vm.runInNewContext('function currentLegend(_groups, _pause) {\n' + source.slice(start, end) +
+    '\nreturn _legend_players;\n}', f.ctx);
+  const groups = Array.from(f.ctx.scr_draw_grouped_controls(false));
+  const legend = Array.from(f.ctx.currentLegend(groups, false));
+  assert.deepEqual(legend, [1, 2]);
+  assert.equal(legend.length > 2 ? 1.25 : 1, 1);
+  const joins = groups.find(g => g.action_index === 8 && g.players.length === 6);
+  assert.deepEqual(Array.from(joins.players), [3, 4, 5, 6, 7, 8]);
+  for (const joined of [[], [1], [1, 2]])
+    assert.equal(f.ctx.scr_control_prompt_show_cue(joins, joined), true);
+  assert.equal(f.ctx.scr_control_prompt_show_cue({action_index: 1, players: [1, 2]}, [1, 2]), false);
+  assert.equal(f.ctx.scr_control_prompt_show_cue({action_index: 1, players: [1]}, [1, 2]), true);
+  assert.equal(f.ctx.scr_control_prompt_show_cue({action_index: 1, players: [2, 3]}, [1, 2]), true);
+  assert.equal(f.ctx.scr_control_prompt_is_joined(2, false), true);
+  f.alive.delete(202);
+  assert.equal(f.ctx.scr_control_prompt_is_joined(2, false), false, 'selected but absent is not yet joined');
+  assert.equal(f.ctx.scr_control_prompt_is_joined(2, true), true, 'pause selection keeps joined seats');
 });
 test('join prompts require a usable accept binding, a live player, lives and an open spawn gate', () => {
   const f = joinPromptFixture();

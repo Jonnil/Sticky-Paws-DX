@@ -131,7 +131,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 						xx_delay[what_player] = -1;
 						#endregion /* Player character select portrait sprite END */
 
-						scr_change_character_portrait();
+						scr_change_character_portrait(what_player);
 					}
 				}
 				#endregion /* Player key left Skin END */
@@ -162,7 +162,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 						xx_delay[what_player] = +1;
 						#endregion /* Player character select portrait sprite END */
 
-						scr_change_character_portrait();
+						scr_change_character_portrait(what_player);
 					}
 				}
 				#endregion /* Player key right Skin END */
@@ -205,7 +205,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 						global.voicepack_for_player[what_player]--;
 						menu_specific_joystick_delay[what_player] = 30;
 						xx[what_player] = player_display_x[what_player] -32;
-						scr_change_character_portrait();
+						scr_change_character_portrait(what_player);
 
 						/* Lastly, save the voicepack in config */
 						scr_save_ini_open(game_save_id + "save_file/config.ini");
@@ -234,7 +234,7 @@ function scr_character_portrait_for_player_step(what_player = 1)
 							global.voicepack_for_player[what_player]++;
 							menu_specific_joystick_delay[what_player] = 30;
 							xx[what_player] = player_display_x[what_player] +32;
-							scr_change_character_portrait();
+							scr_change_character_portrait(what_player);
 
 							/* Lastly, save the voicepack in config */
 							scr_save_ini_open(game_save_id + "save_file/config.ini");

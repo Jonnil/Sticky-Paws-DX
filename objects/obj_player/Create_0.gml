@@ -99,6 +99,7 @@ can_glide = 0;
 idle_animtaion = 0; /* If player should play blinking animation or not */
 against_wall_animation = 0; /* First play sprite_against_wall_start, then transition into sprite_against_wall */
 draw_arrow_outside_view_alpha = 0;
+draw_arrow_outside_view_side = 0; /* 0 none, 1 left, 2 right, 3 top, 4 bottom */
 #endregion /* Don't change these variables END */
 
 #region /* Rope Swing Variables */

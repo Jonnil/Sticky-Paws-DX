@@ -5,6 +5,8 @@ var draw_alpha = image_alpha * collision_mask_alpha;
 var draw_blend = image_blend;
 var draw_x = xx;
 var draw_y = yy;
+var view_x = camera_get_view_x(view_get_camera(view_current));
+var view_width = camera_get_view_width(view_get_camera(view_current));
 var view_y = camera_get_view_y(view_get_camera(view_current));
 var view_height = camera_get_view_height(view_get_camera(view_current));
 var view_bottom_y = view_y + view_height;
@@ -41,10 +43,16 @@ if (hold_item_in_hands = "enemy_bowlingball")
 }
 #endregion /* Draw holding items in hands underneath the player sprite END */
 
-if (y < view_y) /* Outside top view */
-|| (y > view_bottom_y
-&& y < room_height) /* Outside bottom view */
+#region /* Off-screen player indicator */
+/* Prefer a horizontal edge when the player is beyond two edges at once. */
+var outside_view_side = 0;
+if (x < view_x) outside_view_side = 1;
+else if (x > view_x + view_width) outside_view_side = 2;
+else if (y < view_y) outside_view_side = 3;
+else if (y > view_bottom_y && y < room_height) outside_view_side = 4;
+if (outside_view_side != 0)
 {
+	draw_arrow_outside_view_side = outside_view_side;
 	draw_arrow_outside_view_alpha = lerp(draw_arrow_outside_view_alpha, 1, 0.3);
 }
 else
@@ -52,19 +60,65 @@ else
 	draw_arrow_outside_view_alpha = lerp(draw_arrow_outside_view_alpha, 0, 0.3);
 }
 
+/* Each seat has its own row so nearby players do not cover one another. */
+if (!capture_mode_hides_ui && draw_arrow_outside_view_alpha > 0.01
+&& (draw_arrow_outside_view_side == 1 || draw_arrow_outside_view_side == 2))
+{
+	var indicator_top_inset = min(24, view_height * 0.1);
+	var indicator_bottom_inset = min(64, view_height * 0.24); /* Leave room for the bottom HUD. */
+	var indicator_row_height = max(1, (view_height - indicator_top_inset - indicator_bottom_inset) / max(1, global.max_players));
+	var indicator_radius = min(14, indicator_row_height * 0.42);
+	var indicator_y = view_y + indicator_top_inset + indicator_row_height * (player - 0.5);
+	var indicator_left = draw_arrow_outside_view_side == 1;
+	var indicator_x = indicator_left ? view_x + 16 + indicator_radius : view_x + view_width - 16 - indicator_radius;
+	var indicator_edge_x = indicator_left ? view_x + 2 : view_x + view_width - 2;
+	var indicator_arrow_x = indicator_left ? indicator_x - indicator_radius : indicator_x + indicator_radius;
+	draw_set_alpha(draw_arrow_outside_view_alpha);
+	draw_set_color(c_black);
+	draw_arrow(indicator_arrow_x, indicator_y, indicator_edge_x, indicator_y, 14);
+	draw_set_color(c_white);
+	draw_arrow(indicator_arrow_x, indicator_y, indicator_edge_x, indicator_y, 8);
+	draw_circle_color(indicator_x, indicator_y, indicator_radius, c_black, c_black, false);
+	draw_circle_color(indicator_x, indicator_y, indicator_radius, global.player_color[player], global.player_color[player], true);
+	var indicator_previous_halign = draw_get_halign();
+	var indicator_previous_valign = draw_get_valign();
+	draw_set_halign(fa_center);
+	draw_set_valign(fa_middle);
+	var indicator_text = "P" + string(player);
+	var indicator_text_scale = min(global.default_text_size * 0.75, (indicator_radius * 1.6) / max(1, string_height(indicator_text)), (indicator_radius * 1.6) / max(1, string_width(indicator_text)));
+	draw_set_alpha(1);
+	scr_draw_text_outlined(indicator_x, indicator_y, indicator_text, indicator_text_scale, c_black, global.player_color[player], draw_arrow_outside_view_alpha);
+	draw_set_halign(indicator_previous_halign);
+	draw_set_valign(indicator_previous_valign);
+	draw_set_color(c_white);
+}
+#endregion /* Off-screen player indicator END */
+
+#region /* Vertical indicator positions */
+var draw_arrow_outside_view_x = x;
+var draw_arrow_vertical_scale = 1;
+var vertical_indicator_row_width = max(1, (view_width - 32) / max(1, global.max_players));
+if (global.playergame >= 2 && (draw_arrow_outside_view_side == 3 || draw_arrow_outside_view_side == 4))
+{
+	/* Give every seat a stable position when several players leave at the same edge. */
+	draw_arrow_vertical_scale = min(1, vertical_indicator_row_width / 50);
+	draw_arrow_outside_view_x = view_x + 16 + vertical_indicator_row_width * (player - 0.5);
+}
+#endregion /* Vertical indicator positions END */
+
 #region /* Draw arrow when player is outside top view */
 if (!capture_mode_hides_ui
 && draw_arrow_outside_view_alpha > 0.01)
-&& (y < view_y + (view_height * 0.5))
+&& draw_arrow_outside_view_side == 3
 {
-	draw_arrow_outside_view_y = view_y + 32;
+	draw_arrow_outside_view_y = view_y + 32 * draw_arrow_vertical_scale;
 	draw_set_alpha(draw_arrow_outside_view_alpha);
 	draw_set_color(c_black);
-	draw_arrow(x, view_y + 16, x, view_y - 2, 30);
+	draw_arrow(draw_arrow_outside_view_x, view_y + 16 * draw_arrow_vertical_scale, draw_arrow_outside_view_x, view_y - 2, 30 * draw_arrow_vertical_scale);
 	draw_set_color(c_white);
-	draw_arrow(x, view_y + 16, x, view_y, 20);
-	draw_circle_color(x, draw_arrow_outside_view_y, 24, c_black, c_black, true);
-	draw_circle_color(x, draw_arrow_outside_view_y, 22, c_white, c_white, true);
+	draw_arrow(draw_arrow_outside_view_x, view_y + 16 * draw_arrow_vertical_scale, draw_arrow_outside_view_x, view_y, 20 * draw_arrow_vertical_scale);
+	draw_circle_color(draw_arrow_outside_view_x, draw_arrow_outside_view_y, 24 * draw_arrow_vertical_scale, c_black, c_black, true);
+	draw_circle_color(draw_arrow_outside_view_x, draw_arrow_outside_view_y, 22 * draw_arrow_vertical_scale, c_white, c_white, true);
 	draw_set_alpha(1);
 }
 #endregion /* Draw arrow when player is outside top view END */
@@ -72,16 +126,16 @@ if (!capture_mode_hides_ui
 #region /* Draw arrow when player is outside bottom view */
 if (!capture_mode_hides_ui
 && draw_arrow_outside_view_alpha > 0.01)
-&& (y > view_y + (view_height * 0.5))
+&& draw_arrow_outside_view_side == 4
 {
-	draw_arrow_outside_view_y = view_bottom_y - 32;
+	draw_arrow_outside_view_y = view_bottom_y - 32 * draw_arrow_vertical_scale;
 	draw_set_alpha(draw_arrow_outside_view_alpha);
 	draw_set_color(c_black);
-	draw_arrow(x, view_bottom_y - 16, x, view_bottom_y + 2, 30);
+	draw_arrow(draw_arrow_outside_view_x, view_bottom_y - 16 * draw_arrow_vertical_scale, draw_arrow_outside_view_x, view_bottom_y + 2, 30 * draw_arrow_vertical_scale);
 	draw_set_color(c_white);
-	draw_arrow(x, view_bottom_y - 16, x, view_bottom_y, 20);
-	draw_circle_color(x, view_bottom_y - 32, 24, c_black, c_black, true);
-	draw_circle_color(x, view_bottom_y - 32, 22, c_white, c_white, true);
+	draw_arrow(draw_arrow_outside_view_x, view_bottom_y - 16 * draw_arrow_vertical_scale, draw_arrow_outside_view_x, view_bottom_y, 20 * draw_arrow_vertical_scale);
+	draw_circle_color(draw_arrow_outside_view_x, draw_arrow_outside_view_y, 24 * draw_arrow_vertical_scale, c_black, c_black, true);
+	draw_circle_color(draw_arrow_outside_view_x, draw_arrow_outside_view_y, 22 * draw_arrow_vertical_scale, c_white, c_white, true);
 	draw_set_alpha(1);
 }
 #endregion /* Draw arrow when player is outside bottom view END */
@@ -226,9 +280,23 @@ if (invincible_timer >= 1)
 if (sprite_exists(sprite_index))
 {
 	if (!capture_mode_hides_ui
-	&& draw_arrow_outside_view_alpha > 0)
+	&& draw_arrow_outside_view_alpha > 0
+	&& (draw_arrow_outside_view_side == 3 || draw_arrow_outside_view_side == 4))
 	{
-		draw_sprite_ext(sprite_index, image_index, x, draw_arrow_outside_view_y, draw_xscale * default_xscale * 0.5 * sign(image_xscale), draw_yscale * default_yscale * 0.5, angle, draw_blend, draw_arrow_outside_view_alpha);
+		draw_sprite_ext(sprite_index, image_index, draw_arrow_outside_view_x, draw_arrow_outside_view_y, draw_xscale * default_xscale * 0.5 * draw_arrow_vertical_scale * sign(image_xscale), draw_yscale * default_yscale * 0.5 * draw_arrow_vertical_scale, angle, draw_blend, draw_arrow_outside_view_alpha);
+		if (global.playergame >= 2)
+		{
+			var vertical_previous_halign = draw_get_halign();
+			var vertical_previous_valign = draw_get_valign();
+			draw_set_halign(fa_center);
+			draw_set_valign(fa_middle);
+			var vertical_text = "P" + string(player);
+			var vertical_text_scale = min(global.default_text_size * 0.75 * draw_arrow_vertical_scale, vertical_indicator_row_width * 0.8 / max(1, string_width(vertical_text)));
+			var vertical_label_y = draw_arrow_outside_view_y + (draw_arrow_outside_view_side == 3 ? 32 : -32) * draw_arrow_vertical_scale;
+			scr_draw_text_outlined(draw_arrow_outside_view_x, vertical_label_y, vertical_text, vertical_text_scale, c_black, global.player_color[player], draw_arrow_outside_view_alpha);
+			draw_set_halign(vertical_previous_halign);
+			draw_set_valign(vertical_previous_valign);
+		}
 	}
 	/* Actually draw player sprite with correct attributes */
 	draw_sprite_ext(sprite_index, image_index, draw_x, draw_y, draw_xscale * default_xscale * sign(image_xscale), draw_yscale * default_yscale, angle, draw_blend, draw_alpha);
