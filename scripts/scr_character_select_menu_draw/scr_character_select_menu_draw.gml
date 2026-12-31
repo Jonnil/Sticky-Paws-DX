@@ -333,12 +333,9 @@ function scr_character_select_menu_draw()
 					scr_draw_text_outlined(player_join_x + 60 * player_join_scale, player_join_y, player_join_label, global.default_text_size * player_join_text_size * player_join_scale, player_join_outline_color, global.player_color[i], 1);
 
 					#region /* Key A */
-					if ((i == 1 && ((menu == "select_character" && global.controls_used_for_navigation != "mouse") || global.controls_used_for_navigation == "mouse")) || i >= 2)
-					{
-						var join_gamepad_accept = global.player_[inp.gp][i][1][action.accept];
-						if (join_gamepad_accept == noone) join_gamepad_accept = global.player_[inp.gp][i][2][action.accept];
-						scr_character_select_draw_prompt(i, join_gamepad_accept, global.player_[inp.key][i][1][action.accept], global.player_[inp.key][i][2][action.accept], player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale);
-					}
+					var join_gamepad_accept = global.player_[inp.gp][i][1][action.accept];
+					if (join_gamepad_accept == noone) join_gamepad_accept = global.player_[inp.gp][i][2][action.accept];
+					scr_character_select_draw_prompt(i, join_gamepad_accept, global.player_[inp.key][i][1][action.accept], global.player_[inp.key][i][2][action.accept], player_join_x + 90 * player_join_scale, player_join_y, 0.5 * player_join_scale);
 					#endregion /* Key A END */
 
 				}

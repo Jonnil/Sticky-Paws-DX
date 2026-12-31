@@ -69,8 +69,8 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 	var prompt_port = global.player_slot[what_player];
 	var show_gamepad_prompts = (prompt_port >= 0 && scr_device_is_connected(prompt_port)) || global.always_show_gamepad_buttons;
 	var show_keyboard_prompts = global.enable_keyboard_and_mouse_settings;
-	var show_accept_prompt = (show_gamepad_prompts && player_gamepad_button_accept != noone) || (show_keyboard_prompts && (player_key_accept > 0 || player_key2_accept > 0));
-	var show_back_prompt = (show_gamepad_prompts && player_gamepad_button_back != noone) || (show_keyboard_prompts && (player_key_back > 0 || player_key2_back > 0));
+	var show_accept_prompt = (show_gamepad_prompts && player_gamepad_button_accept != noone) || (show_keyboard_prompts && ((player_key_accept > 0 && player_key_accept <= 255) || (player_key2_accept > 0 && player_key2_accept <= 255)));
+	var show_back_prompt = (show_gamepad_prompts && player_gamepad_button_back != noone) || (show_keyboard_prompts && ((player_key_back > 0 && player_key_back <= 255) || (player_key2_back > 0 && player_key2_back <= 255)));
 	#endregion /* If player is player, set all the variables to Player variables END */
 
 	#endregion /* Set correct variables for players END */
@@ -402,7 +402,6 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 
 	if (player_menu[what_player] == "select_name")
 	&& (no_players_are_inputting_names)
-	&& (global.controls_used_for_navigation != "mouse")
 	&& (show_accept_prompt)
 	{
 		var name_action_label = l10n_text("Enter name") + ": ";

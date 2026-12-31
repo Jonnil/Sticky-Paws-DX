@@ -108,3 +108,52 @@ test('joined summary hides where toolbar or compact layout leaves insufficient s
   assert.ok(x - text.length * 16 * scale / 2 >= 378);
   assert.ok(y + 16 * scale < 1080 / 2 - 100);
 });
+
+test('name prompt remains visible while another player uses the mouse', () => {
+  const start = source.indexOf('if (player_menu[what_player] == "select_name")', source.indexOf('/* Tell player what button to push to enter a name */'));
+  const end = source.indexOf('#endregion /* Tell player what button to push to enter a name END */', start);
+  const original = source.slice(start, end);
+  const condition = 'if (player_menu[what_player] == "select_name")\n\t&& (no_players_are_inputting_names)\n\t&& (show_accept_prompt)';
+  assert.ok(original.includes(condition));
+  const block = original.replace(condition, 'if (player_menu[what_player] == "select_name" && no_players_are_inputting_names && show_accept_prompt)').replace(/^\s*#(?:end)?region.*$/gm, '');
+  for (const last of ['keyboard', 'gamepad', 'mouse']) {
+    const calls = [];
+    const ctx = {player_menu: ['', 'select_name'], what_player: 1, no_players_are_inputting_names: true, show_accept_prompt: true,
+      global: {controls_used_for_navigation: last, default_text_size: 1}, l10n_text: x => x,
+      player_action_halfwidth: 100, player_prompt_glyph_extent: 32, string_width: x => x.length * 8,
+      character_select_compact: false, get_window_width: 1920, player_display_x: [0,0], get_window_height: 1080,
+      name_input_y: 800, c_black: 0, c_white: 1, player_gamepad_button_accept: 32769, player_key_accept: 90, player_key2_accept: 0,
+      min: Math.min, max: Math.max, scr_draw_text_outlined: (...a) => calls.push(['text', ...a]),
+      scr_character_select_draw_prompt: (...a) => calls.push(['glyph', ...a])};
+    vm.createContext(ctx); vm.runInContext(block, ctx);
+    assert.deepEqual(calls.map(c => c[0]), ['text', 'glyph'], last);
+  }
+});
+
+test('P1 join glyph is displayed while a shared menu item has focus', () => {
+  const start = menuSource.indexOf('#region /* Key A */', menuSource.indexOf('/* Player Join Text */'));
+  const end = menuSource.indexOf('#endregion /* Key A END */', start);
+  const block = menuSource.slice(start, end).replace(/^\s*#(?:end)?region.*$/gm, '');
+  for (const menu of ['manage_character', 'back_from_character_select', 'select_character']) {
+    const calls = [];
+    const keys = [null, [null, [7], [8]]], pads = [null, [null, [32769], [-4]]];
+    const ctx = {i: 1, menu, noone: -4, inp: {key: 0, gp: 1}, action: {accept: 0},
+      global: {player_: [keys, pads], controls_used_for_navigation: 'keyboard'},
+      player_join_x: 100, player_join_y: 200, player_join_scale: 1,
+      scr_character_select_draw_prompt: (...args) => calls.push(args)};
+    vm.createContext(ctx); vm.runInContext(block, ctx);
+    assert.equal(calls.length, 1, menu);
+    assert.equal(calls[0][0], 1);
+  }
+});
+
+test('invalid keyboard bindings never reserve space for a missing prompt', () => {
+  const start = source.indexOf('var show_accept_prompt =');
+  const end = source.indexOf('#endregion', start);
+  const ctx = {show_gamepad_prompts: false, show_keyboard_prompts: true, noone: -4,
+    player_gamepad_button_accept: -4, player_gamepad_button_back: -4,
+    player_key_accept: 999, player_key2_accept: 0, player_key_back: -4, player_key2_back: 256};
+  vm.createContext(ctx); vm.runInContext(source.slice(start, end), ctx);
+  assert.equal(ctx.show_accept_prompt, false);
+  assert.equal(ctx.show_back_prompt, false);
+});
