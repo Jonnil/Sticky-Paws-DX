@@ -2,7 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_portrait_for_player_draw/scr_character_portrait_for_player_draw.gml'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_portrait_for_player_draw/scr_character_portrait_for_player_draw.gml'), 'utf8').replace(/\r\n/g, '\n');
 
 test('character selection never draws the NONE binding sprite', () => {
   assert.doesNotMatch(source, /spr_keyboard_keys_none/);
