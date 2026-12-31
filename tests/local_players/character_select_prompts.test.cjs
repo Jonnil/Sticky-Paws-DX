@@ -27,10 +27,11 @@ test('unbound arrow prompts retain visible mouse arrows and existing hit regions
 });
 
 const vm = require('node:vm');
-function drawPrompts({connected = true, enabled = true, pad = 32769, key1 = 90, key2 = 0, vertical = false, force = false} = {}) {
+function drawPrompts({connected = true, enabled = true, pad = 32769, key1 = 90, key2 = 0, vertical = false, force = false, navigation = 'keyboard'} = {}) {
   const calls = [];
-  const context = {global: {player_slot: [-1, 4], enable_keyboard_and_mouse_settings: enabled, always_show_gamepad_buttons: force}, noone: -4,
+  const context = {global: {player_slot: [-1, 4], enable_keyboard_and_mouse_settings: enabled, always_show_gamepad_buttons: force, controls_used_for_navigation: navigation}, noone: -4,
     player_prompt_glyph_extent: 32, spr_keyboard_keys: 123, c_white: 0xffffff,
+    variable_global_exists: key => Object.hasOwn(context.global, key),
     scr_device_is_connected: () => connected,
     draw_sprite_ext: (...args) => calls.push({type: 'key', args, x: args[2], y: args[3]}),
     scr_draw_gamepad_buttons: (...args) => calls.push({type: 'pad', args, x: args[1], y: args[2]})};
@@ -39,38 +40,122 @@ function drawPrompts({connected = true, enabled = true, pad = 32769, key1 = 90, 
   const drawn = context.scr_character_select_draw_prompt(1, pad, key1, key2, 100, 200, 0.5, vertical);
   return {calls, drawn};
 }
-test('keyboard and connected controller prompts display together independently of last input', () => {
-  const {calls, drawn} = drawPrompts();
-  assert.equal(drawn, true);
-  assert.deepEqual(calls.map(c => c.type), ['key', 'pad']);
-  assert.deepEqual(calls.map(c => c.x), [92, 108]);
-  assert.deepEqual(calls.map(c => c.y), [200, 200]);
+test('last menu input selects one full-size prompt for players with both inputs', () => {
+  for (const [navigation, expected] of [['keyboard', 'key'], ['gamepad', 'pad'], ['mouse', 'key']]) {
+    const {calls, drawn} = drawPrompts({navigation});
+    assert.equal(drawn, true);
+    assert.deepEqual(calls.map(c => c.type), [expected]);
+    assert.equal(calls[0].x, 100);
+    assert.equal(calls[0].y, 200);
+    assert.equal(calls[0].type === 'key' ? calls[0].args[4] : calls[0].args[3], 0.5);
+  }
 });
-test('direction prompts stack in the original arrow bounds', () => {
-  const {calls} = drawPrompts({vertical: true});
-  assert.deepEqual(calls.map(c => c.x), [100, 100]);
-  assert.deepEqual(calls.map(c => c.y), [192, 208]);
+test('each player falls back to their own available binding', () => {
+  for (const navigation of ['keyboard', 'gamepad']) {
+    assert.deepEqual(drawPrompts({navigation, key1: 0, key2: 0}).calls.map(c => c.type), ['pad']);
+    assert.deepEqual(drawPrompts({navigation, pad: -4}).calls.map(c => c.type), ['key']);
+    assert.deepEqual(drawPrompts({navigation, connected: false}).calls.map(c => c.type), ['key']);
+    assert.deepEqual(drawPrompts({navigation, enabled: false}).calls.map(c => c.type), ['pad']);
+    assert.equal(drawPrompts({navigation, connected: false, key1: 0, key2: 999}).drawn, false);
+    assert.equal(drawPrompts({navigation, connected: false, key1: 0, key2: 88}).calls[0].args[1], 88);
+  }
 });
-test('only assigned and usable inputs are shown', () => {
-  assert.deepEqual(drawPrompts({connected: false}).calls.map(c => c.type), ['key']);
-  assert.deepEqual(drawPrompts({key1: 0, key2: 0}).calls.map(c => c.type), ['pad']);
-  assert.deepEqual(drawPrompts({enabled: false}).calls.map(c => c.type), ['pad']);
-  assert.equal(drawPrompts({connected: false, key1: 0, key2: 999}).drawn, false);
-  assert.equal(drawPrompts({connected: false, key1: 0, key2: 88}).calls[0].args[1], 88);
-  assert.deepEqual(drawPrompts({pad: -4}).calls.map(c => c.type), ['key']);
-});
-
 test('forced controller glyph preference works without a connected device', () => {
-  assert.deepEqual(drawPrompts({connected: false, force: true}).calls.map(c => c.type), ['key', 'pad']);
+  assert.deepEqual(drawPrompts({connected: false, force: true, navigation: 'keyboard'}).calls.map(c => c.type), ['pad']);
   assert.deepEqual(drawPrompts({connected: false, force: true, pad: -4}).calls.map(c => c.type), ['key']);
 });
+test('direction prompts use the same single-glyph position', () => {
+  const {calls} = drawPrompts({vertical: true, navigation: 'gamepad'});
+  assert.deepEqual(calls.map(c => [c.x, c.y]), [[100, 200]]);
+});
 
-test('two prompts fit inside the original single glyph area', () => {
-  const {calls} = drawPrompts();
-  for (const call of calls) {
-    const scale = call.type === 'key' ? call.args[4] : call.args[3];
-    assert.ok(Math.abs(call.x - 100) + 32 * scale <= 32 * 0.5);
-  }
+test("direction glyphs follow each player's actual unreserved navigation inputs", () => {
+  const selectStep = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_menu_step/scr_character_select_menu_step.gml'), 'utf8');
+  const start = selectStep.indexOf('function scr_character_select_gamepad_action_reserved(');
+  const end = selectStep.indexOf('/* Axis tokens and unassigned values', start);
+  assert.ok(start >= 0 && end > start);
+  const noone = -4, left = 14, right = 15, stickLeft = 1001, stickRight = 1002;
+  const players = [null,
+    [null, [31, 32], [noone, noone]],
+    [null, [31, 32], [noone, noone]]];
+  const ctx = {global: {player_: [players]}, inp: {gp: 0}, action: {accept: 0, back: 1}, noone,
+    gp_padl: left, gp_padr: right, JOYSTICK_VALUE: {JOYLEFT_LEFT: stickLeft, JOYLEFT_RIGHT: stickRight}};
+  vm.createContext(ctx);
+  vm.runInContext(selectStep.slice(start, end) + '\n' + source.slice(source.indexOf('function scr_character_select_draw_prompt(')), ctx);
+  assert.equal(ctx.scr_character_select_draw_direction_binding(1, -1), left);
+  assert.equal(ctx.scr_character_select_draw_direction_binding(1, 1), right);
+  players[1][1][0] = left; // Accept reserves D-pad left.
+  players[1][2][1] = right; // Secondary Back reserves D-pad right.
+  assert.equal(ctx.scr_character_select_draw_direction_binding(1, -1), stickLeft);
+  assert.equal(ctx.scr_character_select_draw_direction_binding(1, 1), stickRight);
+  assert.equal(ctx.scr_character_select_draw_direction_binding(2, -1), left, 'reservations do not leak across players');
+  players[1][2][0] = stickLeft;
+  assert.equal(ctx.scr_character_select_draw_direction_binding(1, -1), noone, 'both gamepad inputs reserved');
+  assert.deepEqual(drawPrompts({pad: noone, navigation: 'gamepad'}).calls.map(c => c.type), ['key']);
+  assert.equal(drawPrompts({pad: noone, key1: 0, key2: 0, navigation: 'gamepad'}).drawn, false);
+  const drawn = drawPrompts({pad: stickRight, navigation: 'gamepad'}).calls[0];
+  assert.equal(drawn.type, 'pad'); assert.equal(drawn.args[0], stickRight); assert.equal(drawn.args[8], 1);
+  assert.equal(drawPrompts({pad: stickRight, connected: false, navigation: 'gamepad'}).calls[0].type, 'key');
+});
+
+test('all six personal selector arrows use the reserved-direction fallback', () => {
+  assert.equal((source.match(/scr_character_select_draw_prompt\(what_player, scr_character_select_draw_direction_binding\(what_player, -1\)/g) || []).length, 3);
+  assert.equal((source.match(/scr_character_select_draw_prompt\(what_player, scr_character_select_draw_direction_binding\(what_player, 1\)/g) || []).length, 3);
+  const glyphs = fs.readFileSync(path.join(__dirname, '../../scripts/scr_draw_gamepad_buttons/scr_draw_gamepad_buttons.gml'), 'utf8');
+  assert.match(glyphs, /case JOYSTICK_VALUE\.JOYLEFT_LEFT: what_button_to_display = 16/);
+  assert.match(glyphs, /case JOYSTICK_VALUE\.JOYLEFT_RIGHT: what_button_to_display = 17/);
+});
+
+test('all seats follow shared navigation with per-player fallback', () => {
+  const calls = [];
+  const ctx = {global: {player_slot: [-1, 4, 5, 6, -1], enable_keyboard_and_mouse_settings: true, always_show_gamepad_buttons: false,
+    controls_used_for_navigation: 'keyboard'}, noone: -4, spr_keyboard_keys: 123, c_white: 0xffffff,
+    variable_global_exists: key => Object.hasOwn(ctx.global, key), scr_device_is_connected: () => true,
+    draw_sprite_ext: (...args) => calls.push(['key', args[1]]),
+    scr_draw_gamepad_buttons: (...args) => calls.push(['pad', args[8]])};
+  vm.createContext(ctx); vm.runInContext(source.slice(source.indexOf('function scr_character_select_draw_prompt(')), ctx);
+  const drawSeats = () => {
+    calls.length = 0;
+    ctx.scr_character_select_draw_prompt(1, 32769, 90, 0, 0, 0, 1);
+    ctx.scr_character_select_draw_prompt(2, 32769, 88, 0, 0, 0, 1);
+    ctx.scr_character_select_draw_prompt(3, 32769, 0, 0, 0, 0, 1);
+    ctx.scr_character_select_draw_prompt(4, -4, 67, 0, 0, 0, 1);
+    return calls;
+  };
+  assert.deepEqual(drawSeats(), [['key', 90], ['key', 88], ['pad', 3], ['key', 67]]);
+  ctx.global.controls_used_for_navigation = 'gamepad';
+  assert.deepEqual(drawSeats(), [['pad', 1], ['pad', 2], ['pad', 3], ['key', 67]]);
+});
+test('mouse movement preserves the last keyboard or gamepad prompt choice', () => {
+  const navigationSource = fs.readFileSync(path.join(__dirname, '../../scripts/scr_set_controls_used_to_navigate/scr_set_controls_used_to_navigate.gml'), 'utf8');
+  const fn = navigationSource.slice(navigationSource.indexOf('function scr_set_controls_used_to_navigate()')).replace(/^\s*#(?:end)?region.*$/gm, '');
+  const ctx = {global: {controls_used_for_navigation: 'keyboard', max_players: 2, player_slot: [-1, 4, 5]},
+    mouse_x_position: 0, mouse_y_position: 0, mx: 0, keyboardPressed: false, gamepadPressed: false,
+    obj_camera: 1, obj_player: 2, vk_anykey: 1, mb_any: 0,
+    variable_global_exists: key => Object.hasOwn(ctx.global, key),
+    device_mouse_x_to_gui: () => ctx.mx, device_mouse_y_to_gui: () => 0,
+    point_distance: (x1, y1, x2, y2) => Math.hypot(x1 - x2, y1 - y2),
+    keyboard_check_pressed: () => ctx.keyboardPressed, mouse_check_button_pressed: () => false,
+    mouse_wheel_down: () => false, mouse_wheel_up: () => false,
+    scr_gamepad_any_input: () => ctx.gamepadPressed, instance_exists: () => false};
+  vm.createContext(ctx); vm.runInContext(fn, ctx);
+  ctx.gamepadPressed = true; ctx.scr_set_controls_used_to_navigate();
+  assert.equal(ctx.global.last_keyboard_or_gamepad_navigation, 'gamepad');
+  ctx.gamepadPressed = false; ctx.mx = 5; ctx.scr_set_controls_used_to_navigate();
+  assert.equal(ctx.global.controls_used_for_navigation, 'mouse');
+  assert.equal(ctx.global.last_keyboard_or_gamepad_navigation, 'gamepad');
+  ctx.keyboardPressed = true; ctx.scr_set_controls_used_to_navigate();
+  assert.equal(ctx.global.last_keyboard_or_gamepad_navigation, 'keyboard');
+});
+test('mouse mode draws the last keyboard or gamepad prompt when both are available', () => {
+  const calls = [];
+  const ctx = {global: {player_slot: [-1, 4], enable_keyboard_and_mouse_settings: true, always_show_gamepad_buttons: false,
+    controls_used_for_navigation: 'mouse', last_keyboard_or_gamepad_navigation: 'gamepad'}, noone: -4,
+    spr_keyboard_keys: 123, c_white: 0xffffff, variable_global_exists: key => Object.hasOwn(ctx.global, key),
+    scr_device_is_connected: () => true, draw_sprite_ext: () => calls.push('key'), scr_draw_gamepad_buttons: () => calls.push('pad')};
+  vm.createContext(ctx); vm.runInContext(source.slice(source.indexOf('function scr_character_select_draw_prompt(')), ctx);
+  ctx.scr_character_select_draw_prompt(1, 32769, 90, 0, 100, 200, 0.5);
+  assert.deepEqual(calls, ['pad']);
 });
 
 const menuSource = fs.readFileSync(path.join(__dirname, '../../scripts/scr_character_select_menu_draw/scr_character_select_menu_draw.gml'), 'utf8');

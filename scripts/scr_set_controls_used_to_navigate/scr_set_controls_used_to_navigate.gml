@@ -65,12 +65,17 @@ function scr_set_controls_used_to_navigate()
 	mouse_x_position = mouse_get_x;
 	mouse_y_position = mouse_get_y;
 	if (!variable_global_exists("navigation_gamepad_player")) global.navigation_gamepad_player = 1;
+	/* Mouse movement must not replace the last keyboard or controller prompt. */
+	if (!variable_global_exists("last_keyboard_or_gamepad_navigation"))
+		global.last_keyboard_or_gamepad_navigation = global.controls_used_for_navigation == "gamepad" ? "gamepad" : "keyboard";
+	var navigation_keyboard_pressed = keyboard_check_pressed(vk_anykey);
+	if (navigation_keyboard_pressed) global.last_keyboard_or_gamepad_navigation = "keyboard";
 
 	#region /* Set what controls are used to navigate the game */
 	if (global.controls_used_for_navigation != "keyboard")
 	{
 		/* If pressing keyboard keys, then set "keyboard" as the navigation method */
-		if (keyboard_check_pressed(vk_anykey))
+		if (navigation_keyboard_pressed)
 		{
 			if (instance_exists(obj_camera))
 			{
@@ -127,6 +132,8 @@ function scr_set_controls_used_to_navigate()
 			global.navigation_gamepad_player = i;
 		}
 	}
+
+	if (switch_to_gp) global.last_keyboard_or_gamepad_navigation = "gamepad";
 
 	if (switch_to_gp
 	&& global.controls_used_for_navigation != "gamepad")

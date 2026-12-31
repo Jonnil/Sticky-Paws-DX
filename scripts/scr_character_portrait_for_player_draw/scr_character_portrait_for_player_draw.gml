@@ -133,7 +133,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 					#region /* Show left key for character skin select */
 					if (global.skin_for_player[what_player] > 0)
 					{
-						if (!scr_character_select_draw_prompt(what_player, gp_padl, player_key_left, player_key2_left, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset, get_window_height * 0.5 + skin_y, arrow_glyph_scale, true))
+						if (!scr_character_select_draw_prompt(what_player, scr_character_select_draw_direction_binding(what_player, -1), player_key_left, player_key2_left, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset, get_window_height * 0.5 + skin_y, arrow_glyph_scale, true))
 						if (global.controls_used_for_navigation == "mouse")
 						{
 							draw_set_halign(fa_center);
@@ -153,7 +153,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 					#region /* Show right key for character skin select */
 					if (character_portrait_for_player_dir_exists_2[what_player])
 					{
-						if (!scr_character_select_draw_prompt(what_player, gp_padr, player_key_right, player_key2_right, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset, get_window_height * 0.5 + skin_y, arrow_glyph_scale, true))
+						if (!scr_character_select_draw_prompt(what_player, scr_character_select_draw_direction_binding(what_player, 1), player_key_right, player_key2_right, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset, get_window_height * 0.5 + skin_y, arrow_glyph_scale, true))
 						if (global.controls_used_for_navigation == "mouse")
 						{
 							draw_set_halign(fa_center);
@@ -201,7 +201,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 					#region /* Show left key for character voicepack select */
 					if (global.voicepack_for_player[what_player] > 0)
 					{
-						if (!scr_character_select_draw_prompt(what_player, gp_padl, player_key_left, player_key2_left, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset, get_window_height * 0.5 + voicepack_y, arrow_glyph_scale, true))
+						if (!scr_character_select_draw_prompt(what_player, scr_character_select_draw_direction_binding(what_player, -1), player_key_left, player_key2_left, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset, get_window_height * 0.5 + voicepack_y, arrow_glyph_scale, true))
 						if (global.controls_used_for_navigation == "mouse")
 						{
 							draw_set_halign(fa_center);
@@ -221,7 +221,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 					#region /* Show right key for character voicepack select */
 					if (character_portrait_for_player_dir_exists_4[what_player])
 					{
-						if (!scr_character_select_draw_prompt(what_player, gp_padr, player_key_right, player_key2_right, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset, get_window_height * 0.5 + voicepack_y, arrow_glyph_scale, true))
+						if (!scr_character_select_draw_prompt(what_player, scr_character_select_draw_direction_binding(what_player, 1), player_key_right, player_key2_right, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset, get_window_height * 0.5 + voicepack_y, arrow_glyph_scale, true))
 						if (global.controls_used_for_navigation == "mouse")
 						{
 							draw_set_halign(fa_center);
@@ -259,7 +259,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 			{
 
 				#region /* Key Left */
-				if (!scr_character_select_draw_prompt(what_player, gp_padl, player_key_left, player_key2_left, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset, get_window_height * 0.5, arrow_glyph_scale, true))
+				if (!scr_character_select_draw_prompt(what_player, scr_character_select_draw_direction_binding(what_player, -1), player_key_left, player_key2_left, get_window_width * 0.5 + player_display_x[what_player] - arrow_offset, get_window_height * 0.5, arrow_glyph_scale, true))
 				if (global.controls_used_for_navigation == "mouse")
 				{
 					draw_set_halign(fa_center);
@@ -276,7 +276,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 				#endregion /* Key Left END */
 
 				#region /* Key Right */
-				if (!scr_character_select_draw_prompt(what_player, gp_padr, player_key_right, player_key2_right, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset, get_window_height * 0.5, arrow_glyph_scale, true))
+				if (!scr_character_select_draw_prompt(what_player, scr_character_select_draw_direction_binding(what_player, 1), player_key_right, player_key2_right, get_window_width * 0.5 + player_display_x[what_player] + arrow_offset, get_window_height * 0.5, arrow_glyph_scale, true))
 				if (global.controls_used_for_navigation == "mouse")
 				{
 					draw_set_halign(fa_center);
@@ -425,7 +425,7 @@ function scr_character_portrait_for_player_draw(what_player = 1)
 	}
 }
 
-/* Draw each player's available input types inside one existing prompt area. */
+/* Prefer the active navigation device, with a fallback for each player's binding. */
 function scr_character_select_draw_prompt(_player, _gamepad_button, _key1, _key2, _x, _y, _scale, _vertical = false)
 {
 	var _port = global.player_slot[_player];
@@ -433,16 +433,26 @@ function scr_character_select_draw_prompt(_player, _gamepad_button, _key1, _key2
 	var _key = (_key1 > 0 && _key1 <= 255) ? _key1 : ((_key2 > 0 && _key2 <= 255) ? _key2 : noone);
 	var _show_key = global.enable_keyboard_and_mouse_settings && _key != noone;
 	if (!_show_gamepad && !_show_key) return false;
-	var _both = _show_gamepad && _show_key;
-	var _glyph_scale = _scale * (_both ? 0.5 : 1);
-	var _offset = _both ? player_prompt_glyph_extent * _scale * 0.5 : 0;
-	if (_show_key)
+	var _last_input = variable_global_exists("last_keyboard_or_gamepad_navigation") ? global.last_keyboard_or_gamepad_navigation : global.controls_used_for_navigation;
+	var _prefer_gamepad = global.always_show_gamepad_buttons || _last_input == "gamepad";
+	if (_show_gamepad && (_prefer_gamepad || !_show_key))
 	{
-		draw_sprite_ext(spr_keyboard_keys, _key, _x - (_vertical ? 0 : _offset), _y - (_vertical ? _offset : 0), _glyph_scale, _glyph_scale, 0, c_white, 1);
+		scr_draw_gamepad_buttons(_gamepad_button, _x, _y, _scale, c_white, 1, 1, 1, _player);
 	}
-	if (_show_gamepad)
+	else
 	{
-		scr_draw_gamepad_buttons(_gamepad_button, _x + (_vertical ? 0 : _offset), _y + (_vertical ? _offset : 0), _glyph_scale, c_white, 1, 1, 1, _player);
+		draw_sprite_ext(spr_keyboard_keys, _key, _x, _y, _scale, _scale, 0, c_white, 1);
 	}
 	return true;
+}
+
+
+/* Match the direction controls accepted by character, skin and voice selection. */
+function scr_character_select_draw_direction_binding(_player, _direction)
+{
+	var _pad = _direction < 0 ? gp_padl : gp_padr;
+	var _stick = _direction < 0 ? JOYSTICK_VALUE.JOYLEFT_LEFT : JOYSTICK_VALUE.JOYLEFT_RIGHT;
+	if (!scr_character_select_gamepad_action_reserved(_player, _pad)) return _pad;
+	if (!scr_character_select_gamepad_action_reserved(_player, _stick)) return _stick;
+	return noone;
 }
